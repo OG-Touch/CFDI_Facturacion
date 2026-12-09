@@ -1,0 +1,400 @@
+METHOD CreateForm( lCreate ) CLASS TFormAbcPedidos
+
+   IF lCreate
+      ::SetBounds( 255, 112, 986, 671 )
+      ::SetClientSize( 970, 633 )
+      ::cText := "FormAbcPedidos"
+      ::oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLReglon := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 970, 28 )
+      :nAlign := alTOP
+      :nClrPane := clWhite
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDEF1DA
+      :Create()
+   END
+
+   WITH OBJECT ::oFolder := TFolder():New( Self )
+      :SetBounds( 0, 28, 970, 605 )
+      :nAlign := alCLIENT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe WP Semibold", 12, 0, 400 )
+      WITH OBJECT ::oFolderPage := TFolderPage():New( ::oFolder )
+         :cText := "Pedidos"
+         :Create()
+      END
+
+      :nIndex := 1
+      :Create()
+   END
+
+         WITH OBJECT ::oBevel2 := TBevel():New( ::oFolderPage )
+            :SetBounds( 0, 0, 966, 110 )
+            :nAlign := alTOP
+            :nClrPane := clWhite
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xDEF1DA
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel2 )
+               :SetBounds( 21, 14, 76, 18 )
+               :cText := "Folio Pedido"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel2 )
+               :SetBounds( 21, 39, 82, 18 )
+               :cText := "Fecha Pedido"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel2 )
+               :SetBounds( 21, 67, 81, 18 )
+               :cText := "Tipo de Pago"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel2 )
+               :SetBounds( 253, 15, 86, 18 )
+               :cText := "No. de Cliente"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oEditFolio := TDBMaskEdit():New( ::oBevel2 )
+               :SetBounds( 111, 13, 110, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :oDataField := "FOLIO_PEDIDO"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oEditFecha := TDBDatePicker():New( ::oBevel2 )
+               :SetBounds( 112, 37, 110, 23 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :oDataField := "FECHA_PEDIDO"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oCbxTipoPago := TDBComboBox():New( ::oBevel2 )
+               :SetBounds( 112, 64, 110, 23 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :nStyle := csDROPDOWNLIST
+               :oDataField := "TIPO_PAGO"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel5 := TLabel():New( ::oBevel2 )
+               :SetBounds( 253, 39, 93, 18 )
+               :cText := "Días de Credito"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel6 := TLabel():New( ::oBevel2 )
+               :SetBounds( 253, 62, 71, 18 )
+               :cText := "Descuentos"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel7 := TLabel():New( ::oBevel2 )
+               :SetBounds( 253, 84, 62, 18 )
+               :cText := "I.V.A. 16 %"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe WP Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oEditCliente := TDBEditBtn():New( ::oBevel2 )
+               :SetBounds( 350, 13, 90, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :oBitmap := "help_16"
+               :oDataField := "ID_CLIENTE"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oEditCredito := TDBEditBtn():New( ::oBevel2 )
+               :SetBounds( 350, 36, 90, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 5
+               :cPicture := "99999"
+               :oDataField := "DIAS_CREDITO"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oEditDescuento := TDBEditBtn():New( ::oBevel2 )
+               :SetBounds( 350, 59, 90, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 6
+               :cPicture := "999.99"
+               :oDataField := "DESCTO1"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oEditIVA := TDBEditBtn():New( ::oBevel2 )
+               :SetBounds( 350, 82, 90, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 6
+               :cPicture := "999.99"
+               :oDataField := "IVA_PORCIENTO"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+         WITH OBJECT ::oBevel3 := TBevel():New( ::oFolderPage )
+            :SetBounds( 0, 453, 966, 120 )
+            :nAlign := alBOTTOM
+            :nClrPane := clWhite
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xDEF1DA
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel4 := TBevel():New( ::oBevel3 )
+               :SetBounds( 731, 0, 235, 120 )
+               :nAlign := alRIGHT
+               :nClrPane := 0xF2F5F7
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xB6B7B8
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel8 := TLabel():New( ::oBevel4 )
+                  :SetBounds( 11, 13, 61, 20 )
+                  :cText := "SubTotal"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel9 := TLabel():New( ::oBevel4 )
+                  :SetBounds( 11, 36, 84, 20 )
+                  :cText := "Descuentos"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel10 := TLabel():New( ::oBevel4 )
+                  :SetBounds( 11, 60, 34, 20 )
+                  :cText := "I.V.A"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel11 := TLabel():New( ::oBevel4 )
+                  :SetBounds( 11, 84, 52, 20 )
+                  :cText := "T o t a l"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBMaskEdit2 := TDBMaskEdit():New( ::oBevel4 )
+                  :SetBounds( 99, 10, 125, 22 )
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBMaskEdit3 := TDBMaskEdit():New( ::oBevel4 )
+                  :SetBounds( 99, 34, 125, 22 )
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBMaskEdit4 := TDBMaskEdit():New( ::oBevel4 )
+                  :SetBounds( 99, 58, 125, 22 )
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBMaskEdit5 := TDBMaskEdit():New( ::oBevel4 )
+                  :SetBounds( 99, 82, 125, 22 )
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel5 := TBevel():New( ::oBevel3 )
+               :SetBounds( 24, 7, 221, 55 )
+               :nClrPane := 0xEEF2F4
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xB6B7B8
+               :Create()
+            END
+
+               WITH OBJECT ::oBtnBmp1 := TBtnBmp():New( ::oBevel5 )
+                  :SetBounds( 17, 12, 90, 32 )
+                  :cText := "Agregar"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe WP", 10, 0, 400 )
+                  :oBitmaps := "bmp_new_22"
+                  :lFlat := .T.
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnBmp2 := TBtnBmp():New( ::oBevel5 )
+                  :SetBounds( 110, 12, 90, 32 )
+                  :cText := "Borrar"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe WP", 10, 0, 400 )
+                  :oBitmaps := "bmp_del_22"
+                  :lFlat := .T.
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel7 := TBevel():New( ::oBevel3 )
+               :SetBounds( 474, 7, 227, 55 )
+               :nClrPane := 0xEEF2F4
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xB6B7B8
+               :Create()
+            END
+
+               WITH OBJECT ::oBtnBmp3 := TBtnBmp():New( ::oBevel7 )
+                  :SetBounds( 12, 8, 100, 40 )
+                  :cText := "Aceptar"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe WP", 10, 0, 400 )
+                  :oBitmaps := "OkGreen_32x32"
+                  :lFlat := .T.
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnBmp4 := TBtnBmp():New( ::oBevel7 )
+                  :SetBounds( 115, 8, 100, 40 )
+                  :cText := "Cancelar"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe WP", 10, 0, 400 )
+                  :oBitmaps := "CancelRed_32x32"
+                  :lFlat := .T.
+                  :Create()
+               END
+
+         WITH OBJECT ::oSplitter1 := TSplitter():New( ::oFolderPage )
+            :SetBounds( 0, 110, 966, 5 )
+            :nAlign := alTOP
+            :Create()
+         END
+
+         WITH OBJECT ::oSplitter2 := TSplitter():New( ::oFolderPage )
+            :SetBounds( 0, 448, 966, 5 )
+            :nAlign := alBOTTOM
+            :Create()
+         END
+
+         WITH OBJECT ::oDBBrowse1 := TDBBrowse():New( ::oFolderPage )
+            :SetBounds( 0, 115, 966, 333 )
+            :nAlign := alCLIENT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "_ID_Item"
+               :nWidth := 78
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Descripción del Producto"
+               :nWidth := 355
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Unidad"
+               :nAlignment := taCENTER
+               :nWidth := 80
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Cantidad"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 80
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Precio"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 80
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "DES-1"
+               :nWidth := 55
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Descuentos"
+               :nWidth := 80
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "T o t a l"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oDBBrowse1 )
+
+            :Create()
+         END
+
+RETURN Self

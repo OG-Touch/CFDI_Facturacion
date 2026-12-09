@@ -1,0 +1,319 @@
+METHOD CreateForm( lCreate ) CLASS TFormBuscarCliente
+
+   IF lCreate
+      ::SetBounds( 540, 209, 567, 334 )
+      ::SetClientSize( 551, 295 )
+      ::oFont := TFont():Create( "Trebuchet MS", 10, 0, 400 )
+      ::cText := "Busca Cliente"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLMarcas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLLineas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLDeptos := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 243, 551, 52 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xC5DAC2
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xEEF2F4
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnBmpCancel := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 416, 5, 110, 42 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 25
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "CancelRed32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpOk := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 301, 5, 110, 42 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :nModalResult := mrOK
+         :oBitmaps := "OkGreen32"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 240, 551, 3 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xA8C8A4
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 5, 5, 541, 235 )
+      :cText := "Parametros de Busqueda"
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nClrText := 0xC08000
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 5, 20, 107, 210 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 20
+         :nAlignMarginBottom := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 10, 104, 18 )
+            :cText := "RFC"
+            :nAlign := alTOP
+            :nAlignMarginTop := 10
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 38, 104, 18 )
+            :cText := "NOMBRE"
+            :nAlign := alTOP
+            :nAlignMarginTop := 10
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 64, 104, 18 )
+            :cText := "UUID"
+            :nAlign := alTOP
+            :nAlignMarginTop := 8
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel5 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 90, 104, 18 )
+            :cText := "FOLIO FACTURA"
+            :nAlign := alTOP
+            :nAlignMarginTop := 8
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel6 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 116, 104, 18 )
+            :cText := "VENDEDOR"
+            :nAlign := alTOP
+            :nAlignMarginTop := 8
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel7 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 142, 104, 18 )
+            :cText := "FECHA INICIAL"
+            :nAlign := alTOP
+            :nAlignMarginTop := 8
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 175, 104, 18 )
+            :cText := "TIPO FACTURA"
+            :nAlign := alTOP
+            :nAlignMarginTop := 15
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+      WITH OBJECT ::oED_Clave := TEdit():New( ::oGroupBox1 )
+         :SetBounds( 115, 25, 421, 24 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 25
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Value := ""
+         :nCharCase := ecUPPERCASE
+         :OnExit := "ED_ClaveExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_NombreCliente := TEdit():New( ::oGroupBox1 )
+         :SetBounds( 115, 52, 421, 24 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Value := ""
+         :nCharCase := ecUPPERCASE
+         :OnExit := "ED_NombreClienteExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_UUID := TEdit():New( ::oGroupBox1 )
+         :SetBounds( 115, 79, 421, 24 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Value := ""
+         :OnExit := "ED_UUIDExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Folio := TEdit():New( ::oGroupBox1 )
+         :SetBounds( 115, 106, 421, 24 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oBevel76 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 112, 132, 424, 24 )
+         :nAlign := alTOP
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 5
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_Vendedor := TEditBtn():New( ::oBevel76 )
+            :SetBounds( 3, 0, 150, 24 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 13, 0, 700 )
+            :cBalloon := "Clave del Vendedor  <F2> Buscar / Crear Vendedor"
+            :cTooltipTitle := "Vendedor"
+            :nTooltipIcon := tiINFO
+            :nClrPaneFocus := 0x87C9AA
+            :oBitmap := "help_16"
+            :OnBtnClick := "ED_VendedorBtnClick"
+            :OnExit := "ED_VendedorExit"
+            :Create()
+         END
+
+         WITH OBJECT ::oNE_Vendedor := TNoEdit():New( ::oBevel76 )
+            :SetBounds( 156, 0, 268, 24 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :nClrText := clTeal
+            :nClrPane := 0xD2E8E8
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel77 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 115, 158, 421, 26 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 5
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_FechaInicial := TDateEdit():New( ::oBevel77 )
+            :SetBounds( 0, 0, 150, 26 )
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel8 := TLabel():New( ::oBevel77 )
+            :SetBounds( 155, 0, 99, 26 )
+            :cText := "FECHA FINAL"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oED_FechaFinal := TDateEdit():New( ::oBevel77 )
+            :SetBounds( 257, 0, 150, 26 )
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :Create()
+         END
+
+      WITH OBJECT ::oRM_TipoFactura := TRadioMenu():New( ::oGroupBox1 )
+         :SetBounds( 115, 192, 423, 26 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 3
+         :aItems := { "Ingreso", "Egreso", "Traslado", "Nómina", "Pago", "Todos" }
+         :nIndex := 0
+         :nOrientation := orHORIZONTAL
+         :Create()
+      END
+
+RETURN Self

@@ -1,0 +1,424 @@
+METHOD CreateForm( lCreate ) CLASS TFormItems
+
+   IF lCreate
+      ::SetBounds( 413, 130, 666, 508 )
+      ::SetClientSize( 650, 470 )
+      ::cText := "Catalogo de artículos"
+      ::oFont := TFont():Create( "Arial", 10, 0, 400 )
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::lMinimizeBox := .F.
+      ::lMaximizeBox := .F.
+      ::lHideOnClose := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::OnCreate := "FormCreate"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   Super:CreateForm( .F. )
+
+   WITH OBJECT ::oFoldItems := TFolder():New( Self )
+      :SetBounds( 15, 13, 622, 372 )
+      :nAnchors := akLEFT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Tahoma", 10, 0, 400 )
+      :lTransparent := .T.
+      WITH OBJECT ::oFolderPage1 := TFolderPage():New( ::oFoldItems )
+         :cText := "Caracteristicas"
+         :lAutoScroll := .F.
+         :nImage := 1
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage2 := TFolderPage():New( ::oFoldItems )
+         :cText := "Propiedades"
+         :lAutoScroll := .F.
+         :nImage := 2
+         :Create()
+      END
+
+      :nIndex := 1
+      :OnChange := "FoldItemsChange"
+      :Create()
+   END
+
+         WITH OBJECT ::oGroupBox1 := TGroupBox():New( ::oFolderPage1 )
+            :SetBounds( 12, 8, 574, 133 )
+            :cText := "Descripcion"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel1 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 8, 26, 43, 16 )
+               :cText := "Codigo"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel3 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 8, 51, 49, 16 )
+               :cText := "Nombre"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel4 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 8, 73, 70, 16 )
+               :cText := "Descripción"
+               :Create()
+            END
+
+            WITH OBJECT ::oCveItem := TDBEdit():New( ::oGroupBox1 )
+               :SetBounds( 80, 23, 156, 22 )
+               :nClrPaneDisabled := 0xE9F3F1
+               :nMaxLength := 16
+               :oDataField := "ID_ITEM"
+               :OnExit := "CveItemExit"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oNomItem := TDBEdit():New( ::oGroupBox1 )
+               :SetBounds( 80, 49, 478, 22 )
+               :oDataField := "NOMBRE_ITEM"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oDesItem := TDBMemo():New( ::oGroupBox1 )
+               :SetBounds( 80, 75, 478, 46 )
+               :lVScroll := .F.
+               :oDataField := "descripcion"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+         WITH OBJECT ::oGroupBox3 := TGroupBox():New( ::oFolderPage1 )
+            :SetBounds( 12, 143, 575, 53 )
+            :cText := "Tipo de Artículo"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+            :Create()
+         END
+
+            WITH OBJECT ::oDBRadioTipo := TDBRadioMenu():New( ::oGroupBox3 )
+               :SetBounds( 12, 19, 315, 20 )
+               :aItems := { "Artículo de inventario", "Servicio", "Kit" }
+               :nSpacing := 30
+               :nOrientation := orHORIZONTAL
+               :oDataField := "TIPO_PRODUCTO"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel45 := TLabel():New( ::oGroupBox3 )
+               :SetBounds( 341, 23, 44, 16 )
+               :cText := "Unidad"
+               :Create()
+            END
+
+            WITH OBJECT ::oCbxUnidad := TSearchComboBox():New( ::oGroupBox3 )
+               :SetBounds( 386, 20, 171, 23 )
+               :cText := "NO APLICA"
+               :aItems := { "KILO", "GRAMO", "METRO LINEAL", "METRO CUADRADO", "METRO CUBICO", "PIEZA", "CABEZA", "LITRO", "PAR", "KILOWATT", "MILLAR", "JUEGO", "KILOWATT/HORA", "TONELADA", "BARRIL", "GRAMO NETO", "DECENAS", "CIENTOS", "DOCENAS", "CAJA", "BOTELLA", "NO APLICA" }
+               :nIndex := 22
+               :Create()
+            END
+
+         WITH OBJECT ::oGroupBox11 := TGroupBox():New( ::oFolderPage1 )
+            :SetBounds( 11, 201, 575, 56 )
+            :cText := "Lista de precios"
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel39 := TLabel():New( ::oGroupBox11 )
+               :SetBounds( 11, 25, 41, 17 )
+               :cText := "Publico"
+               :Create()
+            END
+
+            WITH OBJECT ::oDBMaskEdit1 := TDBMaskEdit():New( ::oGroupBox11 )
+               :SetBounds( 67, 23, 80, 22 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 11
+               :cPicture := "999,999.999"
+               :oDataField := "precio0"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel40 := TLabel():New( ::oGroupBox11 )
+               :SetBounds( 157, 25, 18, 17 )
+               :cText := "A.-"
+               :Create()
+            END
+
+            WITH OBJECT ::oDBMaskEdit2 := TDBMaskEdit():New( ::oGroupBox11 )
+               :SetBounds( 181, 23, 80, 22 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 11
+               :cPicture := "999,999.999"
+               :oDataField := "precio1"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel41 := TLabel():New( ::oGroupBox11 )
+               :SetBounds( 270, 25, 17, 17 )
+               :cText := "B.-"
+               :Create()
+            END
+
+            WITH OBJECT ::oDBMaskEdit3 := TDBMaskEdit():New( ::oGroupBox11 )
+               :SetBounds( 290, 23, 80, 22 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 11
+               :cPicture := "999,999.999"
+               :oDataField := "precio2"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel42 := TLabel():New( ::oGroupBox11 )
+               :SetBounds( 376, 25, 18, 17 )
+               :cText := "C.-"
+               :Create()
+            END
+
+            WITH OBJECT ::oDBMaskEdit4 := TDBMaskEdit():New( ::oGroupBox11 )
+               :SetBounds( 396, 23, 80, 22 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 11
+               :cPicture := "999,999.999"
+               :oDataField := "precio3"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+         WITH OBJECT ::oGroupBox12 := TGroupBox():New( ::oFolderPage1 )
+            :SetBounds( 11, 259, 575, 74 )
+            :cText := "Impuestos"
+            :Create()
+         END
+
+            WITH OBJECT ::oDBMaskEdit5 := TDBMaskEdit():New( ::oGroupBox12 )
+               :SetBounds( 69, 19, 80, 22 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 6
+               :cPicture := "999.99"
+               :oDataField := "iva"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel43 := TLabel():New( ::oGroupBox12 )
+               :SetBounds( 13, 22, 49, 17 )
+               :cText := "I.V.A. %"
+               :Create()
+            END
+
+            WITH OBJECT ::oDBCheckBox1 := TDBCheckBox():New( ::oGroupBox12 )
+               :SetBounds( 159, 20, 175, 18 )
+               :cText := "Los precios incluyen I.V.A."
+               :oDataField := "TIENE_IVA"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel57 := TLabel():New( ::oGroupBox12 )
+               :SetBounds( 176, 39, 314, 17 )
+               :cText := "Marque la casilla si el precio tecleado tiene iva incluido"
+               :Create()
+            END
+
+         WITH OBJECT ::oGroupBox2 := TGroupBox():New( ::oFolderPage2 )
+            :SetBounds( 9, 19, 574, 175 )
+            :cText := "Caracteristicas"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel5 := TLabel():New( ::oGroupBox2 )
+               :SetBounds( 18, 30, 37, 16 )
+               :cText := "Marca"
+               :Create()
+            END
+
+            WITH OBJECT ::oCveMarca := TDBEditBtn():New( ::oGroupBox2 )
+               :SetBounds( 80, 27, 72, 22 )
+               :oBitmap := "help_16"
+               :oDataField := "id_marca"
+               :OnBtnClick := "CveMarcaBtnClick"
+               :OnExit := "CveMarcaExit"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+            WITH OBJECT ::oNomMarca := TNoEdit():New( ::oGroupBox2 )
+               :SetBounds( 156, 27, 402, 22 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Tahoma", 10, 0, 700 )
+               :nClrText := 0x4A4A4A
+               :nClrPane := 0xE9F3F1
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel17 := TLabel():New( ::oGroupBox2 )
+               :SetBounds( 18, 55, 37, 16 )
+               :cText := "Depto"
+               :Create()
+            END
+
+            WITH OBJECT ::oCveDepto := TDBEditBtn():New( ::oGroupBox2 )
+               :SetBounds( 80, 53, 72, 22 )
+               :nMaxLength := 5
+               :oBitmap := "help_16"
+               :oDataField := "id_depto"
+               :OnCreate := "CreateDataSet"
+               :OnBtnClick := "CveDeptoBtnClick"
+               :OnExit := "CveDeptoExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oNomDepto := TNoEdit():New( ::oGroupBox2 )
+               :SetBounds( 156, 53, 402, 22 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Tahoma", 10, 0, 700 )
+               :nClrText := 0x4A4A4A
+               :nClrPane := 0xE9F3F1
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel56 := TLabel():New( ::oGroupBox2 )
+               :SetBounds( 18, 81, 32, 16 )
+               :cText := "Linea"
+               :Create()
+            END
+
+            WITH OBJECT ::oCveLinea := TDBEditBtn():New( ::oGroupBox2 )
+               :SetBounds( 80, 79, 72, 22 )
+               :oBitmap := "help_16"
+               :oDataField := "id_linea"
+               :OnCreate := "CreateDataSet"
+               :OnBtnClick := "CveLineaBtnClick"
+               :OnExit := "CveLineaExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oNomLinea := TNoEdit():New( ::oGroupBox2 )
+               :SetBounds( 156, 79, 402, 22 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Tahoma", 10, 0, 700 )
+               :nClrText := 0x4A4A4A
+               :nClrPane := 0xE9F3F1
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel6 := TLabel():New( ::oGroupBox2 )
+               :SetBounds( 18, 108, 46, 16 )
+               :cText := "Modelo"
+               :Create()
+            END
+
+            WITH OBJECT ::oModelo := TDBEdit():New( ::oGroupBox2 )
+               :SetBounds( 80, 105, 190, 22 )
+               :oDataField := "MODELO_ITEM"
+               :OnCreate := "CreateDataSet"
+               :OnExit := "ModeloExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel31 := TLabel():New( ::oGroupBox2 )
+               :SetBounds( 18, 136, 33, 16 )
+               :cText := "Color"
+               :Create()
+            END
+
+            WITH OBJECT ::oColor := TDBEdit():New( ::oGroupBox2 )
+               :SetBounds( 80, 131, 190, 22 )
+               :oDataField := "COLOR_ITEM"
+               :OnCreate := "CreateDataSet"
+               :Create()
+            END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 399, 650, 71 )
+      :nAlign := alBOTTOM
+      :nAnchors := akLEFT
+      :nClrPane := 0xD3D0B8
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnTop := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 12, 20, 28, 28 )
+         :oBitmaps := "top_16"
+         :OnClick := "BtnTopClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnPrevius := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 44, 20, 28, 28 )
+         :oBitmaps := "back_16"
+         :OnClick := "BtnPreviusClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnNext := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 76, 20, 28, 28 )
+         :oBitmaps := "next_16"
+         :OnClick := "BtnNextClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBottom := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 110, 20, 28, 28 )
+         :oBitmaps := "bottom_16"
+         :OnClick := "BtnBottomClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnSaveContinue := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 196, 20, 138, 28 )
+         :cText := "Grabar y continuar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Arial", 9, 0, 400 )
+         :nModalResult := mrOK
+         :nAlignment := taRIGHT
+         :oBitmaps := "save_new_16"
+         :OnClick := "BtnSaveContinueClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnSaveEnd := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 338, 20, 138, 28 )
+         :cText := "Grabar y terminar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Arial", 9, 0, 400 )
+         :nModalResult := mrOK
+         :nAlignment := taRIGHT
+         :oBitmaps := "save_16"
+         :OnClick := "BtnSaveEndClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 479, 20, 126, 28 )
+         :cText := "Cancelar captura"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Arial", 9, 0, 400 )
+         :nModalResult := mrCANCEL
+         :nAlignment := taRIGHT
+         :oBitmaps := "cancelar_16"
+         :OnDblClick := "BtnCancelDblClick"
+         :Create()
+      END
+
+RETURN Self

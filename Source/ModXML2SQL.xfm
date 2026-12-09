@@ -1,0 +1,160 @@
+METHOD CreateForm( lCreate ) CLASS TFormXML2SQL
+
+   IF lCreate
+      ::SetBounds( 655, 221, 678, 316 )
+      ::SetClientSize( 662, 277 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Leer Archivos XML y Actualizar Base de Datos"
+      ::nClrPane := clWhite
+      ::lEnabled := .F.
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "process_next"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   ::oBrowseForFolderDlg := TBrowseForFolderDlg():Create( Self )
+
+   ::oFileSaveXML := TFileSaveDlg():Create( Self )
+
+   ::oFileSavePDF := TFileSaveDlg():Create( Self )
+
+   WITH OBJECT ::oFileOpenZips := TFileOpenDlg():New( Self )
+      :cInitialDir := e"C:\\Users\\Gabo-HomePC\\Documents\\"
+      :cFilter := "Archivos Zip|*.zíp"
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 662, 85 )
+      :nAlign := alTOP
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oGroupBox1 := TGroupBox():New( ::oBevel1 )
+         :SetBounds( 10, 15, 120, 65 )
+         :cText := "Ejercicio"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 15
+         :nAlignMarginBottom := 5
+         :Create()
+      END
+
+         WITH OBJECT ::oCbxEjercicio := TCombobox():New( ::oGroupBox1 )
+            :SetBounds( 9, 22, 100, 27 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nStyle := csDROPDOWNLIST
+            :OnExit := "CbxEjercicioExit"
+            :Create()
+         END
+
+      WITH OBJECT ::oGroupBox2 := TGroupBox():New( ::oBevel1 )
+         :SetBounds( 135, 15, 201, 65 )
+         :cText := "Mes"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginBottom := 5
+         :Create()
+      END
+
+         WITH OBJECT ::oCbxMeses := TCombobox():New( ::oGroupBox2 )
+            :SetBounds( 6, 22, 186, 27 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nStyle := csDROPDOWNLIST
+            :OnExit := "CbxMesesExit"
+            :OnChange := "CbxMesesChange"
+            :Create()
+         END
+
+   WITH OBJECT ::oGroupBox5 := TGroupBox():New( Self )
+      :SetBounds( 10, 90, 642, 111 )
+      :cText := "Carpeta donde se encuentran los  los archivo XML's"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnFolder := TBtnBmp():New( ::oGroupBox5 )
+         :SetBounds( 605, 20, 32, 79 )
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 20
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 12
+         :oBitmaps := "Folder_24"
+         :OnClick := "BtnFolderClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_PathFolder := TMemo():New( ::oGroupBox5 )
+         :SetBounds( 5, 22, 598, 77 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 22
+         :nAlignMarginRight := 2
+         :Value := ""
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 206, 662, 71 )
+      :nAlign := alCLIENT
+      :nAlignMarginTop := 5
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 526, 10, 111, 51 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 25
+         :nAlignMarginBottom := 10
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_24"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnProcesar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 410, 10, 111, 51 )
+         :cText := "Procesar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 10
+         :nModalResult := mrOK
+         :oBitmaps := "Run_22"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnActivarCash := TFlatBtn():New( ::oBevel2 )
+         :SetBounds( 12, 15, 391, 41 )
+         :cText := "Activar para Procesar los XML's"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 12
+         :nAlignMarginTop := 15
+         :nAlignMarginBottom := 15
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 14, 0, 400 )
+         :oBitmaps := { "CheckBoxUndo", "CheckBoxUndo", "CheckBoxOk", "CheckBoxUndo" }
+         :nFlatStyle := fsRECTANGLE
+         :nClrPane := clWhite
+         :nClrHot := clWhite
+         :OnClick := "BtnActivarCashClick"
+         :Create()
+      END
+
+RETURN Self

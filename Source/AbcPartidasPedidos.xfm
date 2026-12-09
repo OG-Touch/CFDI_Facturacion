@@ -1,0 +1,319 @@
+METHOD CreateForm( lCreate ) CLASS TFormPartidasPedidos
+
+   IF lCreate
+      ::SetBounds( 404, 108, 552, 459 )
+      ::SetClientSize( 536, 420 )
+      ::cText := "Partidas/Conceptos"
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "EditWin"
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 360, 536, 60 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xD7D7D7
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x6A6A6A
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnNext := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 240, 14, 90, 36 )
+         :cText := "Grabar y Continuar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lMultiLine := .T.
+         :oBitmaps := { "SaveNext_22", "SaveNext_22", "SaveNext_22", "SaveGray_24" }
+         :OnClick := "BtnNextClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnSave := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 332, 14, 90, 36 )
+         :cText := "Grabar y Terminar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :nModalResult := mrOK
+         :lMultiLine := .T.
+         :oBitmaps := "Save_22"
+         :OnClick := "BtnSaveClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 424, 14, 90, 36 )
+         :cText := "Cancelar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :lMultiLine := .T.
+         :oBitmaps := "Cancel_22x22"
+         :OnClick := "BtnCancelClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 0, 0, 536, 32 )
+      :nAlign := alTOP
+      :nClrPane := 0xE6E6E6
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x6A6A6A
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel7 := TLabel():New( ::oBevel4 )
+         :SetBounds( 109, 4, 305, 22 )
+         :cText := "Agregar Partidas o Conceptos de Pedidos"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 9, 42, 514, 312 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel8 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 22, 15, 81, 18 )
+         :cText := "Clave/Código"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel9 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 33, 36, 70, 18 )
+         :cText := "Descripción"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel10 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 48, 161, 55, 18 )
+         :cText := "Cantidad"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel11 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 13, 112, 90, 18 )
+         :cText := "Precio Unitario"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel12 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 23, 185, 80, 18 )
+         :cText := "% Descuento"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel15 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 180, 234, 77, 18 )
+         :cText := "Total Partida"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel16 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 11, 89, 93, 18 )
+         :cText := "Unidad Medida"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel17 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 262, 113, 51, 18 )
+         :cText := "Tipo IVA"
+         :Create()
+      END
+
+      WITH OBJECT ::oNE_ImpDescto := TNoEdit():New( ::oGroupBox1 )
+         :SetBounds( 263, 184, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :nClrText := 0xA00000
+         :nAlignment := taRIGHT
+         :cPicture := "999,999,999,999.999"
+         :Create()
+      END
+
+      WITH OBJECT ::oNE_TotalPartida := TNoEdit():New( ::oGroupBox1 )
+         :SetBounds( 264, 232, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :nClrText := 0xA00000
+         :nAlignment := taRIGHT
+         :Value := 0
+         :cPicture := "999,999,999,999.999"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Clave := TEditBtn():New( ::oGroupBox1 )
+         :SetBounds( 108, 14, 120, 20 )
+         :oBitmap := "help_16"
+         :OnBtnClick := "ED_ClaveBtnClick"
+         :OnExit := "ED_ClaveExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Nombre := TMemo():New( ::oGroupBox1 )
+         :SetBounds( 108, 37, 366, 46 )
+         :Value := ""
+         :lWantReturn := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxUnidad := TCombobox():New( ::oGroupBox1 )
+         :SetBounds( 108, 87, 208, 21 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :nStyle := csDROPDOWNLIST
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Precio := TMaskEdit():New( ::oGroupBox1 )
+         :SetBounds( 108, 112, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :nMaxLength := 19
+         :cPicture := "999,999,999,999.999"
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxTipoIVA := TCombobox():New( ::oGroupBox1 )
+         :SetBounds( 320, 110, 95, 21 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :nStyle := csDROPDOWNLIST
+         :OnChange := "CbxTipoIVAChange"
+         :OnExit := "CbxTipoIVAExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Cantidad := TMaskEdit():New( ::oGroupBox1 )
+         :SetBounds( 108, 160, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :nMaxLength := 19
+         :cPicture := "999,999,999,999.999"
+         :OnExit := "ED_CantidadExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_PorCienDescto := TMaskEdit():New( ::oGroupBox1 )
+         :SetBounds( 108, 184, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :nMaxLength := 19
+         :cPicture := "999,999,999,999.999"
+         :OnExit := "ED_PorCienDesctoExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnDescripcion := TBtnBmp():New( ::oGroupBox1 )
+         :SetBounds( 475, 37, 22, 46 )
+         :cBalloon := "Agregar una descripción larga o memo al nombre del concepto"
+         :lTabStop := .F.
+         :oBitmaps := "Observaciones_16"
+         :lFlat := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel18 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 13, 136, 62, 18 )
+         :cText := "Precio IVA"
+         :Create()
+      END
+
+      WITH OBJECT ::oNE_PrecioIVA := TNoEdit():New( ::oGroupBox1 )
+         :SetBounds( 108, 136, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :nClrText := clBlack
+         :nClrPane := 0xE5E5E5
+         :nAlignment := taRIGHT
+         :cPicture := "999,999,999,999.999"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel19 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 126, 211, 132, 18 )
+         :cText := "Precio con Descuento"
+         :Create()
+      END
+
+      WITH OBJECT ::oNE_PrecioDescuento := TNoEdit():New( ::oGroupBox1 )
+         :SetBounds( 264, 208, 150, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :nClrText := clBlack
+         :nClrPane := 0xE5E5E5
+         :nAlignment := taRIGHT
+         :cPicture := "999,999,999,999.999"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel20 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 10, 268, 486, 27 )
+         :cText := e"Los descuentos serán aplicados directamente al Precio Unitario.. La operacion será la Siguiente. \r\n( Precio Unitario - IVA ) - Descuento = Precio con Descuento"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :nClrText := 0xD50000
+         :lMultiLine := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel21 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 262, 137, 10, 18 )
+         :cText := "A"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 10, 0, 700 )
+         :nClrText := clBlue
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel22 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 416, 185, 9, 18 )
+         :cText := "C"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 10, 0, 700 )
+         :nClrText := clBlue
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel23 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 416, 209, 42, 18 )
+         :cText := "D=A-C"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 10, 0, 700 )
+         :nClrText := clBlue
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel24 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 416, 234, 25, 18 )
+         :cText := "B*D"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 10, 0, 700 )
+         :nClrText := clBlue
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel25 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 262, 160, 9, 18 )
+         :cText := "B"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 10, 0, 700 )
+         :nClrText := clBlue
+         :Create()
+      END
+
+RETURN Self

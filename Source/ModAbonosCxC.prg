@@ -1,0 +1,1527 @@
+/*
+ * Proyecto: CFDI_OREGANO
+ * Fichero: ModAbonosCxC.prg
+ * Descripción:
+ * Autor:
+ * Fecha: 20/10/2026
+ */
+
+#include "Xailer.ch"
+
+CLASS TFormAbonosCxC FROM TForm
+
+   DATA lGuardandoAbono INIT .F.
+
+   // Cliente indicado por la pantalla que abre el formulario.
+   DATA cIdCliente     INIT ""
+   DATA cNombreCliente INIT ""
+   DATA cRFCCliente    INIT ""
+
+   // Abierto desde el menu "Complemento de Pago" de SIA: al aplicar el abono
+   // se ofrece generar (y timbrar) el complemento de ese pago.
+   DATA lDesdeSIA         INIT .F.
+   DATA nIdPagoGrabado    INIT 0
+   DATA cFolioComplemento INIT ""
+   DATA lTimbrarAhora     INIT .F.
+
+   // Ventana de resultado (ResultadoAccion): la muestra Abonos, o SIA despues
+   // de timbrar el complemento (ResultadoAbonoCxC).
+   DATA aResHecho         INIT {}
+   DATA aResPendiente     INIT {}
+   DATA lGenerarComp      INIT .F.
+   DATA nFacturasPPD      INIT 0
+
+   // Barra espaciadora: id_fila de las facturas marcadas, en el orden en que
+   // se marcaron (la ultima puede quedar parcial).
+   DATA aMarcadas         INIT {}
+
+   COMPONENT oFontBrw AS TFont
+
+   COMPONENT oShape1
+   COMPONENT oSH_Titulo
+   COMPONENT oLabel1
+   COMPONENT oShape2
+   COMPONENT oBevel1
+   COMPONENT oLabel2
+   COMPONENT oLabel3
+   COMPONENT oBevel2
+   COMPONENT oNE_ClaveCliente
+   COMPONENT oLB_NombreCliente
+   COMPONENT oBevel3
+   COMPONENT oNE_RFC
+   COMPONENT oShape3
+   COMPONENT oBevel4
+   COMPONENT oLabel4
+   COMPONENT oLabel5
+   COMPONENT oBevel5
+   COMPONENT oED_FechaPago
+   COMPONENT oBevel6
+   COMPONENT oED_FormaDePago
+   COMPONENT oNE_FormaDePago
+   COMPONENT oLabel6
+   COMPONENT oBevel7
+   COMPONENT oED_CondicionPago
+   COMPONENT oSH_Botones
+   COMPONENT oShape4
+   COMPONENT oBrwPendientes
+   COMPONENT oBtnCancelAbono
+   COMPONENT oBtnGrabarAbono
+   COMPONENT oBevel8
+   COMPONENT oED_ImporteRecibido
+   COMPONENT oBevel9
+   COMPONENT oBevel10
+   COMPONENT oED_ImporteAplicado
+   COMPONENT oBevel11
+   COMPONENT oED_AbonoRecibido
+   COMPONENT oLabel8
+   COMPONENT oLabel9
+   COMPONENT oSQLDetalleAbonos
+   COMPONENT oShape5
+   COMPONENT oBrwDetallePagos
+   COMPONENT oED_ImporteAplicado
+   COMPONENT oBevel12
+   COMPONENT oED_Diferencia
+   COMPONENT oLabel10
+   COMPONENT oMemDetalleAbonos
+   COMPONENT oLabel7
+   COMPONENT oChkDistribuir
+   COMPONENT oBrwDetallePagosColumn1
+
+   METHOD CreateForm()
+   METHOD ED_FormaDePagoBtnClick( oSender, Value )
+   METHOD ED_FormaDePagoExit( oSender, oNextCtl )
+   METHOD ED_CondicionPagoBtnClick( oSender, Value )
+   METHOD FormInitialize( oSender )
+   METHOD FormShow( oSender )
+   METHOD BrwDetallePagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, hDC, aRect )
+   METHOD FormClose( oSender, @lClose )
+   METHOD BtnGrabarAbonoClick( oSender )
+   METHOD BtnCancelAbonoClick( oSender )
+
+   METHOD DistribuirAbono()
+   METHOD LimpiarDistribucion()
+   METHOD CalcularAplicado()
+   METHOD AplicarAbono()
+   METHOD ValidarAbono()
+   METHOD ActualizarMaestroCxC()
+   METHOD ChkDistribuirChange( oSender, lNewValue )
+   METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey )
+   METHOD ED_ImporteRecibidoExit( oSender, oNextCtl )
+   METHOD CargarDocumentosAbonos()
+   METHOD OfrecerComplemento()
+   METHOD BrwDetallePagosKeyDown( oSender, nKey, nFlags )
+   METHOD MarcarDocumento()
+   METHOD ConfirmarAbono( lGenerar )
+
+ENDCLASS
+
+#include "ModAbonosCxC.xfm"
+
+//------------------------------------------------------------------------------
+
+METHOD FormInitialize( oSender ) CLASS TFormAbonosCxC
+
+   LOCAL cSQLQuery := ""
+
+   HB_SYMBOL_UNUSED( oSender )
+
+   // ------------------------------------------------------------
+   // Datos del cliente seleccionado en el Maestro.
+   // ------------------------------------------------------------
+   // Si la pantalla que abre el formulario indica el cliente (Cuentas x
+   // Cobrar o Estado de Cuenta), se usa ese; si no, el del Maestro.
+   IF ! Empty( ::cIdCliente )
+      ::oNE_ClaveCliente:Value  := ::cIdCliente
+      ::oLB_NombreCliente:cText := ::cNombreCliente
+      ::oNE_RFC:Value           := ::cRFCCliente
+   ELSE
+      ::oNE_ClaveCliente:Value := ::oParent:oSQLMaestro:id_cliente
+      ::oLB_NombreCliente:cText := ::oParent:oSQLMaestro:nombre_cliente
+      ::oNE_RFC:Value := ::oParent:oSQLMaestro:rfc_cliente
+   ENDIF
+   ::oED_FechaPago:Value := Date()
+
+   // ------------------------------------------------------------
+   // Consulta de documentos pendientes.
+   // ------------------------------------------------------------
+   cSQLQuery := ;
+      "SELECT " + ;
+      "id_fila, " + ;
+      "clave_movimiento, " + ;
+      "folio_factura, " + ;
+      "uuid, " + ;
+      "fecha_factura, " + ;
+      "fecha_vencimiento, " + ;
+      "importe_cargo, " + ;
+      "importe_abono, " + ;
+      "saldo_documento, " + ;
+      "estatus " + ;
+      "FROM mov_clientes_detalle " + ;
+      "WHERE id_empresa=? " + ;
+      "AND id_cliente=? " + ;
+      "AND tipo_movimiento='CARGO' " + ;
+      "AND COALESCE(estatus,'') " + ;
+      "NOT IN ('CANCELADO','LIQUIDADO','LIQUIDADA') " + ;
+      "AND saldo_documento > 0 " + ;
+      "ORDER BY fecha_vencimiento,fecha_factura,folio_factura"
+
+   cSQLQuery := AppData:oMySQLMain:BuildSQLSt( ;
+      cSQLQuery, ;
+      AppData:cIDCompany, ;
+      AllTrim( ::oNE_ClaveCliente:Value ) )
+
+   // ------------------------------------------------------------
+   // Abrir consulta MariaDB.
+   // ------------------------------------------------------------
+   WITH OBJECT ::oSQLDetalleAbonos
+
+      IF :lOpen
+         :Close()
+      ENDIF
+
+      :oDataSource := AppData:oMySQLMain
+      :cSelect     := cSQLQuery
+      :lOpen       := .T.
+
+      IF ! :lOpen
+
+         MsgStop( ;
+            "No es posible abrir los documentos del cliente.", ;
+            "Abonos a clientes" )
+
+         RETURN .F.
+
+      ENDIF
+
+   END WITH
+
+   // ------------------------------------------------------------
+   // Crear estructura del dataset en memoria.
+   // ------------------------------------------------------------
+   WITH OBJECT ::oMemDetalleAbonos
+
+      WITH OBJECT :AddField( "id_fila" )
+         :cType := "N"
+         :nLen  := 20
+      END WITH
+
+      WITH OBJECT :AddField( "clave_movimiento" )
+         :cType := "C"
+         :nLen  := 100
+      END WITH
+
+      WITH OBJECT :AddField( "folio_factura" )
+         :cType := "C"
+         :nLen  := 20
+      END WITH
+
+      WITH OBJECT :AddField( "uuid" )
+         :cType := "C"
+         :nLen  := 50
+      END WITH
+
+      WITH OBJECT :AddField( "fecha_factura" )
+         :cType := "D"
+         :nLen  := 10
+      END WITH
+
+      WITH OBJECT :AddField( "fecha_vencimiento" )
+         :cType := "D"
+         :nLen  := 10
+      END WITH
+
+      WITH OBJECT :AddField( "importe_cargo" )
+         :cType := "N"
+         :nLen  := 15
+         :nDec  := 2
+      END WITH
+
+      WITH OBJECT :AddField( "importe_abono" )
+         :cType := "N"
+         :nLen  := 15
+         :nDec  := 2
+      END WITH
+
+      WITH OBJECT :AddField( "saldo_documento" )
+         :cType := "N"
+         :nLen  := 15
+         :nDec  := 2
+      END WITH
+
+      WITH OBJECT :AddField( "estatus" )
+         :cType := "C"
+         :nLen  := 15
+      END WITH
+
+      WITH OBJECT :AddField( "aplicar" )
+         :cType := "N"
+         :nLen  := 15
+         :nDec  := 2
+      END WITH
+
+      :Open()
+
+   END WITH
+
+   // ------------------------------------------------------------
+   // Copiar documentos pendientes al dataset en memoria.
+   // ------------------------------------------------------------
+   IF ! ::CargarDocumentosAbonos()
+
+      MsgStop( ;
+         "No fue posible preparar los documentos pendientes.", ;
+         "Abonos a clientes" )
+
+      RETURN .F.
+
+   ENDIF
+
+   // ------------------------------------------------------------
+   // Configuración visual del Browse.
+   // ------------------------------------------------------------
+   ::oFontBrw := TFont():Create( "Consolas", 11, 0, 400 )
+
+   ::oBrwDetallePagos:aCols[5]:oGridEdit:oFont := ;
+      TFont():Create( "Consolas", 12, 0, 580 )
+
+   // Barra espaciadora: marcar facturas; marcadas resaltadas.
+   ::oBrwDetallePagos:OnKeyDown  := "BrwDetallePagosKeyDown"
+   // OnDrawCell va en cada columna, en el .xfm (TDBBrowse no lo tiene).
+
+   ::oBrwDetallePagos:Redraw()
+
+RETURN Nil
+
+/*-----------------------------------------------------------------------------------------------*/
+METHOD FormShow( oSender ) CLASS TFormAbonosCxC
+
+   HB_SYMBOL_UNUSED( oSender )
+
+   // Los documentos ya fueron cargados en FormInitialize().
+   // No repetir la carga al mostrar el formulario.
+
+   // Con la ventana ya visible, refrescar el browse para que muestre
+   // los renglones del TMemDataSet sin esperar a que se presione una tecla.
+   // Licencia de CxC: sin licencia vigente no se graban abonos.
+   ::oBtnGrabarAbono:lEnabled := CxCOperacionPermitida( .F. )
+
+   IF ::oMemDetalleAbonos:lOpen .AND. ::oMemDetalleAbonos:RecCount() > 0
+      ::oMemDetalleAbonos:GoTop()
+   ENDIF
+
+   // Cuantos documentos se cargaron (sirve para distinguir en la PC del
+   // cliente un problema de datos de un problema de pintado).
+   ::cText := "Abonos de clientes a Facturas (" + ;
+              hb_NToS( IIF( ::oMemDetalleAbonos:lOpen, ::oMemDetalleAbonos:RecCount(), 0 ) ) + ;
+              " documentos)"
+
+   // Pintar el browse sin depender de que el usuario cambie el foco
+   // (antes solo se veia despues de dar TAB en la fecha).
+   ::oBrwDetallePagos:SetFocus()
+   ::oBrwDetallePagos:Refresh()
+   ::oBrwDetallePagos:Redraw()
+   ::oED_FechaPago:SetFocus()
+
+   IF ::oMemDetalleAbonos:RecCount() == 0
+      MsgInfo( "El cliente " + AllTrim( ::oNE_ClaveCliente:Value ) + ;
+               " no tiene facturas ni remisiones con saldo pendiente.", ;
+               "Abonos a clientes" )
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD ED_FormaDePagoBtnClick( oSender, Value ) CLASS TFormAbonosCxC
+  LOCAL cSQLQuery,oCata,oSQLTabla
+
+  cSQLQuery:= "SELECT * FROM cat_formaspago ORDER BY id_formaspago"
+  oSQLTabla:= AppData:oMySQLMain:Query( cSQLQuery )
+  oSQLTabla:nCursorLocation:= adUseClient
+  oSQLTabla:nCursorType:= adOpenDynamic
+  oSQLTabla:nLockType:= adLockOptimistic
+  oSQLTabla:OPen()
+
+  oCata:= TFormHelpTablas():New( Self )
+
+  oCata:cTableName:=  "FORMAS_PAGO"
+  oCata:cText:= "Catálogo Formas de Pagos"
+  WITH OBJECT oCata:oBrwTabla
+       :nColDividerStyle:= blDARKGRAY
+       :nHeaderHeight   := 22
+       WITH OBJECT TDBBrwColumn():New( oCata:oBrwTabla )
+            :cHeader    := "Clave"
+            :nWidth     := 60
+            :oDataField := "id_formaspago"
+            :oFont := TFont():Create( "Consolas", 12, 0, 450 )
+            :nAlignment:= taCENTER
+            :Create()
+       END
+       WITH OBJECT TDBBrwColumn():New( oCata:oBrwTabla )
+            :cHeader    := "Descricpión"
+            :nWidth     := 350
+            :oDataField := "nombre_pago"
+            :oFont := TFont():Create( "Consolas", 12, 0, 450 )
+            :Create()
+       END
+       :oDataSet:= oSQLTabla // :Clone()
+  END
+  oCata:oBrwTabla:SetFocus()
+  IF oCata:ShowModal() == mrOK
+     ::oED_FormaDePago:Value:= oCata:cID_Codigo
+     ::oNE_FormaDePago:Value := oCata:cDES_Nombre
+  ELSE
+     oCata:Close()
+  ENDIF
+  ::SetFocus(.T.)
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD ED_FormaDePagoExit( oSender, oNextCtl ) CLASS TFormAbonosCxC
+  LOCAL cValor,cSQLQuery
+
+  IF ( oNextCtl == ::oED_CondicionPago  ) .OR. ;
+     ( oNextCtl == ::oED_ImporteRecibido )
+     IF Empty(AllTrim( oSender:value ))
+        RETURN .F.
+     ENDIF
+  ENDIF
+  cSQLQuery:= "SELECT nombre_pago FROM cat_formaspago WHERE "+;
+              "id_formaspago='"+oSender:value+"'"
+  cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
+  IF cValor==NIL
+     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     RETURN .F.
+  ENDIF
+  ::oNE_FormaDePago:Value:= cValor
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD ED_CondicionPagoBtnClick( oSender, Value ) CLASS TFormAbonosCxC
+
+   WITH OBJECT TFormDescripItems():New()
+      :oMEMO_Nombre:Value:= ::oED_CondicionPago:Value
+      // :oMEMO_Descripcion:Value:= ::oSQLDetalle:descripcion_item
+      :oGroupBox2:Hide()
+      :ShowModal()
+      IF :nModalResult == mrOK
+         ::oED_CondicionPago:Value:= AllTrim( :oMEMO_Nombre:Value )
+         ::oLB_CondicionPago:cText:= AllTrim( :oMEMO_Nombre:Value )
+      ENDIF
+   END WITH
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Facturas marcadas con la barra espaciadora: verde; la ultima marcada, si
+// quedo parcial (aplicar menor que su saldo), en naranja.
+METHOD BrwDetallePagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, hDC, aRect ) CLASS TFormAbonosCxC
+
+   LOCAL nPos, nAplicar
+
+   HB_SYMBOL_UNUSED( oSender )
+
+   IF Len( ::aMarcadas ) == 0 .OR. ::oMemDetalleAbonos:Eof()
+      RETURN Nil
+   ENDIF
+
+   nPos := AScan( ::aMarcadas, ::oMemDetalleAbonos:id_fila )
+   IF nPos == 0
+      RETURN Nil
+   ENDIF
+
+   nAplicar := ::oMemDetalleAbonos:aplicar
+   IF nAplicar == NIL
+      nAplicar := 0
+   ENDIF
+
+   IF nPos == Len( ::aMarcadas ) .AND. ;
+      Round( nAplicar, 2 ) < Round( ::oMemDetalleAbonos:saldo_documento, 2 )
+      nClrPane := RGB( 255, 214, 153 )      // parcial
+   ELSE
+      nClrPane := RGB( 200, 235, 200 )      // marcada
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD FormClose( oSender, lClose ) CLASS TFormAbonosCxC
+
+   ::oFontBrw:End()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD BtnGrabarAbonoClick( oSender ) CLASS TFormAbonosCxC
+
+   LOCAL lGuardado, lGenerar := .F.
+
+   HB_SYMBOL_UNUSED( oSender )
+
+   // Evita reentradas por doble clic o procesamiento de mensajes.
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ::lGuardandoAbono
+      RETURN Nil
+   ENDIF
+
+   ::lGuardandoAbono := .T.
+
+   // Validaciones ANTES de preguntar (falta aplicar, excede, forma de pago).
+   IF ! ::ValidarAbono()
+      ::lGuardandoAbono := .F.
+      RETURN Nil
+   ENDIF
+
+   // Una sola confirmacion con el detalle; con facturas PPD (desde SIA) trae
+   // la casilla para generar y timbrar el complemento al terminar.
+   IF ! ::ConfirmarAbono( @lGenerar )
+      ::lGuardandoAbono := .F.
+      RETURN Nil
+   ENDIF
+   ::lGenerarComp := lGenerar
+
+   lGuardado := ::AplicarAbono()
+
+   ::lGuardandoAbono := .F.
+
+   IF lGuardado
+      IF ::lDesdeSIA .AND. ::lGenerarComp
+         ::OfrecerComplemento()
+      ELSEIF ::nFacturasPPD > 0
+         AAdd( ::aResPendiente, "El pago queda en Pagos sin complemento: genere y timbre el " + ;
+                                "complemento antes del día 5 del mes siguiente." )
+      ENDIF
+      // Si hay complemento que timbrar, el resultado lo muestra la pantalla
+      // que abrio Abonos, despues de timbrar (ResultadoAbonoCxC).
+      IF Empty( ::cFolioComplemento )
+         ResultadoAccion( "Abono aplicado", ::aResHecho, ::aResPendiente )
+      ENDIF
+      ::nModalResult := mrOK
+      ::Close()
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD BtnCancelAbonoClick( oSender ) CLASS TFormAbonosCxC
+
+
+   ::oFontBrw:End()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD DistribuirAbono() CLASS TFormAbonosCxC
+
+   LOCAL nImporte
+   LOCAL nRestante
+   LOCAL nAplicar
+   LOCAL nSaldo
+
+   ::aMarcadas := {}
+
+   nImporte  := ::oED_ImporteRecibido:Value
+   nRestante := nImporte
+
+   IF nImporte <= 0
+      ::LimpiarDistribucion()
+      RETURN NIL
+   ENDIF
+
+   ::oMemDetalleAbonos:GoTop()
+
+   DO WHILE ! ::oMemDetalleAbonos:Eof()
+
+      nSaldo := ::oMemDetalleAbonos:saldo_documento
+
+      IF nRestante > 0
+         nAplicar := Min( nSaldo, nRestante )
+      ELSE
+         nAplicar := 0
+      ENDIF
+
+      ::oMemDetalleAbonos:Edit()
+      ::oMemDetalleAbonos:aplicar := nAplicar
+      ::oMemDetalleAbonos:Update()
+
+      nRestante := nRestante - nAplicar
+
+      ::oMemDetalleAbonos:Skip()
+
+   ENDDO
+   ::oMemDetalleAbonos:GoTop()
+
+   ::CalcularAplicado()
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+METHOD LimpiarDistribucion() CLASS TFormAbonosCxC
+
+   LOCAL aRegistro
+
+   ::aMarcadas := {}
+
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+      aRegistro[ 11 ] := 0
+   NEXT
+
+   ::oMemDetalleAbonos:GoTop()
+
+   ::CalcularAplicado()
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+METHOD CalcularAplicado() CLASS TFormAbonosCxC
+
+   LOCAL nAplicado := 0
+   LOCAL aRegistro
+
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+
+      IF aRegistro[ 11 ] != NIL
+         nAplicado := nAplicado + aRegistro[ 11 ]
+      ENDIF
+
+   NEXT
+
+   ::oBrwDetallePagos:Refresh()
+   ::oBrwDetallePagos:Redraw()
+
+   ::oED_AbonoRecibido:Value   := ::oED_ImporteRecibido:Value
+   ::oED_ImporteAplicado:Value := nAplicado
+   ::oED_Diferencia:Value      := ::oED_ImporteRecibido:Value - nAplicado
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+METHOD ChkDistribuirChange( oSender, lNewValue ) CLASS TFormAbonosCxC
+
+  IF oSender:lChecked
+     ::DistribuirAbono()
+  ELSE
+     ::LimpiarDistribucion()
+  ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS TFormAbonosCxC
+   LOCAL nFila
+   LOCAL nSaldo
+   LOCAL nRecibido
+   LOCAL nAplicadoOtros := 0
+   LOCAL n
+   LOCAL nValorAnterior
+
+   // Si salió con ESC, no hacemos nada
+   IF lCanceled
+      RETURN NIL
+   ENDIF
+
+   nFila          := ::oMemDetalleAbonos:RecNo()
+   nValorAnterior := ::oMemDetalleAbonos:aData[ nFila, 11 ]
+   nSaldo         := ::oMemDetalleAbonos:saldo_documento
+   nRecibido      := ::oED_ImporteRecibido:Value
+
+   // ------------------------------------------------------------
+   // No permitir edición manual estando en distribución automática
+   // ------------------------------------------------------------
+
+   IF ::oChkDistribuir:lChecked
+      MsgInfo( "Desmarque la distribución automática para modificar " + ;
+               "manualmente los importes a aplicar." )
+
+      Value := nValorAnterior
+      RETURN NIL
+   ENDIF
+
+   // ------------------------------------------------------------
+   // Primero debe existir un importe recibido
+   // ------------------------------------------------------------
+   IF ::oED_ImporteRecibido:Value == NIL .OR. ;
+      ::oED_ImporteRecibido:Value <= 0
+
+      MsgInfo( ;
+         "Primero capture el importe recibido.", ;
+         "Abono de cliente" )
+
+      lCanceled := .T.
+
+      ::oED_ImporteRecibido:SetFocus()
+
+      RETURN NIL
+
+   ENDIF
+
+   // ------------------------------------------------------------
+   // No permitir valores negativos
+   // ------------------------------------------------------------
+   IF Value < 0
+      MsgInfo( "El importe a aplicar no puede ser negativo." )
+
+      Value := nValorAnterior
+      RETURN NIL
+   ENDIF
+
+   // ------------------------------------------------------------
+   // No aplicar más que el saldo del documento
+   // ------------------------------------------------------------
+   IF Value > nSaldo
+      MsgInfo( "El importe a aplicar no puede ser mayor al saldo " + ;
+               "del documento." )
+
+      Value := nValorAnterior
+      RETURN NIL
+   ENDIF
+
+   // ------------------------------------------------------------
+   // Sumar lo aplicado en los OTROS documentos.
+   // Excluimos la fila que estamos editando.
+   // ------------------------------------------------------------
+   FOR n := 1 TO Len( ::oMemDetalleAbonos:aData )
+
+      IF n != nFila
+         IF ::oMemDetalleAbonos:aData[ n, 11 ] != NIL
+            nAplicadoOtros += ::oMemDetalleAbonos:aData[ n, 11 ]
+         ENDIF
+      ENDIF
+
+   NEXT n
+
+   // ------------------------------------------------------------
+   // No permitir aplicar más dinero del recibido
+   // ------------------------------------------------------------
+   IF ( nAplicadoOtros + Value ) > nRecibido
+
+      MsgInfo( "El total aplicado no puede ser mayor al importe recibido." )
+
+      Value := nValorAnterior
+      RETURN NIL
+
+   ENDIF
+
+   // ------------------------------------------------------------
+   // Todo correcto: guardar nuevo valor
+   // ------------------------------------------------------------
+   ::oMemDetalleAbonos:aData[ nFila, 11 ] := Value
+
+   // Marcada con la barra espaciadora y puesta en 0 a mano: se desmarca.
+   IF Value == 0
+      n := AScan( ::aMarcadas, ::oMemDetalleAbonos:aData[ nFila, 1 ] )
+      IF n > 0
+         hb_ADel( ::aMarcadas, n, .T. )
+      ENDIF
+   ENDIF
+
+   ::CalcularAplicado()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Validaciones del abono, antes de preguntar si se aplica. AplicarAbono las
+// vuelve a revisar (defensa) con los mismos datos.
+//------------------------------------------------------------------------------
+METHOD ValidarAbono() CLASS TFormAbonosCxC
+
+   LOCAL nRecibido := ::oED_ImporteRecibido:Value
+   LOCAL nAplicado := 0
+   LOCAL nDiferencia
+   LOCAL aRegistro
+
+   IF ValType( nRecibido ) != "N" .OR. nRecibido <= 0
+      MsgInfo( "Capture el importe recibido.", "Abono de cliente" )
+      ::oED_ImporteRecibido:SetFocus( .T. )
+      RETURN .F.
+   ENDIF
+
+   IF Empty( ::oED_FormaDePago:Value )
+      MsgInfo( "Capture la forma de pago.", "Abono de cliente" )
+      ::oED_FormaDePago:SetFocus( .T. )
+      RETURN .F.
+   ENDIF
+
+   // Una sola factura sin importe en Aplicar (no se salio del importe con
+   // Tab): se llena aqui con MIN( recibido, saldo ).
+   IF Len( ::oMemDetalleAbonos:aData ) == 1 .AND. ;
+      !( ValType( ::oMemDetalleAbonos:aData[ 1, 11 ] ) == "N" .AND. ::oMemDetalleAbonos:aData[ 1, 11 ] > 0 )
+      ::DistribuirAbono()
+   ENDIF
+
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+      IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
+         nAplicado += aRegistro[ 11 ]
+      ENDIF
+   NEXT
+
+   IF nAplicado <= 0
+      MsgInfo( "No se ha aplicado el abono a ningún documento." + CRLF + CRLF + ;
+               "Capture el importe en la columna Aplicar o marque " + ;
+               "Distribuir automáticamente.", "Abono de cliente" )
+      RETURN .F.
+   ENDIF
+
+   nRecibido   := Round( nRecibido, 2 )
+   nAplicado   := Round( nAplicado, 2 )
+   nDiferencia := Round( nRecibido - nAplicado, 2 )
+
+   IF nDiferencia >= 0.01
+      MsgInfo( "Falta aplicar " + AllTrim( Transform( nDiferencia, "999,999,999.99" ) ) + ;
+               " del importe recibido." + CRLF + CRLF + ;
+               "Recibido: " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ) + CRLF + ;
+               "Aplicado: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ) + CRLF + CRLF + ;
+               "Si el importe recibido es mayor que el saldo de los documentos, " + ;
+               "capture solo lo que se aplica.", "Abono de cliente" )
+      RETURN .F.
+   ENDIF
+
+   IF nDiferencia <= -0.01
+      MsgInfo( "Lo aplicado excede el importe recibido por " + ;
+               AllTrim( Transform( -nDiferencia, "999,999,999.99" ) ) + "." + CRLF + CRLF + ;
+               "Recibido: " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ) + CRLF + ;
+               "Aplicado: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ), "Abono de cliente" )
+      RETURN .F.
+   ENDIF
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+METHOD AplicarAbono() CLASS TFormAbonosCxC
+
+   LOCAL nRecibido
+   LOCAL nAplicado := 0
+   LOCAL nDiferencia
+   LOCAL nIdPago
+   LOCAL nParcialidad
+   LOCAL nSaldoActual
+   LOCAL nNuevoSaldo
+   LOCAL nAplicar
+   LOCAL nProcesadas := 0
+   LOCAL nEsperadas := 0
+
+   LOCAL aRegistro
+   LOCAL aCargo
+   LOCAL hCargo
+
+   LOCAL cSQL
+   LOCAL cSQLQuery
+   LOCAL cFolio
+   LOCAL cClaveMovimiento
+   LOCAL cConcepto
+   LOCAL cNuevoEstatus
+   LOCAL cPasoError := ""
+   LOCAL cDocumento
+   LOCAL hDocumentos := {=>}
+
+   // ------------------------------------------------------------
+   // Importe recibido
+   // ------------------------------------------------------------
+   nRecibido := ::oED_ImporteRecibido:Value
+
+   IF ValType( nRecibido ) != "N" .OR. nRecibido <= 0
+      MsgInfo( "Capture el importe recibido." )
+      RETURN .F.
+   ENDIF
+
+   // ------------------------------------------------------------
+   // Calcular nuevamente el importe aplicado desde el TMemDataSet
+   // ------------------------------------------------------------
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+
+      IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
+
+         nAplicado += aRegistro[ 11 ]
+         nEsperadas++
+
+      ENDIF
+
+   NEXT
+
+   IF nAplicado <= 0
+      MsgInfo( "No se ha aplicado el abono a ningún documento." )
+      RETURN .F.
+   ENDIF
+
+   nRecibido  := Round( nRecibido, 2 )
+   nAplicado := Round( nAplicado, 2 )
+   nDiferencia := nRecibido - nAplicado
+
+   IF Abs( nDiferencia ) >= 0.01
+      MsgInfo( "El importe recibido debe quedar aplicado completamente." )
+      RETURN .F.
+   ENDIF
+
+   IF Empty( ::oED_FormaDePago:Value )
+      MsgInfo( "Capture la forma de pago." )
+      RETURN .F.
+   ENDIF
+
+   // ============================================================
+   // A PARTIR DE AQUÍ TODO ES UNA SOLA TRANSACCIÓN
+   // ============================================================
+   // No permitir dos aplicaciones al mismo documento en un solo pago.
+   // La clave incluye el folio completo, conservando ceros iniciales.
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+      IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
+         cDocumento := AllTrim( aRegistro[ 3 ] )
+         IF Empty( cDocumento ) .OR. HB_HHasKey( hDocumentos, cDocumento )
+            MsgStop( "Existe un folio vacío o duplicado en las aplicaciones: " + ;
+                     cDocumento, "Abono no registrado" )
+            RETURN .F.
+         ENDIF
+         hDocumentos[ cDocumento ] := .T.
+      ENDIF
+   NEXT
+
+   AppData:oMySQLMain:BeginTrans()
+
+   BEGIN SEQUENCE
+
+      // ---------------------------------------------------------
+      // 1. Registrar cabecera del pago
+      // ---------------------------------------------------------
+      cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+         "INSERT INTO mov_clientes_pagos " + ;
+         "( id_empresa, id_cliente, rfc_cliente, nombre_cliente, " + ;
+         "fecha_pago, importe_pago, forma_pago, referencia, estatus ) " + ;
+         "VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )", ;
+         AppData:cIDCompany, ;
+         ::oNE_ClaveCliente:Value, ;
+         ::oNE_RFC:Value, ;
+         ::oLB_NombreCliente:cText, ;
+         ::oED_FechaPago:Value, ;
+         nRecibido, ;
+         ::oED_FormaDePago:Value, ;
+         ::oED_CondicionPago:Value, ;
+         "PENDIENTE" )
+
+      IF ! AppData:oMySQLMain:Execute( cSQL )
+         cPasoError := "No fue posible registrar la cabecera del pago." + ;
+                       CRLF + AppData:oMySQLMain:cLastError
+         BREAK
+      ENDIF
+
+      // ---------------------------------------------------------
+      // 2. Obtener id_pago
+      // ---------------------------------------------------------
+      nIdPago := AppData:oMySQLMain:QueryValue( ;
+                           "SELECT LAST_INSERT_ID()" )
+
+      IF nIdPago == NIL .OR. nIdPago <= 0
+         cPasoError := "No fue posible obtener el identificador del pago."
+         BREAK
+      ENDIF
+
+      // ---------------------------------------------------------
+      // 3. Recorrer las aplicaciones del TMemDataSet
+      // ---------------------------------------------------------
+      FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+
+         nAplicar := aRegistro[ 11 ]
+
+         IF nAplicar != NIL .AND. nAplicar > 0
+
+            // IMPORTANTE:
+            // folio_factura se conserva exactamente como viene.
+            // Ejemplo: "00028578"
+            cFolio := aRegistro[ 3 ]
+
+            // ----------------------------------------------------
+            // Volver a consultar el CARGO real en MariaDB.
+            //
+            // Esto evita trabajar con un saldo que pudo cambiar
+            // desde que se abrió la ventana.
+            // ----------------------------------------------------
+            cSQLQuery := ;
+               "SELECT id_fila, id_cliente, rfc_cliente, " + ;
+               "nombre_cliente, folio_factura, uuid, " + ;
+               "fecha_factura, forma_pago, dias_credito, " + ;
+               "id_vendedor, fecha_vencimiento, saldo_documento, " + ;
+               "origen " + ;
+               "FROM mov_clientes_detalle " + ;
+               "WHERE id_fila = ? " + ;
+               "AND id_empresa = ? " + ;
+               "AND id_cliente = ? " + ;
+               "AND tipo_movimiento = 'CARGO' " + ;
+               "FOR UPDATE"
+
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+                        cSQLQuery, ;
+                        aRegistro[ 1 ], ;
+                        AppData:cIDCompany, ;
+                        ::oNE_ClaveCliente:Value )
+
+            aCargo := AppData:oMySQLMain:QueryArrayHash( cSQL )
+
+            IF Len( aCargo ) != 1
+               cPasoError := ;
+                  "No se encontró un único CARGO para la factura " + ;
+                  cFolio + "."
+               BREAK
+            ENDIF
+
+            hCargo := aCargo[ 1 ]
+
+            nSaldoActual := hCargo[ "saldo_documento" ]
+
+            // ----------------------------------------------------
+            // Validar contra el saldo REAL de MariaDB
+            // ----------------------------------------------------
+            IF nAplicar > nSaldoActual
+
+               cPasoError := ;
+                  "El importe a aplicar supera el saldo actual " + ;
+                  "de la factura " + cFolio + "."
+
+               BREAK
+
+            ENDIF
+
+            // ----------------------------------------------------
+            // Nuevo saldo
+            // ----------------------------------------------------
+            nNuevoSaldo := nSaldoActual - nAplicar
+
+            IF Abs( nNuevoSaldo ) < 0.01
+               nNuevoSaldo := 0
+            ENDIF
+
+            IF nNuevoSaldo == 0
+               cNuevoEstatus := "LIQUIDADA"
+            ELSE
+               cNuevoEstatus := "PARCIAL"
+            ENDIF
+
+            // ----------------------------------------------------
+            // 4. Calcular número de parcialidad
+            // ----------------------------------------------------
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT COALESCE(MAX(num_parcialidad),0) + 1 " + ;
+               "FROM mov_clientes_detalle " + ;
+               "WHERE id_empresa = ? " + ;
+               "AND id_fila_relacionada = ? " + ;
+               "AND tipo_movimiento = 'ABONO'", ;
+               AppData:cIDCompany, ;
+               hCargo[ "id_fila" ] )
+
+            nParcialidad := AppData:oMySQLMain:QueryValue( cSQL )
+
+            IF nParcialidad == NIL .OR. nParcialidad <= 0
+
+               cPasoError := ;
+                  "No se pudo calcular la parcialidad de la factura " + ;
+                  cFolio + "."
+
+               BREAK
+
+            ENDIF
+
+            // ----------------------------------------------------
+            // 5. Clave única del movimiento
+            // ----------------------------------------------------
+            cClaveMovimiento := ;
+               "ABONO|" + HB_NToS( nIdPago ) + "|" + ;
+               HB_NToS( hCargo[ "id_fila" ] )
+
+            // Concepto segun el origen del CARGO
+            IF AllTrim( HB_HGetDef( hCargo, "origen", "" ) ) == "REMISION"
+               cConcepto := "ABONO A REMISION " + hCargo[ "folio_factura" ]
+            ELSE
+               cConcepto := "ABONO A FACTURA " + hCargo[ "folio_factura" ]
+            ENDIF
+
+            // ----------------------------------------------------
+            // 6. Insertar movimiento ABONO
+            // ----------------------------------------------------
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "INSERT INTO mov_clientes_detalle " + ;
+               "( clave_movimiento, id_empresa, id_cliente, " + ;
+               "rfc_cliente, nombre_cliente, folio_factura, uuid, " + ;
+               "fecha_factura, forma_pago, dias_credito, id_vendedor, " + ;
+               "fecha_movimiento, tipo_movimiento, origen, concepto, " + ;
+               "fecha_vencimiento, importe_cargo, importe_abono, " + ;
+               "saldo_documento, id_fila_relacionada, uuid_relacionado, " + ;
+               "id_pago, num_parcialidad, estatus, " + ;
+               "subtotal, descuento, iva, total ) " + ;
+               "VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, " + ;
+               "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", ;
+               cClaveMovimiento, ;
+               AppData:cIDCompany, ;
+               hCargo[ "id_cliente" ], ;
+               hCargo[ "rfc_cliente" ], ;
+               hCargo[ "nombre_cliente" ], ;
+               hCargo[ "folio_factura" ], ;
+               hCargo[ "uuid" ], ;
+               hCargo[ "fecha_factura" ], ;
+               ::oED_FormaDePago:Value, ;
+               hCargo[ "dias_credito" ], ;
+               hCargo[ "id_vendedor" ], ;
+               ::oED_FechaPago:Value, ;
+               "ABONO", ;
+               "PAGO", ;
+               cConcepto, ;
+               hCargo[ "fecha_vencimiento" ], ;
+               0, ;
+               nAplicar, ;
+               nNuevoSaldo, ;
+               hCargo[ "id_fila" ], ;
+               hCargo[ "uuid" ], ;
+               nIdPago, ;
+               nParcialidad, ;
+               cNuevoEstatus, ;
+               0, ;
+               0, ;
+               0, ;
+               0 )
+
+            IF ! AppData:oMySQLMain:Execute( cSQL )
+
+               cPasoError := ;
+                  "Falló el registro del ABONO de la factura " + ;
+                  cFolio + CRLF + ;
+                  AppData:oMySQLMain:cLastError
+
+               BREAK
+
+            ENDIF
+
+            // ----------------------------------------------------
+            // 7. Actualizar el CARGO original
+            // ----------------------------------------------------
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "UPDATE mov_clientes_detalle SET " + ;
+               "saldo_documento = ?, " + ;
+               "estatus = ? " + ;
+               "WHERE id_fila = ? " + ;
+               "AND id_empresa = ? " + ;
+               "AND id_cliente = ? " + ;
+               "AND tipo_movimiento = 'CARGO' " + ;
+               "AND saldo_documento >= ?", ;
+               nNuevoSaldo, ;
+               cNuevoEstatus, ;
+               hCargo[ "id_fila" ], ;
+               AppData:cIDCompany, ;
+               ::oNE_ClaveCliente:Value, ;
+               nAplicar )
+
+            IF ! AppData:oMySQLMain:Execute( cSQL )
+
+               cPasoError := ;
+                  "Falló la actualización del CARGO de la factura " + ;
+                  cFolio + CRLF + ;
+                  AppData:oMySQLMain:cLastError
+
+               BREAK
+
+            ENDIF
+
+            IF AppData:oMySQLMain:nAffectedRows != 1
+
+               cPasoError := ;
+                  "La actualización de la factura " + cFolio + ;
+                  " modificó " + ;
+                  AllTrim( Str( AppData:oMySQLMain:nAffectedRows ) ) + ;
+                  " registros."
+
+               BREAK
+
+            ENDIF
+
+            nProcesadas++
+
+         ENDIF
+
+      NEXT
+
+      // ---------------------------------------------------------
+      // 8. Deben haberse procesado TODAS las aplicaciones
+      // ---------------------------------------------------------
+      IF nProcesadas != nEsperadas
+
+         IF Empty( cPasoError )
+            cPasoError := ;
+               "No se procesaron todas las aplicaciones del pago."
+         ENDIF
+
+         BREAK
+
+      ENDIF
+
+      // ---------------------------------------------------------
+      // Aquí incorporaremos inmediatamente la actualización
+      // de mov_clientes_maestro.
+      // ---------------------------------------------------------
+
+      // ---------------------------------------------------------
+      // 9. Todo correcto
+      // ---------------------------------------------------------
+
+      IF ! ::ActualizarMaestroCxC()
+
+         cPasoError := ;
+            "No fue posible actualizar el maestro de cuentas por cobrar."
+
+         BREAK
+
+      ENDIF
+
+      AppData:oMySQLMain:CommitTrans()
+
+   RECOVER
+
+      AppData:oMySQLMain:RollBackTrans()
+
+      MsgStop( ;
+         "No fue posible registrar el abono." + CRLF + CRLF + ;
+         "Factura: " + cFolio + CRLF + ;
+         "Aplicaciones procesadas: " + ;
+         AllTrim( Str( nProcesadas ) ) + CRLF + CRLF + ;
+         cPasoError + CRLF + CRLF + ;
+         "No se realizó ningún cambio.", ;
+         "Error al registrar abono" )
+
+      RETURN .F.
+
+   END SEQUENCE
+
+   // Resultado: se muestra al final, con lo del complemento si lo hay.
+   ::aResHecho := { { "Cliente", AllTrim( hb_ValToStr( ::oNE_ClaveCliente:Value ) ) + " " + ;
+                                 AllTrim( ::oLB_NombreCliente:cText ), "V" }, ;
+                    { "Pago CxC No.", AllTrim( Str( nIdPago ) ), "V" }, ;
+                    { "Fecha del pago", ::oED_FechaPago:Value, "V" }, "" }
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+      IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
+         AAdd( ::aResHecho, { Abo_TextoDocumento( aRegistro ), aRegistro[ 11 ] } )
+      ENDIF
+   NEXT
+   AAdd( ::aResHecho, { "Abono aplicado", nRecibido, .T. } )
+   ::aResPendiente := {}
+
+   ::nIdPagoGrabado := nIdPago
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+METHOD ActualizarMaestroCxC() CLASS TFormAbonosCxC
+
+   // El calculo del maestro CxC esta centralizado en ModCxCUtilidades.prg.
+   // Los CARGOS y ABONOS con estatus CANCELADO no suman.
+
+RETURN ActualizarMaestroCxC( ::oNE_ClaveCliente:Value )
+
+//------------------------------------------------------------------------------
+METHOD ED_ImporteRecibidoExit( oSender, oNextCtl ) CLASS TFormAbonosCxC
+
+   IF Empty(::oED_FormaDePago:Value)
+      MsgStop("Es necesario que capture la forma de pago" )
+      ::oED_FormaDePago:SetFocus(.T.)
+      RETURN .F.
+   ENDIF
+
+   // Una sola factura: Aplicar = MIN( recibido, saldo ), sin marcar
+   // "Distribuir automaticamente".
+   IF Len( ::oMemDetalleAbonos:aData ) == 1
+      ::DistribuirAbono()
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD CargarDocumentosAbonos() CLASS TFormAbonosCxC
+
+   LOCAL oSQL := ::oSQLDetalleAbonos
+   LOCAL oMem := ::oMemDetalleAbonos
+
+   // ------------------------------------------------------------
+   // Verificar que ambos datasets estén abiertos.
+   // ------------------------------------------------------------
+   IF ! oSQL:lOpen .OR. ! oMem:lOpen
+      RETURN .F.
+   ENDIF
+
+   // ------------------------------------------------------------
+   // Sin documentos pendientes no hay nada que transferir.
+   // ------------------------------------------------------------
+   IF oSQL:RecCount() == 0
+      RETURN .T.
+   ENDIF
+
+   oSQL:GoTop()
+
+   DO WHILE ! oSQL:Eof()
+
+      // ---------------------------------------------------------
+      // Agregar documento al dataset en memoria.
+      // ---------------------------------------------------------
+      oMem:Append()
+
+      oMem:id_fila           := oSQL:id_fila
+      oMem:clave_movimiento  := oSQL:clave_movimiento
+      oMem:folio_factura     := oSQL:folio_factura
+      oMem:uuid              := oSQL:uuid
+      oMem:fecha_factura     := oSQL:fecha_factura
+      oMem:fecha_vencimiento := oSQL:fecha_vencimiento
+      oMem:importe_cargo     := oSQL:importe_cargo
+      oMem:importe_abono     := oSQL:importe_abono
+      oMem:saldo_documento   := oSQL:saldo_documento
+      oMem:estatus           := oSQL:estatus
+
+      // El usuario indicará cuánto aplicar a este documento.
+      oMem:aplicar := 0
+
+      oMem:UpDate()
+
+      oSQL:Skip()
+
+   ENDDO
+
+   // ------------------------------------------------------------
+   // Posicionar en el primer documento.
+   // ------------------------------------------------------------
+   IF oMem:RecCount() > 0
+      oMem:GoTop()
+   ENDIF
+
+   ::oBrwDetallePagos:Redraw()
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+
+//------------------------------------------------------------------------------
+// Solo desde SIA (lDesdeSIA) y si en la confirmacion se dejo marcada la casilla
+// "Generar y timbrar el complemento": genera el complemento del pago recien
+// grabado sin preguntar ni avisar (lo dice la ventana de resultado). Deja
+// cFolioComplemento y lTimbrarAhora para que SIA lo timbre y muestre el
+// resultado con ResultadoAbonoCxC().
+//------------------------------------------------------------------------------
+METHOD OfrecerComplemento() CLASS TFormAbonosCxC
+
+   LOCAL cFolio := "", lTransaccion := .F., lGenerado := .F.
+   LOCAL oError, cDetalle := ""
+
+   ::cFolioComplemento := ""
+   ::lTimbrarAhora     := .F.
+
+   IF ValType( ::nIdPagoGrabado ) != "N" .OR. ::nIdPagoGrabado <= 0
+      RETURN NIL
+   ENDIF
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      AAdd( ::aResPendiente, "No se generó el complemento de pago." )
+      AAdd( ::aResPendiente, "El pago queda en Pagos sin complemento: genere y timbre el " + ;
+                             "complemento antes del día 5 del mes siguiente." )
+      RETURN NIL
+   ENDIF
+
+   Wait_On( "Generando complemento de pago... un momento, por favor" )
+
+   TRY
+      lGenerado := GenerarComplementoPagoCxC( { ::nIdPagoGrabado }, @lTransaccion, @cFolio, .T. )
+   CATCH oError
+      IF lTransaccion
+         AppData:oMySQLMain:RollBackTrans()
+         lTransaccion := .F.
+      ENDIF
+
+      IF ValType( oError ) == "O"
+         cDetalle := oError:Description + " " + hb_ValToStr( oError:Operation )
+      ELSE
+         cDetalle := hb_ValToStr( oError )
+      ENDIF
+      lGenerado := .F.
+   END TRY
+
+   Wait_Off()
+
+   IF ValType( lGenerado ) != "L" .OR. ! lGenerado .OR. Empty( cFolio )
+      AAdd( ::aResPendiente, "NO se generó el complemento de pago" + ;
+                             IIF( Empty( cDetalle ), ".", ": " + AllTrim( cDetalle ) ) )
+      AAdd( ::aResPendiente, "El pago queda en Pagos sin complemento: genere y timbre el " + ;
+                             "complemento antes del día 5 del mes siguiente." )
+      RETURN NIL
+   ENDIF
+
+   ::cFolioComplemento := AllTrim( cFolio )
+   ::lTimbrarAhora     := .T.
+   AAdd( ::aResHecho, { "Complemento de pago generado", "folio " + ::cFolioComplemento } )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+METHOD BrwDetallePagosKeyDown( oSender, nKey, nFlags ) CLASS TFormAbonosCxC
+
+   HB_SYMBOL_UNUSED( oSender )
+   HB_SYMBOL_UNUSED( nFlags )
+
+   IF nKey == VK_SPACE
+      ::MarcarDocumento()
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Barra espaciadora sobre una factura del detalle:
+// - Sin marcar: se marca y recibe MIN( su saldo, lo que queda por aplicar ).
+//   Se reparte en el ORDEN EN QUE SE MARCAN, no por vencimiento.
+// - Ya marcada: se desmarca y su importe regresa a "por aplicar". Las marcadas
+//   despues no se recalculan solas.
+// "Aplicar" sigue editable a mano. Con "Distribuir automaticamente" marcado
+// no se usa.
+//------------------------------------------------------------------------------
+METHOD MarcarDocumento() CLASS TFormAbonosCxC
+
+   LOCAL oMem := ::oMemDetalleAbonos
+   LOCAL nFila, nIdFila, nPos, nRecibido, nOtros, nRestante, nSaldo, n
+
+   IF ! oMem:lOpen .OR. oMem:RecCount() == 0 .OR. oMem:Eof()
+      RETURN Nil
+   ENDIF
+
+   IF ::oChkDistribuir:lChecked
+      MsgInfo( "Desmarque la distribución automática para marcar facturas " + ;
+               "con la barra espaciadora.", "Abono de cliente" )
+      RETURN Nil
+   ENDIF
+
+   nRecibido := ::oED_ImporteRecibido:Value
+   IF nRecibido == NIL .OR. nRecibido <= 0
+      MsgInfo( "Primero capture el importe recibido.", "Abono de cliente" )
+      ::oED_ImporteRecibido:SetFocus()
+      RETURN Nil
+   ENDIF
+
+   nFila   := oMem:RecNo()
+   nIdFila := oMem:aData[ nFila, 1 ]
+   nPos    := AScan( ::aMarcadas, nIdFila )
+
+   IF nPos > 0
+      // Desmarcar: su importe regresa a "por aplicar".
+      hb_ADel( ::aMarcadas, nPos, .T. )
+      oMem:aData[ nFila, 11 ] := 0
+   ELSE
+      // Lo aplicado en las demas facturas (marcadas o capturadas a mano).
+      nOtros := 0
+      FOR n := 1 TO Len( oMem:aData )
+         IF n != nFila .AND. oMem:aData[ n, 11 ] != NIL
+            nOtros += oMem:aData[ n, 11 ]
+         ENDIF
+      NEXT
+
+      nRestante := Round( nRecibido - nOtros, 2 )
+      IF nRestante <= 0
+         MsgInfo( "Ya no queda importe por aplicar." + CRLF + ;
+                  "Desmarque una factura o corrija los importes a aplicar.", "Abono de cliente" )
+         RETURN Nil
+      ENDIF
+
+      nSaldo := Round( oMem:aData[ nFila, 9 ], 2 )
+      oMem:aData[ nFila, 11 ] := Min( nSaldo, nRestante )
+      AAdd( ::aMarcadas, nIdFila )
+   ENDIF
+
+   ::CalcularAplicado()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Confirmacion unica de Registrar abono (ConfirmarAccion): cliente, fecha,
+// forma de pago, cada documento con lo que se le aplica y el total. Si alguna
+// factura es PPD y Abonos se abrio desde SIA, trae la casilla para generar y
+// timbrar el complemento al terminar (lGenerar, por referencia).
+//------------------------------------------------------------------------------
+METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
+
+   LOCAL aLineas, aRegistro, nRecibido, xPPD, cOpcion := NIL
+
+   nRecibido      := Round( ::oED_ImporteRecibido:Value, 2 )
+   ::nFacturasPPD := 0
+
+   aLineas := { { "Cliente", AllTrim( hb_ValToStr( ::oNE_ClaveCliente:Value ) ) + " " + ;
+                             AllTrim( ::oLB_NombreCliente:cText ), "V" }, ;
+                { "Fecha del pago", ::oED_FechaPago:Value, "V" }, ;
+                { "Forma de pago", AllTrim( hb_ValToStr( ::oED_FormaDePago:Value ) ) + " " + ;
+                                   AllTrim( hb_ValToStr( ::oNE_FormaDePago:Value ) ), "V" } }
+   IF HB_ISCHAR( ::oED_CondicionPago:Value ) .AND. ! Empty( ::oED_CondicionPago:Value )
+      AAdd( aLineas, { "Referencia", AllTrim( ::oED_CondicionPago:Value ) } )
+   ENDIF
+   AAdd( aLineas, "" )
+
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+      IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
+         AAdd( aLineas, { Abo_TextoDocumento( aRegistro ), aRegistro[ 11 ] } )
+         IF HB_ISCHAR( aRegistro[ 4 ] ) .AND. ! Empty( aRegistro[ 4 ] )
+            xPPD := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT COUNT(*) FROM facturas_historico " + ;
+               "WHERE id_empresa = ? AND uuid = ? " + ;
+               "  AND UPPER(COALESCE(metodo_pago,'')) LIKE 'PPD%' " + ;
+               "  AND COALESCE(estatus,'') NOT IN ('X','C')", ;
+               AppData:cIdCompany, AllTrim( aRegistro[ 4 ] ) ) )
+            IF Val( hb_ValToStr( xPPD ) ) > 0
+               ::nFacturasPPD++
+            ENDIF
+         ENDIF
+      ENDIF
+   NEXT
+   AAdd( aLineas, { "Total del abono", nRecibido, .T. } )
+
+   lGenerar := .F.
+   IF ::lDesdeSIA .AND. ::nFacturasPPD > 0
+      cOpcion  := "Generar y timbrar el complemento de pago al terminar"
+      lGenerar := .T.
+   ENDIF
+
+RETURN ConfirmarAccion( "Aplicar abono de " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ), ;
+                        aLineas, "Aplicar abono", "Regresar", .F., cOpcion, @lGenerar )
+
+//------------------------------------------------------------------------------
+// Folio del documento y como queda: "B00044707  liquidada" o
+// "B00044867  queda 1,725.55" (saldo antes del abono menos lo aplicado).
+//------------------------------------------------------------------------------
+STATIC FUNCTION Abo_TextoDocumento( aRegistro )
+
+   LOCAL nQueda := 0
+
+   IF ValType( aRegistro[ 9 ] ) == "N"
+      nQueda := Round( aRegistro[ 9 ] - aRegistro[ 11 ], 2 )
+   ENDIF
+
+RETURN AllTrim( hb_ValToStr( aRegistro[ 3 ] ) ) + ;
+       IIF( nQueda < 0.01, "  liquidada", "  queda " + AllTrim( Transform( nQueda, "999,999,999.99" ) ) )
+
+//------------------------------------------------------------------------------
+// Resultado de Registrar abono cuando se genero el complemento: lo llama la
+// pantalla que abrio Abonos (SIA, Cobranza PPD) despues de intentar timbrarlo,
+// para decir en una sola ventana si quedo timbrado.
+//------------------------------------------------------------------------------
+FUNCTION ResultadoAbonoCxC( aHecho, aPendiente, cFolio )
+
+   LOCAL cUUID
+
+   aHecho     := IIF( HB_ISARRAY( aHecho ), AClone( aHecho ), {} )
+   aPendiente := IIF( HB_ISARRAY( aPendiente ), AClone( aPendiente ), {} )
+
+   cUUID := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT COALESCE(uuid,'') FROM facturas_historico " + ;
+      "WHERE id_empresa = ? AND folio_factura = ? " + ;
+      "ORDER BY fecha_factura DESC LIMIT 1", ;
+      AppData:cIdCompany, AllTrim( cFolio ) ) )
+
+   IF HB_ISCHAR( cUUID ) .AND. ! Empty( cUUID )
+      AAdd( aHecho, "Complemento " + AllTrim( cFolio ) + " timbrado." )
+      AAdd( aHecho, "UUID: " + AllTrim( cUUID ) )
+   ELSE
+      AAdd( aPendiente, "El complemento " + AllTrim( cFolio ) + " NO quedó timbrado: " + ;
+                        "tímbrelo desde Facturación SIA antes del día 5 del mes siguiente." )
+   ENDIF
+
+   ResultadoAccion( "Abono aplicado", aHecho, aPendiente )
+
+RETURN NIL

@@ -1,0 +1,187 @@
+METHOD CreateForm( lCreate ) CLASS TFormAddFolios
+
+   IF lCreate
+      ::SetBounds( 571, 229, 410, 355 )
+      ::SetClientSize( 394, 316 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Importar más de UN folio"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "edit_page"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oLabel1 := TLabel():New( Self )
+      :SetBounds( 3, 5, 388, 55 )
+      :cText := "NOTA: Los folios se registran en memoria. por lo mismo son temporales mientras esta agregandolos. Se pierden una vez que usted los grabe como partidas"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 3
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 3
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :lMultiLine := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 63, 394, 30 )
+      :nAlign := alTOP
+      :nAlignMarginTop := 3
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAddFolio := TFlatBtn():New( ::oBevel1 )
+         :SetBounds( 5, 0, 46, 30 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :oBitmaps := "bmp_new_22"
+         :nClrHot := 0xC7C7C7
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnDelFolio := TFlatBtn():New( ::oBevel1 )
+         :SetBounds( 56, 0, 46, 30 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :oBitmaps := "bmp_del_22"
+         :nClrHot := 0xC7C7C7
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 264, 394, 52 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xB6C8A8
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDFE7DA
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnOkTablas := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 188, 6, 90, 36 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := "Ok_Blue_24"
+         :OnClick := "BtnOkTablasClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelTablas := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 282, 6, 90, 36 )
+         :cText := "Cancelar"
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22Red"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 0, 96, 394, 30 )
+      :nAlign := alTOP
+      :nAlignMarginTop := 3
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel3 )
+         :SetBounds( 3, 0, 50, 30 )
+         :cText := "Fecha"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oED_FechaFolio := TDateEdit():New( ::oBevel3 )
+         :SetBounds( 58, 2, 132, 26 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel3 )
+         :SetBounds( 193, 0, 41, 30 )
+         :cText := "Folio"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oED_FolioVenta := TMaskEdit():New( ::oBevel3 )
+         :SetBounds( 234, 2, 115, 26 )
+         :nAlign := alLEFT
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 2
+         :nAlignMarginBottom := 2
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :nAlignment := taRIGHT
+         :nMaxLength := 10
+         :cPicture := "9999999999"
+         :Value := 0
+         :Create()
+      END
+
+      WITH OBJECT ::oFlatBtn1 := TFlatBtn():New( ::oBevel3 )
+         :SetBounds( 351, 0, 38, 30 )
+         :nAlign := alCLIENT
+         :nAlignMarginRight := 5
+         :oBitmaps := "OKCaptura32"
+         :nClrHot := 0xC7C7C7
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwFolios := TArrayBrowse():New( Self )
+      :SetBounds( 0, 126, 394, 138 )
+      :nAlign := alCLIENT
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFolios )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :cHeader := "Fecha"
+         :nAlignment := taLEFTHEADERCENTER
+         :nWidth := 115
+         :nEditType := beGET
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFolios )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+         :cHeader := "Folio"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 118
+         :nEditType := beGET
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFolios )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Importe"
+         :cPicture := "999,999,999.99"
+         :nClrText := clBlue
+         :nAlignment := taRIGHTHEADERCENTER
+         :nBmpAlignment := taRIGHT
+         :nWidth := 138
+         :Create()
+      END
+
+      :nColDividerStyle := blLIGHTGRAY
+      :lFooter := .T.
+      :lRecordSelector := .F.
+      :lVScroll := bsYES
+      :Create()
+   END
+
+RETURN Self

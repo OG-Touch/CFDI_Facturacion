@@ -1,0 +1,914 @@
+/*
+ * Proyecto: CFDI_OREGANO
+ * Fichero: ModCobranzaPPD.prg
+ * Descripción: Centro de cobranza PPD embebido en la pestaña 3 de BrwFacturasSIA
+ *              (solo empresas con CxCHabilitado()). Facturas PPD con su saldo
+ *              y el estado de sus complementos de pago.
+ * Autor:
+ * Fecha: 21/11/2026
+ *
+ * Se embebe igual que Samples\FormInAForm de Xailer: un control que crea sus
+ * hijos en CreateForm() y se alinea a todo su contenedor.
+ */
+
+#include "Xailer.ch"
+
+
+// La clase base TFormEmbebidoOG esta en FormEmbebidoOG.prg, igual que
+// SimulForm.prg de Samples\FormInAForm: aqui solo va la clase del formulario
+// y sus controles como COMPONENT, para que el IDE lo pueda abrir.
+
+//------------------------------------------------------------------------------
+CLASS TCobranzaPPD FROM TFormEmbebidoOG
+
+   COMPONENT oSQLPPD
+   COMPONENT oBV_Titulo
+   COMPONENT oLB_Titulo
+
+   // Tarjetas (mismo estilo que ModCxC.prg)
+   COMPONENT oBV_Tarjetas
+   COMPONENT oSH_PorCobrar
+   COMPONENT oLB_PorCobrarT
+   COMPONENT oLB_PorCobrar
+   COMPONENT oSH_Vencido
+   COMPONENT oLB_VencidoT
+   COMPONENT oLB_Vencido
+   COMPONENT oSH_SinComp
+   COMPONENT oLB_SinCompT
+   COMPONENT oLB_SinComp
+   COMPONENT oSH_SinTimbrar
+   COMPONENT oLB_SinTimbrarT
+   COMPONENT oLB_SinTimbrar
+
+   // Filtros
+   COMPONENT oBV_Filtros
+   COMPONENT oLB_Mostrar
+   COMPONENT oCbxFiltro
+   COMPONENT oLB_Cliente
+   COMPONENT oED_Cliente
+   COMPONENT oBtnBuscar
+
+   // Botones de cobranza (segunda fila)
+   COMPONENT oBV_Botones
+   COMPONENT oBtnRegistrarPago
+   COMPONENT oBtnGenerarComp
+   COMPONENT oBtnTimbrarComp
+   COMPONENT oBtnVerComp
+   COMPONENT oBtnEstadoCuenta
+
+   COMPONENT oBrwPPD
+
+   DATA oBtnAntiguedad                // boton creado en codigo (no esta en el .xfm)
+   DATA oSIA                          // formulario de facturación SIA que lo contiene
+   DATA oFontBrw
+   DATA cFiltro   INIT "CON_SALDO"    // filtro activo (FiltrosPPD())
+   DATA lCargando INIT .F.            // evita recargar al cambiar el combo desde el código
+
+   METHOD New( oParent, oSIA )
+   METHOD CreateForm( lCreate )
+   METHOD Cargar()
+   METHOD ActualizarResumen()
+   METHOD Filtrar( cFiltro )
+   METHOD CbxFiltroChange()
+   METHOD ResaltarTarjeta()
+   METHOD BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect )
+   METHOD HayFactura()
+   METHOD BtnRegistrarPagoClick()
+   METHOD BtnGenerarComplementoClick()
+   METHOD BtnTimbrarComplementoClick()
+   METHOD BtnVerComplementosClick()
+   METHOD BtnEstadoCuentaClick()
+   METHOD TimbrarEnSIA( cFolio, dFecha, lSinPreguntar )
+   METHOD Dataset()
+
+ENDCLASS
+
+#include "ModCobranzaPPD.xfm"
+
+//------------------------------------------------------------------------------
+METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
+
+   LOCAL aBtn
+
+   ::Super:New( oParent )
+   ::oSIA := oSIA
+   ::nAlign := alCLIENT
+   ::CreateForm( .T. )
+   // Fuente del browse para OnDrawCell. Se crea aqui y no en el .xfm: el IDE la
+   // convierte en TFont():New( Self ) y TFont toma al dueño como impresora.
+   ::oFontBrw := TFont():Create( "Segoe UI", 10, 0, 400 )
+
+   // Eventos con bloque de código: los nombres de método en texto se buscan en el
+   // formulario que contiene el control (SIA), no en esta clase.
+   // Toda accion de la pestana pasa por la autorizacion de CxC de la ventana de
+   // SIA (AutorizarCxC): si ya vencio (10 minutos sin uso) pide la contrasena.
+   ::oLB_PorCobrar:OnClick   := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "CON_SALDO" ), NIL ) }
+   ::oLB_PorCobrarT:OnClick  := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "CON_SALDO" ), NIL ) }
+   ::oLB_Vencido:OnClick     := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "VENCIDAS" ), NIL ) }
+   ::oLB_VencidoT:OnClick    := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "VENCIDAS" ), NIL ) }
+   ::oLB_SinComp:OnClick     := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "PAGOS_PEND" ), NIL ) }
+   ::oLB_SinCompT:OnClick    := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "PAGOS_PEND" ), NIL ) }
+   ::oLB_SinTimbrar:OnClick  := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "SIN_TIMBRAR" ), NIL ) }
+   ::oLB_SinTimbrarT:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "SIN_TIMBRAR" ), NIL ) }
+   // Toda la tarjeta filtra, no solo sus etiquetas (TShape tiene OnClick).
+   ::oSH_PorCobrar:OnClick   := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "CON_SALDO" ), NIL ) }
+   ::oSH_Vencido:OnClick     := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "VENCIDAS" ), NIL ) }
+   ::oSH_SinComp:OnClick     := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "PAGOS_PEND" ), NIL ) }
+   ::oSH_SinTimbrar:OnClick  := {|| IIF( ::oSIA:AutorizarCxC(), ::Filtrar( "SIN_TIMBRAR" ), NIL ) }
+   ::oSH_PorCobrar:oCursor   := IDC_HAND
+   ::oSH_Vencido:oCursor     := IDC_HAND
+   ::oSH_SinComp:oCursor     := IDC_HAND
+   ::oSH_SinTimbrar:oCursor  := IDC_HAND
+   ::oCbxFiltro:OnChange     := {|| IIF( ::oSIA:AutorizarCxC(), ::CbxFiltroChange(), NIL ) }
+   ::oBtnBuscar:OnClick      := {|| IIF( ::oSIA:AutorizarCxC(), ::Cargar(), NIL ) }
+   ::oBtnRegistrarPago:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnRegistrarPagoClick(), NIL ) }
+   ::oBtnGenerarComp:OnClick   := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnGenerarComplementoClick(), NIL ) }
+   ::oBtnTimbrarComp:OnClick   := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnTimbrarComplementoClick(), NIL ) }
+   ::oBtnVerComp:OnClick       := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnVerComplementosClick(), NIL ) }
+   ::oBtnEstadoCuenta:OnClick  := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnEstadoCuentaClick(), NIL ) }
+   // Antigüedad de saldos (ModAntiguedadSaldos.prg): solo lectura, sin contraseña.
+   // Se crea aqui y no en el .xfm para no tocar el formulario del IDE.
+   WITH OBJECT ::oBtnAntiguedad := TGlassBtn():New( ::oBV_Botones )
+      :SetBounds( 855, 1, 180, 34 )
+      :cText := "Antigüedad de saldos"
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 8
+      :nAlignMarginTop := 1
+      :nAlignMarginBottom := 1
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nClrPane := 0x48848A
+      :nClrText := clBlack
+      :nClrInnerBorder := 0x48848A
+      :nClrShine := 0xD8E8E9
+      :OnClick := {|| AntiguedadSaldos(), ::oSIA:SetFocus( .T. ) }
+      :Create()
+   END
+
+   // Monitores de MOEL con poca resolucion: botones angostos con el texto en dos
+   // renglones (misma letra del .xfm) y la barra mas alta. Se cambia aqui para no
+   // tocar el .xfm.
+   ::oBV_Botones:nHeight := 48
+   FOR EACH aBtn IN { { ::oBtnRegistrarPago, 95,  "Registrar" + CRLF + "pago" }, ;
+                      { ::oBtnGenerarComp,   115, "Generar" + CRLF + "complemento" }, ;
+                      { ::oBtnTimbrarComp,   115, "Timbrar" + CRLF + "complemento" }, ;
+                      { ::oBtnVerComp,       115, "Ver" + CRLF + "complementos" }, ;
+                      { ::oBtnEstadoCuenta,  95,  "Estado" + CRLF + "de cuenta" }, ;
+                      { ::oBtnAntiguedad,    110, "Antigüedad" + CRLF + "de saldos" } }
+      aBtn[ 1 ]:lMultiLine := .T.
+      aBtn[ 1 ]:cText      := aBtn[ 3 ]
+      aBtn[ 1 ]:nWidth     := aBtn[ 2 ]
+   NEXT
+   ::oBrwPPD:OnDrawCell := {| oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect | ;
+                           ::BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, @nImage, @nClrText, @nClrPane, nState, hDC, aRect ) }
+
+RETURN Self
+
+//------------------------------------------------------------------------------
+// Facturas PPD (cargos CxC con UUID) de la empresa activa según ::cFiltro y el
+// texto de cliente, y el estado de sus complementos. Mismas reglas de cargo y
+// vencimiento que ModCxC.prg. Las columnas id_empresa, folio_factura,
+// fecha_factura, uuid, rfc_cliente y total son las que usa la barra de SIA.
+//------------------------------------------------------------------------------
+METHOD Cargar() CLASS TCobranzaPPD
+
+   LOCAL cSQL, cInterno := "", cExterno := "", cCliente, cLike, nPos
+
+   TEXT INTO cSQL
+      SELECT x.*,
+             CASE WHEN x.pagos_pendientes > 0 THEN 'PENDIENTE'
+                  WHEN x.pagos_generados  > 0 THEN 'SIN TIMBRAR'
+                  WHEN x.pagos_timbrados  > 0 THEN 'TIMBRADO'
+                  ELSE 'SIN PAGOS' END AS estado_complemento
+      FROM (
+         SELECT d.id_empresa, d.id_fila, d.id_cliente,
+                d.folio_factura, d.fecha_factura, d.uuid,
+                COALESCE(h.rfc_cliente,'') AS rfc_cliente,
+                COALESCE(h.nom_cliente,'') AS nom_cliente,
+                COALESCE(h.total, d.importe_cargo) AS total,
+                d.importe_cargo,
+                (d.importe_cargo - d.saldo_documento) AS pagado,
+                d.saldo_documento,
+                COALESCE(d.fecha_vencimiento,
+                   DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) AS fecha_vencimiento,
+                CASE WHEN COALESCE(d.fecha_vencimiento,
+                        DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) < CURDATE()
+                     THEN DATEDIFF(CURDATE(), COALESCE(d.fecha_vencimiento,
+                        DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)))
+                     ELSE 0 END AS dias_vencidos,
+                CASE WHEN d.saldo_documento <= 0 OR COALESCE(d.estatus,'') = 'LIQUIDADO'
+                     THEN 'LIQUIDADA'
+                     WHEN COALESCE(d.fecha_vencimiento,
+                        DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) IS NULL
+                     THEN 'SIN FECHA'
+                     WHEN COALESCE(d.fecha_vencimiento,
+                        DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) < CURDATE()
+                     THEN 'VENCIDO'
+                     WHEN COALESCE(d.fecha_vencimiento,
+                        DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) = CURDATE()
+                     THEN 'VENCE HOY'
+                     ELSE 'VIGENTE' END AS estado_vencimiento,
+                COALESCE(c.pagos_pendientes,0) AS pagos_pendientes,
+                COALESCE(c.pagos_generados,0)  AS pagos_generados,
+                COALESCE(c.pagos_timbrados,0)  AS pagos_timbrados
+           FROM mov_clientes_detalle d
+           LEFT JOIN facturas_historico h ON h.id_empresa = d.id_empresa AND h.uuid = d.uuid
+           LEFT JOIN ( SELECT a.id_fila_relacionada,
+                              COUNT(DISTINCT CASE WHEN p.estatus = 'PENDIENTE' THEN p.id_pago END) AS pagos_pendientes,
+                              COUNT(DISTINCT CASE WHEN p.estatus = 'COMPLEMENTO GENERADO' THEN p.id_pago END) AS pagos_generados,
+                              COUNT(DISTINCT CASE WHEN p.estatus = 'TIMBRADO' THEN p.id_pago END) AS pagos_timbrados
+                         FROM mov_clientes_detalle a
+                         JOIN mov_clientes_pagos p ON p.id_empresa = a.id_empresa AND p.id_pago = a.id_pago
+                        WHERE a.id_empresa = ? AND a.tipo_movimiento = 'ABONO'
+                          AND COALESCE(a.estatus,'') <> 'CANCELADO'
+                        GROUP BY a.id_fila_relacionada ) c ON c.id_fila_relacionada = d.id_fila
+          WHERE d.id_empresa = ?
+            AND d.tipo_movimiento = 'CARGO'
+            AND COALESCE(d.uuid,'') <> ''
+            AND COALESCE(d.estatus,'') <> 'CANCELADO'
+   ENDTEXT
+
+   // Condiciones del filtro: dentro (sobre el cargo) y fuera (sobre lo calculado).
+   DO CASE
+   CASE ::cFiltro == "CON_SALDO"
+      cInterno := " AND COALESCE(d.estatus,'') <> 'LIQUIDADO' AND d.saldo_documento > 0"
+   CASE ::cFiltro == "VENCIDAS"
+      cInterno := " AND COALESCE(d.estatus,'') <> 'LIQUIDADO' AND d.saldo_documento > 0"
+      cExterno := " AND x.estado_vencimiento = 'VENCIDO'"
+   CASE ::cFiltro == "PAGOS_PEND"
+      cExterno := " AND x.pagos_pendientes > 0"
+   CASE ::cFiltro == "SIN_TIMBRAR"
+      cExterno := " AND x.pagos_generados > 0"
+   CASE ::cFiltro == "LIQUIDADAS"
+      cInterno := " AND ( COALESCE(d.estatus,'') = 'LIQUIDADO' OR d.saldo_documento <= 0 )"
+   ENDCASE
+
+   cCliente := AllTrim( hb_ValToStr( ::oED_Cliente:Value ) )
+   IF ! Empty( cCliente )
+      cExterno += " AND ( x.nom_cliente LIKE ? OR x.rfc_cliente LIKE ? OR x.folio_factura LIKE ? )"
+   ENDIF
+
+   cSQL += cInterno + " ) AS x WHERE 1=1" + cExterno + ;
+           " ORDER BY x.fecha_vencimiento IS NULL, x.fecha_vencimiento, x.fecha_factura, x.folio_factura"
+
+   // Los ? van en orden: empresa de los pagos (LEFT JOIN c), empresa de las
+   // facturas y, si hay texto de cliente, nombre, RFC y folio.
+   // Sin comentarios -- dentro del TEXT: TEXT INTO junta las lineas y el comentario se come el resto.
+   IF Empty( cCliente )
+      cSQL := AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIDCompany, AppData:cIDCompany )
+   ELSE
+      cLike := "%" + cCliente + "%"
+      cSQL := AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIDCompany, AppData:cIDCompany, ;
+                                             cLike, cLike, cLike )
+   ENDIF
+
+   Wait_On( "Cargando la cobranza PPD..." )
+
+   WITH OBJECT ::oSQLPPD
+      IF :lOpen
+         :Close()
+      ENDIF
+      :oDataSource := AppData:oMySQLMain
+      :cSelect := cSQL
+      :lOpen := .T.
+      IF ! :lOpen
+         Wait_Off()
+         MsgStop( "No es posible abrir las facturas PPD." + CRLF + :cLastError, "Cobranza PPD" )
+         RETURN .F.
+      ENDIF
+   END WITH
+
+   ::ActualizarResumen()
+
+   Wait_Off()
+
+   nPos := AScan( FiltrosPPD(), {|a| a[ 1 ] == ::cFiltro } )
+   ::oLB_Titulo:cText := "Facturas PPD - " + IIF( nPos > 0, FiltrosPPD()[ nPos ][ 2 ], ::cFiltro ) + ;
+                         IIF( Empty( cCliente ), "", " - cliente: " + cCliente ) + ;
+                         ": " + Entero( ::oSQLPPD:RecCount() )
+   ::ResaltarTarjeta()
+   ::oBrwPPD:Refresh()
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+// Tarjetas: un solo SELECT con SUM/COUNT sobre los cargos PPD y el conteo de
+// pagos por estado. La fecha límite del REP es el día 5 del mes siguiente al
+// pago más antiguo sin complemento.
+//------------------------------------------------------------------------------
+METHOD ActualizarResumen() CLASS TCobranzaPPD
+
+   LOCAL cSQL, aDatos, hDatos, nPorCobrar, nNPorCobrar, nVencido, nNVencido
+   LOCAL nPend, xLimite, dLimite, nSinTimbrar
+
+   TEXT INTO cSQL
+      SELECT
+        COALESCE(SUM(CASE WHEN d.saldo_documento > 0 AND COALESCE(d.estatus,'') <> 'LIQUIDADO'
+                          THEN d.saldo_documento END),0) AS por_cobrar,
+        COUNT(CASE WHEN d.saldo_documento > 0 AND COALESCE(d.estatus,'') <> 'LIQUIDADO'
+                   THEN 1 END) AS n_por_cobrar,
+        COALESCE(SUM(CASE WHEN d.saldo_documento > 0 AND COALESCE(d.estatus,'') <> 'LIQUIDADO'
+                           AND COALESCE(d.fecha_vencimiento,
+                               DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) < CURDATE()
+                          THEN d.saldo_documento END),0) AS vencido,
+        COUNT(CASE WHEN d.saldo_documento > 0 AND COALESCE(d.estatus,'') <> 'LIQUIDADO'
+                    AND COALESCE(d.fecha_vencimiento,
+                        DATE_ADD(d.fecha_factura, INTERVAL COALESCE(d.dias_credito,0) DAY)) < CURDATE()
+                   THEN 1 END) AS n_vencido,
+        ( SELECT COUNT(DISTINCT p.id_pago)
+            FROM mov_clientes_pagos p
+            JOIN mov_clientes_detalle a ON a.id_empresa = p.id_empresa AND a.id_pago = p.id_pago
+                 AND a.tipo_movimiento = 'ABONO' AND COALESCE(a.estatus,'') <> 'CANCELADO'
+                 AND COALESCE(a.uuid,'') <> ''
+           WHERE p.id_empresa = ? AND p.estatus = 'PENDIENTE' ) AS n_pend,
+        ( SELECT DATE_ADD(LAST_DAY(MIN(p.fecha_pago)), INTERVAL 5 DAY)
+            FROM mov_clientes_pagos p
+            JOIN mov_clientes_detalle a ON a.id_empresa = p.id_empresa AND a.id_pago = p.id_pago
+                 AND a.tipo_movimiento = 'ABONO' AND COALESCE(a.estatus,'') <> 'CANCELADO'
+                 AND COALESCE(a.uuid,'') <> ''
+           WHERE p.id_empresa = ? AND p.estatus = 'PENDIENTE' ) AS limite_pend,
+        ( SELECT COUNT(DISTINCT p.id_pago)
+            FROM mov_clientes_pagos p
+           WHERE p.id_empresa = ? AND p.estatus = 'COMPLEMENTO GENERADO' ) AS n_sin_timbrar
+      FROM mov_clientes_detalle d
+      WHERE d.id_empresa = ?
+        AND d.tipo_movimiento = 'CARGO'
+        AND COALESCE(d.uuid,'') <> ''
+        AND COALESCE(d.estatus,'') <> 'CANCELADO'
+   ENDTEXT
+
+   cSQL := AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIDCompany, AppData:cIDCompany, ;
+                                          AppData:cIDCompany, AppData:cIDCompany )
+
+   aDatos := AppData:oMySQLMain:QueryArrayHash( cSQL )
+   IF ValType( aDatos ) != "A" .OR. Len( aDatos ) != 1
+      RETURN .F.
+   ENDIF
+   hDatos := aDatos[ 1 ]
+
+   nPorCobrar  := Val( hb_ValToStr( HB_HGetDef( hDatos, "por_cobrar", 0 ) ) )
+   nNPorCobrar := Int( Val( hb_ValToStr( HB_HGetDef( hDatos, "n_por_cobrar", 0 ) ) ) )
+   nVencido    := Val( hb_ValToStr( HB_HGetDef( hDatos, "vencido", 0 ) ) )
+   nNVencido   := Int( Val( hb_ValToStr( HB_HGetDef( hDatos, "n_vencido", 0 ) ) ) )
+   nPend       := Int( Val( hb_ValToStr( HB_HGetDef( hDatos, "n_pend", 0 ) ) ) )
+   nSinTimbrar := Int( Val( hb_ValToStr( HB_HGetDef( hDatos, "n_sin_timbrar", 0 ) ) ) )
+
+   xLimite := HB_HGetDef( hDatos, "limite_pend", NIL )
+   DO CASE
+   CASE ValType( xLimite ) == "D"
+      dLimite := xLimite
+   CASE ValType( xLimite ) == "C" .AND. Len( AllTrim( xLimite ) ) >= 10
+      dLimite := hb_SToD( StrTran( Left( AllTrim( xLimite ), 10 ), "-", "" ) )
+   OTHERWISE
+      dLimite := CToD( "" )
+   ENDCASE
+
+   ::oLB_PorCobrarT:cText := "Por cobrar (" + Entero( nNPorCobrar ) + IIF( nNPorCobrar == 1, " factura)", " facturas)" )
+   ::oLB_PorCobrar:cText  := Transform( nPorCobrar, "999,999,999.99" )
+   ::oLB_VencidoT:cText   := "Vencido (" + Entero( nNVencido ) + ")"
+   ::oLB_Vencido:cText    := Transform( nVencido, "999,999,999.99" )
+
+   IF nPend > 0 .AND. ! Empty( dLimite )
+      ::oLB_SinCompT:cText := "Sin complemento - límite " + Left( DToC( dLimite ), 5 )
+      // Rojo si ya pasó el día 5 del pago más antiguo.
+      ::oLB_SinCompT:nClrText := IIF( dLimite < Date(), RGB( 190, 35, 35 ), clBlack )
+   ELSE
+      ::oLB_SinCompT:cText := "Pagos sin complemento"
+      ::oLB_SinCompT:nClrText := clBlack
+   ENDIF
+   ::oLB_SinComp:cText    := Entero( nPend ) + IIF( nPend == 1, " pago", " pagos" )
+   ::oLB_SinTimbrarT:cText := "Complementos sin timbrar"
+   ::oLB_SinTimbrar:cText := Entero( nSinTimbrar ) + IIF( nSinTimbrar == 1, " pago", " pagos" )
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+// Tarjeta presionada: cambia el filtro (y el combo) y recarga.
+//------------------------------------------------------------------------------
+METHOD Filtrar( cFiltro ) CLASS TCobranzaPPD
+
+   LOCAL nPos := AScan( FiltrosPPD(), {|a| a[ 1 ] == cFiltro } )
+
+   ::cFiltro := cFiltro
+   IF nPos > 0
+      ::lCargando := .T.
+      ::oCbxFiltro:nIndex := nPos
+      ::lCargando := .F.
+   ENDIF
+   ::Cargar()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD CbxFiltroChange() CLASS TCobranzaPPD
+
+   LOCAL nPos
+
+   IF ::lCargando
+      RETURN Nil
+   ENDIF
+   nPos := ::oCbxFiltro:nIndex
+   IF nPos >= 1 .AND. nPos <= Len( FiltrosPPD() )
+      ::cFiltro := FiltrosPPD()[ nPos ][ 1 ]
+      ::Cargar()
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Resalta la tarjeta del filtro activo, igual que ModCxC:ResaltarFiltroCxC.
+//------------------------------------------------------------------------------
+METHOD ResaltarTarjeta() CLASS TCobranzaPPD
+
+   LOCAL aTarjetas, aItem
+   LOCAL nColorNormal := RGB( 245, 245, 245 )
+   LOCAL nColorActivo := RGB( 220, 235, 255 )
+
+   aTarjetas := { { ::oSH_PorCobrar,  "CON_SALDO"   }, ;
+                  { ::oSH_Vencido,    "VENCIDAS"    }, ;
+                  { ::oSH_SinComp,    "PAGOS_PEND"  }, ;
+                  { ::oSH_SinTimbrar, "SIN_TIMBRAR" } }
+
+   FOR EACH aItem IN aTarjetas
+      aItem[ 1 ]:nClrPane := IIF( aItem[ 2 ] == ::cFiltro, nColorActivo, nColorNormal )
+      aItem[ 1 ]:Redraw()
+   NEXT
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Colores del browse, mismo criterio que ModCxC:BrwDetalleDrawCell. Folio y
+// saldo en negritas; días vencidos en rojo; Estado por vencimiento y
+// Complemento por lo que falta hacer (rojo = pago sin complemento, naranja =
+// complemento sin timbrar, verde = timbrado, gris = sin pagos).
+//------------------------------------------------------------------------------
+METHOD BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect ) CLASS TCobranzaPPD
+
+   LOCAL cEstado, lNegrita := .F.
+
+   DO CASE
+   CASE oCol:cHeader == "Folio" .OR. oCol:cHeader == "Saldo"
+      lNegrita := .T.
+
+   CASE oCol:cHeader == "Días vencidos"
+      IF ValType( xValue ) == "N" .AND. xValue > 0
+         nClrText := RGB( 190, 35, 35 )
+         lNegrita := .T.
+      ENDIF
+
+   CASE oCol:cHeader == "Estado"
+      cEstado := Upper( AllTrim( hb_ValToStr( cValue ) ) )
+      DO CASE
+      CASE cEstado == "VENCIDO"
+         nClrText := RGB( 190, 35, 35 )
+      CASE cEstado == "VENCE HOY"
+         nClrText := RGB( 190, 115, 0 )
+      CASE cEstado == "VIGENTE"
+         nClrText := RGB( 25, 125, 65 )
+      OTHERWISE
+         nClrText := RGB( 120, 120, 120 )
+      ENDCASE
+      lNegrita := .T.
+
+   CASE oCol:cHeader == "Complemento"
+      cEstado := Upper( AllTrim( hb_ValToStr( cValue ) ) )
+      DO CASE
+      CASE cEstado == "PENDIENTE"
+         nClrText := RGB( 190, 35, 35 )
+      CASE cEstado == "SIN TIMBRAR"
+         nClrText := RGB( 190, 115, 0 )
+      CASE cEstado == "TIMBRADO"
+         nClrText := RGB( 25, 125, 65 )
+      OTHERWISE
+         nClrText := RGB( 120, 120, 120 )
+      ENDCASE
+      lNegrita := .T.
+   ENDCASE
+
+   ::oFontBrw:lBold := lNegrita
+   SelectObject( hDC, ::oFontBrw:Handle )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Registro seleccionado, para DatasetActivo() de SIA.
+//------------------------------------------------------------------------------
+METHOD Dataset() CLASS TCobranzaPPD
+RETURN ::oSQLPPD
+
+//------------------------------------------------------------------------------
+// .T. si hay una factura seleccionada; si no, avisa.
+//------------------------------------------------------------------------------
+METHOD HayFactura() CLASS TCobranzaPPD
+
+   IF ! ::oSQLPPD:lOpen .OR. ::oSQLPPD:RecCount() == 0 .OR. ::oSQLPPD:Eof()
+      MsgStop( "Seleccione una factura.", "Cobranza PPD" )
+      RETURN .F.
+   ENDIF
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+// Registrar pago: Abonos CxC con el cliente de la factura, igual que el menú
+// Complemento de Pago de SIA. Al aplicar el abono, Abonos ofrece generar y
+// timbrar el complemento; con Sí se timbra con el timbrado normal de SIA.
+//------------------------------------------------------------------------------
+METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
+
+   LOCAL cFolioNuevo := "", lTimbrar := .F., aResHecho := {}, aResPend := {}
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ! ::HayFactura()
+      RETURN Nil
+   ENDIF
+
+   WITH OBJECT TFormAbonosCxC()
+      :cIdCliente     := AllTrim( hb_ValToStr( ::oSQLPPD:id_cliente ) )
+      :cNombreCliente := AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) )
+      :cRFCCliente    := AllTrim( hb_ValToStr( ::oSQLPPD:rfc_cliente ) )
+      :lDesdeSIA      := .T.
+      :New( ::oSIA )
+      // Centrada en la ventana principal (no en la de SIA); ver PPD_Posicion.
+      :lCentered := .F.
+      :nLeft := PPD_Posicion( Application:oMainForm:nLeft, Application:oMainForm:nWidth, :nWidth )
+      :nTop  := PPD_Posicion( Application:oMainForm:nTop, Application:oMainForm:nHeight, :nHeight )
+      :ShowModal()
+      cFolioNuevo := :cFolioComplemento
+      lTimbrar    := :lTimbrarAhora
+      aResHecho   := :aResHecho
+      aResPend    := :aResPendiente
+      :Close()
+      :End()
+   END WITH
+
+   ::oSIA:SetFocus( .T. )
+
+   IF HB_ISCHAR( cFolioNuevo ) .AND. ! Empty( cFolioNuevo ) .AND. HB_ISLOGICAL( lTimbrar ) .AND. lTimbrar
+      ::TimbrarEnSIA( cFolioNuevo, Date(), .T. )   // al regresar a la pestaña 3 se recarga
+   ELSE
+      ::Cargar()
+   ENDIF
+
+   // Complemento generado: una sola ventana con el abono y si quedo timbrado.
+   IF HB_ISCHAR( cFolioNuevo ) .AND. ! Empty( cFolioNuevo )
+      ResultadoAbonoCxC( aResHecho, aResPend, cFolioNuevo )
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Generar complemento: pantalla de complementos CxC (uno con varios pagos).
+//------------------------------------------------------------------------------
+METHOD BtnGenerarComplementoClick() CLASS TCobranzaPPD
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   WITH OBJECT TFormComplementosCxC():New( ::oSIA )
+      // Centrada en la ventana principal (no en la de SIA); ver PPD_Posicion.
+      :lCentered := .F.
+      :nLeft := PPD_Posicion( Application:oMainForm:nLeft, Application:oMainForm:nWidth, :nWidth )
+      :nTop  := PPD_Posicion( Application:oMainForm:nTop, Application:oMainForm:nHeight, :nHeight )
+      :ShowModal()
+      :End()
+   END WITH
+
+   ::oSIA:SetFocus( .T. )
+   ::Cargar()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Timbrar complemento: busca los complementos generados sin timbrar de la
+// factura (det_complemento_pagos) y timbra el elegido con el timbrado normal
+// de SIA, con su confirmación de siempre.
+//------------------------------------------------------------------------------
+METHOD BtnTimbrarComplementoClick() CLASS TCobranzaPPD
+
+   LOCAL cSQL, aREP, aLista, hREP, nOpcion, cUUID
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ! ::HayFactura()
+      RETURN Nil
+   ENDIF
+
+   cUUID := AllTrim( hb_ValToStr( ::oSQLPPD:uuid ) )
+
+   cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT DISTINCT h.folio_factura, h.fecha_factura, h.total " + ;
+      "FROM det_complemento_pagos d " + ;
+      "INNER JOIN facturas_historico h " + ;
+      "   ON h.id_empresa = d.id_empresa " + ;
+      "  AND h.folio_factura = d.folio_factura " + ;
+      "  AND h.fecha_factura = d.fecha_factura " + ;
+      "WHERE d.id_empresa = ? " + ;
+      "  AND d.uuid = ? " + ;
+      "  AND COALESCE(h.uuid,'') = '' " + ;
+      "  AND COALESCE(h.estatus,'') NOT IN ('X','C') " + ;
+      "ORDER BY h.fecha_factura, h.folio_factura", ;
+      AppData:cIDCompany, cUUID )
+
+   aREP := AppData:oMySQLMain:QueryArrayHash( cSQL )
+
+   IF ! HB_ISARRAY( aREP ) .OR. Len( aREP ) == 0
+      MsgInfo( "La factura " + AllTrim( hb_ValToStr( ::oSQLPPD:folio_factura ) ) + ;
+               " no tiene complementos de pago generados sin timbrar." + ;
+               IIF( ::oSQLPPD:pagos_pendientes > 0, CRLF + CRLF + ;
+                    "Tiene pagos sin complemento: use Generar complemento.", "" ), ;
+               "Cobranza PPD" )
+      RETURN Nil
+   ENDIF
+
+   IF Len( aREP ) == 1
+      hREP := aREP[ 1 ]
+   ELSE
+      aLista := {}
+      FOR EACH hREP IN aREP
+         AAdd( aLista, { AllTrim( hb_ValToStr( hREP[ "folio_factura" ] ) ), ;
+                         FechaTexto( hREP[ "fecha_factura" ] ) } )
+      NEXT
+      nOpcion := MsgArray( aLista, { "Complemento", "Fecha" }, ;
+                           "La factura tiene " + hb_NToS( Len( aREP ) ) + ;
+                           " complementos sin timbrar. Elija cuál timbrar.", ;
+                           "Cobranza PPD", .T., .F. )
+      IF ! HB_ISNUMERIC( nOpcion ) .OR. nOpcion == 0
+         RETURN Nil
+      ENDIF
+      hREP := aREP[ nOpcion ]
+   ENDIF
+
+   ::TimbrarEnSIA( AllTrim( hb_ValToStr( hREP[ "folio_factura" ] ) ), ;
+                   FechaValor( hREP[ "fecha_factura" ] ) )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD BtnVerComplementosClick() CLASS TCobranzaPPD
+
+   ::oSIA:BtnVerComplementosClick()
+   ::Cargar()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Estado de cuenta del cliente de la factura (EstadoCuentaClienteCxC).
+//------------------------------------------------------------------------------
+METHOD BtnEstadoCuentaClick() CLASS TCobranzaPPD
+
+   IF ! ::HayFactura()
+      RETURN Nil
+   ENDIF
+
+   EstadoCuentaClienteCxC( ::oSQLPPD:id_cliente, ;
+                           AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) ), ;
+                           AllTrim( hb_ValToStr( ::oSQLPPD:rfc_cliente ) ) )
+   ::oSIA:SetFocus( .T. )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Estado de cuenta: imprime EstadoCuenta-CxC.fr3 del cliente con
+// sus documentos pendientes al día de hoy, sin abrir Cuentas por Cobrar. Mismos
+// datos que ModCxC (CargarEstadoCuentaCxC y CargarResumenClienteCxC): incluye
+// todos los cargos del cliente con saldo, también remisiones. Para consultar
+// por periodo o ver más detalle se usa el módulo completo de CxC.
+// También lo usa Antigüedad de saldos (ModAntiguedadSaldos.prg).
+//------------------------------------------------------------------------------
+FUNCTION EstadoCuentaClienteCxC( xIdCliente, cNombre, cRFC )
+
+   LOCAL cIdCliente, dCorte := Date()
+   LOCAL cSQL, oSQLEC, oSQLEmpresas, aResumen, hRes := { => }, oFR
+   LOCAL nCargos := 0, nAbonos := 0, nSaldo
+
+   cIdCliente := AllTrim( hb_ValToStr( xIdCliente ) )
+   cNombre    := AllTrim( IIF( HB_ISCHAR( cNombre ), cNombre, "" ) )
+   cRFC       := AllTrim( IIF( HB_ISCHAR( cRFC ), cRFC, "" ) )
+
+   Wait_On( "Preparando el estado de cuenta de " + cNombre + "..." )
+
+   // Documentos pendientes: mismas columnas que oMemDSEdoCuenta de ModCxC.
+   TEXT INTO cSQL
+      SELECT id_fila AS ec_id_fila, id_pago AS ec_id_pago,
+             tipo_movimiento AS ec_tipo_movimiento, uuid AS ec_uuid,
+             fecha_factura AS ec_fecha, fecha_vencimiento AS ec_vencimiento,
+             folio_factura AS ec_documento, concepto AS ec_concepto,
+             importe_cargo AS ec_cargo,
+             CASE WHEN ABS(importe_cargo - saldo_documento) < 0.01 THEN 0
+                  ELSE importe_cargo - saldo_documento END AS ec_abono,
+             saldo_documento AS ec_saldo,
+             COALESCE(observaciones,'') AS ec_observaciones
+        FROM mov_clientes_detalle
+       WHERE id_empresa = ?
+         AND id_cliente = ?
+         AND tipo_movimiento = 'CARGO'
+         AND saldo_documento > 0
+         AND COALESCE(estatus,'') <> 'CANCELADO'
+       ORDER BY fecha_factura, id_fila
+   ENDTEXT
+
+   oSQLEC := AppData:oMySQLMain:Query( ;
+                AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIdCompany, xIdCliente ) )
+   oSQLEC:nCursorLocation := adUseClient
+   oSQLEC:nCursorType     := adOpenDynamic
+   oSQLEC:nLockType       := adLockOptimistic
+   oSQLEC:Open()
+
+   IF ! oSQLEC:lOpen .OR. oSQLEC:RecCount() == 0
+      Wait_Off()
+      MsgInfo( "El cliente " + cNombre + " no tiene documentos pendientes.", "Estado de cuenta" )
+      RETURN Nil
+   ENDIF
+
+   oSQLEC:GoTop()
+   DO WHILE ! oSQLEC:Eof()
+      nCargos += NumeroValor( oSQLEC:ec_cargo )
+      nAbonos += NumeroValor( oSQLEC:ec_abono )
+      oSQLEC:Skip()
+   ENDDO
+   oSQLEC:GoTop()
+   nSaldo := nCargos - nAbonos
+   IF Abs( nSaldo ) < 0.01
+      nSaldo := 0
+   ENDIF
+
+   // Situación de cartera y antigüedad al corte (igual que CargarResumenClienteCxC).
+   TEXT INTO cSQL
+      SELECT COALESCE(SUM(CASE WHEN x.fecha_vencimiento < ? THEN x.saldo_corte ELSE 0 END),0) AS saldo_vencido,
+             COALESCE(SUM(CASE WHEN x.fecha_vencimiento >= ? THEN x.saldo_corte ELSE 0 END),0) AS por_vencer,
+             COUNT(*) AS documentos_abiertos,
+             COALESCE(SUM(CASE WHEN x.fecha_vencimiento >= ? THEN x.saldo_corte ELSE 0 END),0) AS ant_vigente,
+             COALESCE(SUM(CASE WHEN DATEDIFF( ?, x.fecha_vencimiento ) BETWEEN 1 AND 30 THEN x.saldo_corte ELSE 0 END),0) AS ant_1_30,
+             COALESCE(SUM(CASE WHEN DATEDIFF( ?, x.fecha_vencimiento ) BETWEEN 31 AND 60 THEN x.saldo_corte ELSE 0 END),0) AS ant_31_60,
+             COALESCE(SUM(CASE WHEN DATEDIFF( ?, x.fecha_vencimiento ) BETWEEN 61 AND 90 THEN x.saldo_corte ELSE 0 END),0) AS ant_61_90,
+             COALESCE(SUM(CASE WHEN DATEDIFF( ?, x.fecha_vencimiento ) > 90 THEN x.saldo_corte ELSE 0 END),0) AS ant_mas_90
+        FROM ( SELECT c.id_fila, c.fecha_vencimiento,
+                      c.importe_cargo - COALESCE(SUM(a.importe_abono),0) AS saldo_corte
+                 FROM mov_clientes_detalle c
+                 LEFT JOIN mov_clientes_detalle a
+                   ON a.id_empresa = c.id_empresa
+                  AND a.id_fila_relacionada = c.id_fila
+                  AND a.tipo_movimiento = 'ABONO'
+                  AND COALESCE(a.estatus,'') <> 'CANCELADO'
+                  AND a.fecha_movimiento <= ?
+                WHERE c.id_empresa = ?
+                  AND c.id_cliente = ?
+                  AND c.tipo_movimiento = 'CARGO'
+                  AND COALESCE(c.estatus,'') <> 'CANCELADO'
+                  AND c.fecha_factura <= ?
+                GROUP BY c.id_fila, c.fecha_vencimiento, c.importe_cargo
+               HAVING saldo_corte > 0 ) x
+   ENDTEXT
+
+   aResumen := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( cSQL, ;
+                  dCorte, dCorte, dCorte, dCorte, dCorte, dCorte, dCorte, dCorte, ;
+                  AppData:cIdCompany, xIdCliente, dCorte ) )
+   IF HB_ISARRAY( aResumen ) .AND. Len( aResumen ) > 0
+      hRes := aResumen[ 1 ]
+   ENDIF
+
+   oSQLEmpresas := AppData:oMySQLMain:Query( AppData:oMySQLMain:BuildSQLSt( ;
+                      "SELECT * FROM cat_empresas WHERE id_empresa = ?", AppData:cIdCompany ) )
+   oSQLEmpresas:nCursorLocation := adUseClient
+   oSQLEmpresas:nCursorType     := adOpenDynamic
+   oSQLEmpresas:nLockType       := adLockOptimistic
+   oSQLEmpresas:Open()
+
+   IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
+      Wait_Off()
+      oSQLEC:Close()
+      MsgStop( "No fue posible consultar los datos de la empresa.", "Estado de cuenta" )
+      RETURN Nil
+   ENDIF
+   oSQLEmpresas:GoTop()
+
+   // Mismo reporte y variables que ModCxC:ImprimirEstadoCuentaCxC.
+   oFR := frReportManager():New()
+   SetXailerDS( oFR, "empresas", oSQLEmpresas )
+   SetXailerDS( oFR, "estado_cuenta", oSQLEC )
+   oFR:LoadFromFile( Application:cDirectory + "Reportes\EstadoCuenta-CxC.fr3" )
+
+   oFR:AddVariable( "CARTA", "cClaveCliente",  TextoFR( cIdCliente ) )
+   oFR:AddVariable( "CARTA", "cNombreCliente", TextoFR( cNombre ) )
+   oFR:AddVariable( "CARTA", "cRFCCliente",    TextoFR( cRFC ) )
+   oFR:AddVariable( "CARTA", "cPeriodo",       TextoFR( "Todos los documentos pendientes" ) )
+   oFR:AddVariable( "CARTA", "cFechaCorte",    TextoFR( DToC( dCorte ) ) )
+   oFR:AddVariable( "CARTA", "hImgLogo",       TextoFR( Application:cDirectory + "Bitmaps\logo.jpg" ) )
+
+   oFR:AddVariable( "CARTA", "nSaldoAnterior", 0 )
+   oFR:AddVariable( "CARTA", "nCargosPeriodo", nCargos )
+   oFR:AddVariable( "CARTA", "nAbonosPeriodo", nAbonos )
+   oFR:AddVariable( "CARTA", "nSaldoCorte",    nSaldo )
+
+   oFR:AddVariable( "CARTA", "nSaldoVencido", NumeroValor( HB_HGetDef( hRes, "saldo_vencido", 0 ) ) )
+   oFR:AddVariable( "CARTA", "nPorVencer",    NumeroValor( HB_HGetDef( hRes, "por_vencer", 0 ) ) )
+   oFR:AddVariable( "CARTA", "nDocumentos",   Round( NumeroValor( HB_HGetDef( hRes, "documentos_abiertos", 0 ) ), 0 ) )
+
+   oFR:AddVariable( "CARTA", "nVigente", NumeroValor( HB_HGetDef( hRes, "ant_vigente", 0 ) ) )
+   oFR:AddVariable( "CARTA", "n1a30",    NumeroValor( HB_HGetDef( hRes, "ant_1_30", 0 ) ) )
+   oFR:AddVariable( "CARTA", "n31a60",   NumeroValor( HB_HGetDef( hRes, "ant_31_60", 0 ) ) )
+   oFR:AddVariable( "CARTA", "n61a90",   NumeroValor( HB_HGetDef( hRes, "ant_61_90", 0 ) ) )
+   oFR:AddVariable( "CARTA", "nMas90",   NumeroValor( HB_HGetDef( hRes, "ant_mas_90", 0 ) ) )
+
+   oFR:SetTitle( "Estado de Cuenta - " + cNombre )
+   oFR:PreviewOptions:SetAllowEdit( .F. )
+
+   Wait_Off()
+
+   oFR:PrepareReport()
+   oFR:ShowReport()
+
+   oFR:ClearDataSets()
+   oFR:DestroyFr()
+   oSQLEmpresas:Close()
+   oSQLEC:Close()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Localiza el folio en la pestaña 1 de SIA y lo timbra con su timbrado normal
+// (pregunta y confirma como siempre). Se cambia a la pestaña 1 para que
+// Timbrar_VirtualXML trabaje sobre ese folio y no sobre la factura de la
+// cobranza; al terminar se regresa a la pestaña 3, que recarga.
+//------------------------------------------------------------------------------
+METHOD TimbrarEnSIA( cFolio, dFecha, lSinPreguntar ) CLASS TCobranzaPPD
+
+   ::oSIA:oTF_Browses:nIndex := 1
+   IF ::oSIA:IrAFactura( cFolio, dFecha )
+      IF HB_ISLOGICAL( lSinPreguntar ) .AND. lSinPreguntar
+         ::oSIA:TimbrarSinPreguntar()   // Registrar abono ya lo confirmo
+      ELSE
+         ::oSIA:Timbrar_VirtualXML()
+      ENDIF
+   ENDIF
+   ::oSIA:oTF_Browses:nIndex := 3
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION FechaValor( xFecha )
+
+   DO CASE
+   CASE ValType( xFecha ) == "D"
+      RETURN xFecha
+   CASE ValType( xFecha ) == "C" .AND. Len( AllTrim( xFecha ) ) >= 10
+      RETURN hb_SToD( StrTran( Left( AllTrim( xFecha ), 10 ), "-", "" ) )
+   ENDCASE
+
+RETURN CToD( "" )
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION FechaTexto( xFecha )
+RETURN DToC( FechaValor( xFecha ) )
+
+//------------------------------------------------------------------------------
+// Conteo como texto sin decimales: los COUNT de MariaDB llegan con decimales
+// (144.000) y hb_NToS/Int() los conservan.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Entero( xValor )
+
+   LOCAL nValor := IIF( ValType( xValor ) == "N", xValor, Val( hb_ValToStr( xValor ) ) )
+
+RETURN LTrim( Str( Round( nValor, 0 ), 15, 0 ) )
+
+//------------------------------------------------------------------------------
+// Filtros: clave interna y texto del combo (mismo orden que :aItems del .xfm).
+//------------------------------------------------------------------------------
+STATIC FUNCTION FiltrosPPD()
+RETURN { { "CON_SALDO",   "Con saldo"               }, ;
+         { "VENCIDAS",    "Vencidas"                }, ;
+         { "PAGOS_PEND",  "Pagos sin complemento"   }, ;
+         { "SIN_TIMBRAR", "Complemento sin timbrar" }, ;
+         { "LIQUIDADAS",  "Liquidadas"              }, ;
+         { "TODAS",       "Todas"                   } }
+
+//------------------------------------------------------------------------------
+// Número desde un valor de consulta (puede llegar como texto).
+//------------------------------------------------------------------------------
+STATIC FUNCTION NumeroValor( xValor )
+RETURN IIF( ValType( xValor ) == "N", xValor, Val( hb_ValToStr( xValor ) ) )
+
+//------------------------------------------------------------------------------
+// Texto como variable de FastReport: entre comillas simples y con las comillas
+// del texto duplicadas (un nombre con apóstrofo rompería la expresión).
+//------------------------------------------------------------------------------
+STATIC FUNCTION TextoFR( cTexto )
+RETURN "'" + StrTran( cTexto, "'", "''" ) + "'"
+
+//------------------------------------------------------------------------------
+// Posicion (izquierda o arriba) para centrar una ventana de tamanio nTam
+// sobre la ventana principal (nIni, nTotal). Si no cabe (pantallas de
+// 1024 x 768 en MOEL) queda en 0, para que no se salga por arriba ni por
+// la izquierda.
+//------------------------------------------------------------------------------
+STATIC FUNCTION PPD_Posicion( nIni, nTotal, nTam )
+RETURN Max( 0, nIni + Int( ( nTotal - nTam ) / 2 ) )

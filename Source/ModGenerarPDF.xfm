@@ -1,0 +1,129 @@
+METHOD CreateForm( lCreate ) CLASS TFormPathXML
+
+   IF lCreate
+      ::SetBounds( 565, 396, 789, 402 )
+      ::SetClientSize( 773, 363 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Seleccione archivo XML"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "process_next"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   ::oFolderXML := TBrowseForFolderDlg():Create( Self )
+
+   ::oFolderPDF := TBrowseForFolderDlg():Create( Self )
+
+   ::oFileOpenDlg := TFileOpenDlg():Create( Self )
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 10, 2, 753, 62 )
+      :cText := "Carpeta XML del Sistema que desea generar los PDF's"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :Create()
+   END
+
+      WITH OBJECT ::oEditXMLFolder := TEditBtn():New( ::oGroupBox1 )
+         :SetBounds( 5, 25, 743, 23 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 25
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 14
+         :nClrPaneDisabled := 0xE9E9E9
+         :oBitmap := "help_16"
+         :OnBtnClick := "EditXMLFolderBtnClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox2 := TGroupBox():New( Self )
+      :SetBounds( 10, 74, 753, 60 )
+      :cText := "Carpeta del sistema donde se guardaran los PDF's generados"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 2
+      :Create()
+   END
+
+      WITH OBJECT ::oEditXPDFsFolder := TEditBtn():New( ::oGroupBox2 )
+         :SetBounds( 5, 25, 743, 23 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 25
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 12
+         :nClrPaneDisabled := 0xE9E9E9
+         :oBitmap := "help_16"
+         :OnBtnClick := "EditXPDFsFolderBtnClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox3 := TGroupBox():New( Self )
+      :SetBounds( 10, 136, 753, 60 )
+      :cText := "Carpeta del sistema donde se guardaran los PDF's generados"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 2
+      :Create()
+   END
+
+      WITH OBJECT ::oED_ArchivoTxt := TEditBtn():New( ::oGroupBox3 )
+         :SetBounds( 5, 25, 743, 23 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 25
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 12
+         :nClrPaneDisabled := 0xE9E9E9
+         :oBitmap := "help_16"
+         :OnBtnClick := "ED_ArchivoTxtBtnClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oProgressBar := TProgressBar():New( Self )
+      :SetBounds( 10, 213, 753, 25 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 15
+      :nAlignMarginRight := 10
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 309, 773, 54 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xD3D3D3
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 268, 10, 100, 36 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := "OkBlue_24"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 380, 9, 100, 36 )
+         :cText := "Cancelar"
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :Create()
+      END
+
+RETURN Self

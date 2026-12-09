@@ -1,0 +1,203 @@
+METHOD CreateForm( lCreate ) CLASS TFormPagosMixto
+
+   IF lCreate
+      ::SetBounds( 386, 178, 831, 356 )
+      ::SetClientSize( 815, 317 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Venta Cobrada de Forma Mixto"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lCentered := .T.
+      ::OnShow := "FormShow"
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 815, 30 )
+      :nAlign := alTOP
+      :nClrPane := 0xA6C49F
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oBevel1 )
+         :SetBounds( 0, 0, 815, 26 )
+         :nAlign := alTOP
+         :nClrPane := 0xD5E3D2
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel3 )
+            :SetBounds( 10, 0, 244, 26 )
+            :cText := "Nota de Venta Cobrada de Forma Mixto"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 10
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 205, 815, 112 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xD5E3D2
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDFF8FF
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel2 := TLabelEx():New( ::oBevel2 )
+         :SetBounds( 5, 2, 586, 108 )
+         :cText := e"LEEME POR FAVOR !!\r\nPresione la barra espaciadora para Marcar y DesMarcar el registro a Facturar. Solo puede Seleccionar una Forma de Pago. No puede facturar más de una. Si quiere cambiar la cantidad a facturar en la columna <$ a Facturar> presione <ENTER> y ponga la cantidad que no sea mayor al importe del pago. Para que el sistema le vaya restando el saldo, para más de una factura. Es necesario que timbre la factura antes de realizar la siguiente"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :nClrText := clBlack
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 705, 5, 100, 102 )
+         :cText := "Regresar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+         :nModalResult := mrCANCEL
+         :oBitmaps := "undored_48"
+         :nOrientation := orTOP
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 602, 5, 100, 102 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 3
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "Ok_Green48"
+         :nOrientation := orTOP
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwPagosTiques := TArrayBrowse():New( Self )
+      :SetBounds( 0, 30, 815, 175 )
+      :nAlign := alCLIENT
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Mesa"
+         :nAlignment := taCENTER
+         :nWidth := 57
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Folio Venta"
+         :cPicture := "99999999"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 87
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Efectivo"
+         :cPicture := "@Z 9,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 100
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Tarjeta"
+         :cPicture := "@Z 9,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 100
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Transferencia"
+         :cPicture := "@Z 9,999,999.99"
+         :nAlignment := taRIGHT
+         :nWidth := 100
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "$ a Facturar"
+         :cPicture := "@Z 9,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 115
+         :nEditType := beGET
+         :OnPostEdit := "BrwPagosTiquesColumn5PostEdit"
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :cHeader := "Sel"
+         :nAlignment := taLEFTHEADERCENTER
+         :nWidth := 30
+         :OnGetData := "BrwPagosTiquesColumn6GetData"
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Tipo Pago"
+         :nClrText := clBlue
+         :nAlignment := taLEFTHEADERCENTER
+         :nWidth := 110
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwPagosTiques )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :cHeader := "Facturado"
+         :cPicture := "9,999,999.99"
+         :nAlignment := taRIGHT
+         :nWidth := 105
+         :Create()
+      END
+
+      WITH OBJECT :oImageList
+         :nWidth := 16
+         :nHeight := 16
+         :Add( "sta_orange" )
+         :Add( "UnCkeck" )
+      END
+      :nRowDividerStyle := blLIGHTGRAY
+      :nColDividerStyle := blLIGHTGRAY
+      :nMarqueeStyle := bmHIGHLCELL
+      :nClrSelFocusText := clYellow
+      :nClrSelFocusPane := 0x008C8C
+      :lRecordSelector := .F.
+      :OnChange := "BrwPagosTiquesChange"
+      :OnKeyDown := "BrwPagosTiquesKeyDown"
+      :Create()
+   END
+
+RETURN Self

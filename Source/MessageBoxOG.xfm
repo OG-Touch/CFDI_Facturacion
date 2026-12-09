@@ -1,0 +1,171 @@
+METHOD CreateForm( lCreate ) CLASS TFormMessageBox
+
+   IF lCreate
+      ::SetBounds( 645, 415, 629, 249 )
+      ::SetClientSize( 615, 235 )
+      ::cText := "Oregano, Gourmet Software para Restaurantes"
+      ::nClrPane := 0xF9F9F9
+      ::nBorderStyle := bsNONE
+      ::lAutoScroll := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oTimerDlg := TTimer():New( Self )
+      :nInterval := 200
+      :OnTimer := "TimerDlgTimer"
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_Top := TBevel():New( Self )
+      :SetBounds( 0, 0, 615, 36 )
+      :nAlign := alTOP
+      :nClrPane := 0x00B8FD
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Texto := TLabel():New( ::oBV_Top )
+         :SetBounds( 10, 5, 499, 26 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 14, 0, 400 )
+         :nClrText := 0x1F1F1F
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 36, 615, 1 )
+      :nAlign := alTOP
+      :nClrPane := clGray
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_Bottom := TBevel():New( Self )
+      :SetBounds( 0, 176, 615, 59 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xF9F9F9
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oPages := TPages():New( ::oBV_Bottom )
+         :SetBounds( 0, 0, 615, 59 )
+         :nAlign := alCLIENT
+         :nClrPane := 0x97CBFF
+         :nIndex := 2
+         WITH OBJECT ::oPageYesNo := TPage():New( ::oPages )
+            :lAutoScroll := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oPageOk := TPage():New( ::oPages )
+            :lAutoScroll := .F.
+            :Create()
+         END
+
+         :Create()
+      END
+
+            WITH OBJECT ::oBtnYes := TGlassBtn():New( ::oPageYesNo )
+               :SetBounds( 168, 7, 130, 42 )
+               :cText := "Aceptar"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+               :nModalResult := mrOK
+               :nClrPane := 0x2F84E1
+               :nClrText := clBlack
+               :oBitmaps := "OkGreen32"
+               :nClrOuterBorder := 0x97CBFF
+               :nClrInnerBorder := 0x134782
+               :nClrShine := 0xA4C9F2
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnNo := TGlassBtn():New( ::oPageYesNo )
+               :SetBounds( 310, 7, 130, 42 )
+               :cText := "Cancelar"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+               :lDefault := .T.
+               :lCancel := .T.
+               :nModalResult := mrCANCEL
+               :nClrPane := 0x2F84E1
+               :nClrText := clBlack
+               :oBitmaps := "CancelRed32"
+               :nClrOuterBorder := 0x97CBFF
+               :nClrInnerBorder := 0x134782
+               :nClrShine := 0xA4C9F2
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnOk := TGlassBtn():New( ::oPageOk )
+               :SetBounds( 234, 9, 130, 42 )
+               :cText := "Aceptar"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+               :lDefault := .T.
+               :nModalResult := mrOK
+               :nClrPane := 0x71AAEA
+               :nClrText := clBlack
+               :oBitmaps := "OkGreen32"
+               :nClrGlow := clYellow
+               :nClrOuterBorder := 0x97CBFF
+               :nClrInnerBorder := 0x155193
+               :nClrShine := 0x2F84E1
+               :Create()
+            END
+
+            WITH OBJECT ::oLB_Timer := TLabel():New( ::oPageOk )
+               :SetBounds( 65, 15, 33, 29 )
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 65
+               :nAlignMarginTop := 15
+               :nAlignMarginBottom := 15
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 14, 0, 400 )
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+   WITH OBJECT ::oLB_Titulo := TLabel():New( Self )
+      :SetBounds( 10, 37, 605, 28 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+      :nClrText := clMaroon
+      :nAlignment := taCENTER
+      :nVAlignment := vaCENTER
+      :lAutoSize := .F.
+      :Create()
+   END
+
+   WITH OBJECT ::oMemoMessage := TMemo():New( Self )
+      :SetBounds( 5, 67, 605, 104 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 5
+      :nAlignMarginBottom := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI", 14, 0, 400 )
+      :lBorder := .F.
+      :Value := ""
+      :nAlignment := taCENTER
+      :lReadOnly := .T.
+      :Create()
+   END
+
+RETURN Self

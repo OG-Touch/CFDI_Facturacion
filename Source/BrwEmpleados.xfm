@@ -1,0 +1,908 @@
+METHOD CreateForm( lCreate ) CLASS TFormEmpleados
+
+   IF lCreate
+      ::SetBounds( 223, 122, 915, 543 )
+      ::SetClientSize( 899, 504 )
+      ::cText := "CATALOGO DE EMPLEADOS"
+      ::oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      ::nClrPane := clWhite
+      ::nClrPaneEnd := clWhite
+      ::lAutoScroll := .F.
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::OnPaint := "FormPaint"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLEmpleados := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevelTop := TBevel():New( Self )
+      :SetBounds( 0, 0, 158, 504 )
+      :nAlign := alLEFT
+      :nClrPane := 0xC29F78
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x464646
+      :Create()
+   END
+
+      WITH OBJECT ::oOptionList1 := TOptionList():New( ::oBevelTop )
+         :SetBounds( 7, 23, 146, 233 )
+         :nClrPane := clWhite
+         :lTransparent := .F.
+         :Create()
+      END
+
+   WITH OBJECT ::oSplitter4 := TSplitter():New( Self )
+      :SetBounds( 158, 0, 3, 504 )
+      :nAlign := alLEFT
+      :nClrPane := 0x9B3431
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oFolderMain := TFolder():New( Self )
+      :SetBounds( 161, 0, 738, 504 )
+      :nAlign := alCLIENT
+      :nAnchors := akRIGHTBOTTOM
+      :lTransparent := .T.
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "BrwEmpleado_24" )
+         :Add( "DatosEmpleado_24" )
+         :Add( "SAT_24" )
+      END
+      WITH OBJECT ::oFPEmpleado := TFolderPage():New( ::oFolderMain )
+         :cText := "Lista de Empleados"
+         :nImage := 1
+         :Create()
+      END
+
+      WITH OBJECT ::oFPAbc := TFolderPage():New( ::oFolderMain )
+         :cText := "Datos"
+         :nImage := 2
+         :Create()
+      END
+
+      :nIndex := 2
+      :OnChange := "FolderMainChange"
+      :Create()
+   END
+
+         WITH OBJECT ::oBrwEmpleados := TDBBrowse():New( ::oFPEmpleado )
+            :SetBounds( 0, 0, 734, 471 )
+            :nAlign := alCLIENT
+            :nClrText := clBlack
+            :nClrPane := clWhite
+            :nBorderStyle := bvNONE
+            WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+               :cHeader := "ID_EMPLEADO"
+               :nClrPane := clWhite
+               :nWidth := 109
+               :oDataField := "ID_EMPLEADO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+               :cHeader := "NOMBRE DEL EMPLEADO"
+               :nClrPane := clWhite
+               :nWidth := 380
+               :oDataField := "NAME_FULL"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+               :cHeader := "N.I.F."
+               :nClrPane := clWhite
+               :nWidth := 160
+               :oDataField := "NIF"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+               :cHeader := "C.U.R.P."
+               :nClrPane := clWhite
+               :nWidth := 160
+               :oDataField := "CURP"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+               :cHeader := "TELEFONO"
+               :nClrPane := clWhite
+               :nWidth := 150
+               :oDataField := "TELEFONO1"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+               :cHeader := "MOVIL"
+               :nClrPane := clWhite
+               :nWidth := 150
+               :oDataField := "TELEFONO2"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oBrwEmpleados )
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nHeaderHeight := 30
+            :nRowHeight := 22
+            :nClrAltPane := 0xDDF4E7
+            :nClrSelText := clBlack
+            :nClrSelPane := 0x80FFFF
+            :nClrSelFocusText := clBlack
+            :nClrSelFocusPane := 0xDCCDA5
+            :oDataSet := ::oSQLEmpleados
+            :OnDblClick := "BrwEmpleadosDblClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel4 := TBevel():New( ::oFPAbc )
+            :SetBounds( 0, 0, 734, 8 )
+            :nAlign := alTOP
+            :nClrPane := clWhite
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xB6B7B8
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel5 := TBevel():New( ::oFPAbc )
+            :SetBounds( 0, 399, 734, 72 )
+            :nAlign := alBOTTOM
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xC4BDB4
+            :Create()
+         END
+
+            WITH OBJECT ::oBVRecords := TBevel():New( ::oBevel5 )
+               :SetBounds( 29, 6, 345, 39 )
+               :nClrPane := clWhite
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+               WITH OBJECT ::oBtnTop := TBtnBmp():New( ::oBVRecords )
+                  :SetBounds( 21, 6, 28, 24 )
+                  :oBitmaps := { "top_16", "top_16", "top_16", "topgray_16" }
+                  :lFlat := .T.
+                  :OnClick := "BtnTopClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnPrevius := TBtnBmp():New( ::oBVRecords )
+                  :SetBounds( 57, 6, 28, 24 )
+                  :oBitmaps := { "back_16", "back_16", "back_16", "backgray_16" }
+                  :lFlat := .T.
+                  :OnClick := "BtnPreviusClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnNext := TBtnBmp():New( ::oBVRecords )
+                  :SetBounds( 93, 6, 28, 24 )
+                  :oBitmaps := { "next_16", "next_16", "next_16", "nextgray_16" }
+                  :lFlat := .T.
+                  :OnClick := "BtnNextClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnBottom := TBtnBmp():New( ::oBVRecords )
+                  :SetBounds( 130, 6, 28, 24 )
+                  :oBitmaps := { "bottom_16", "bottom_16", "bottom_16", "bottomgray_16" }
+                  :lFlat := .T.
+                  :OnClick := "BtnBottomClick"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBVMenu := TBevel():New( ::oBevel5 )
+               :SetBounds( 376, 6, 321, 39 )
+               :nClrPane := clWhite
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+               WITH OBJECT ::oBtnSave := TBtnBmp():New( ::oBVMenu )
+                  :SetBounds( 107, 7, 89, 28 )
+                  :cText := "Grabar"
+                  :oBitmaps := { "save_16", "save_16", "save_16", "savegrey_16x16" }
+                  :lFlat := .T.
+                  :OnClick := "BtnSaveClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBVMenu )
+                  :SetBounds( 202, 7, 89, 28 )
+                  :cText := "Cancelar"
+                  :oBitmaps := { "cancelar_16", "cancelar_16", "cancelar_16", "cancelgrey_16x16" }
+                  :lFlat := .T.
+                  :OnClick := "BtnCancelClick"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBVDelete := TBevel():New( ::oBevel5 )
+               :SetBounds( 30, 5, 662, 39 )
+               :nClrPane := 0x5EA6F7
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := clWhite
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel38 := TLabel():New( ::oBVDelete )
+                  :SetBounds( 8, 9, 438, 23 )
+                  :cText := "Esta seguro de Eliminar el Registro del Empleado ?"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Arial", 14, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnOkDel := TBtnBmp():New( ::oBVDelete )
+                  :SetBounds( 469, 5, 85, 32 )
+                  :cText := "Eliminar"
+                  :oBitmaps := { "Borrar_22", "Borrar_22", "Borrar_22", "savegrey_16x16" }
+                  :OnClick := "BtnOkDelClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnCancelDel := TBtnBmp():New( ::oBVDelete )
+                  :SetBounds( 558, 5, 85, 32 )
+                  :cText := "Mantener"
+                  :oBitmaps := "aceptar_16"
+                  :Create()
+               END
+
+         WITH OBJECT ::oFolderDatos := TFolder():New( ::oFPAbc )
+            :SetBounds( 0, 8, 734, 391 )
+            :nAlign := alCLIENT
+            WITH OBJECT ::oFPDatosGen := TFolderPage():New( ::oFolderDatos )
+               :cText := "Datos Generales"
+               :nClrPane := 0xC29F78
+               :Create()
+            END
+
+            WITH OBJECT ::oFPDatosWork := TFolderPage():New( ::oFolderDatos )
+               :cText := "Datos Laborales"
+               :nClrPane := 0xC29F78
+               :Create()
+            END
+
+            :nIndex := 2
+            :Create()
+         END
+
+               WITH OBJECT ::oGroupBox1 := TGroupBox():New( ::oFPDatosGen )
+                  :SetBounds( 28, 7, 663, 274 )
+                  :cText := "Datos fiscales"
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel7 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 27, 41, 17 )
+                     :cText := "Codigo"
+                     :nClrText := clBlack
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel8 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 52, 46, 17 )
+                     :cText := "Nombre"
+                     :nClrText := clBlack
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel9 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 124, 55, 17 )
+                     :cText := "Dirección"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel10 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 14, 238, 38, 17 )
+                     :cText := "R.F.C."
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel11 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 168, 44, 17 )
+                     :cText := "Colonia"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel12 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 193, 41, 17 )
+                     :cText := "Ciudad"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel13 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 215, 59, 17 )
+                     :cText := "Cod. Pos."
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel14 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 340, 193, 42, 17 )
+                     :cText := "Estado"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel15 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 340, 238, 51, 17 )
+                     :cText := "C.U.R.P."
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel16 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 340, 168, 56, 17 )
+                     :cText := "Municipio"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel17 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 74, 46, 17 )
+                     :cText := "Paterno"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel18 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 340, 75, 48, 17 )
+                     :cText := "Materno"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel34 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 13, 100, 31, 17 )
+                     :cText := "Sexo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel35 := TLabel():New( ::oGroupBox1 )
+                     :SetBounds( 340, 98, 55, 17 )
+                     :cText := "Edo. Civil"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oClave := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 27, 107, 20 )
+                     :Cargo := .T.
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "ID_EMPLEADO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnAuto := TBtnBmp():New( ::oGroupBox1 )
+                     :SetBounds( 186, 25, 26, 23 )
+                     :cBalloon := "Genera codigo automatico del Empleado"
+                     :oBitmaps := "Auto16x16"
+                     :lFlat := .T.
+                     :OnClick := "BtnAutoClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNombre := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 50, 250, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "NOMBRE_EMPLEADO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oPaterno := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 73, 250, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "APE_PATERNO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMaterno := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 403, 73, 230, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "APE_MATERNO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxSexo := TDBComboBox():New( ::oGroupBox1 )
+                     :SetBounds( 72, 97, 250, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :nDataType := dtBOUND
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "SEXO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxEdoCivil := TDBComboBox():New( ::oGroupBox1 )
+                     :SetBounds( 403, 96, 230, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :nDataType := dtBOUND
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "ESTADO_CIVIL"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oDomicilio := TDBMemo():New( ::oGroupBox1 )
+                     :SetBounds( 72, 124, 560, 40 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :lVScroll := .F.
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "DOMICILIO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oColonia := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 167, 250, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "COLONIA"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMunicipio := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 403, 167, 230, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "MUNICIPIO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCiudad := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 190, 250, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "CIUDAD"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEstado := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 403, 190, 230, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "ESTADO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCP := TDBMaskEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 213, 90, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :nMaxLength := 5
+                     :cPicture := "99999"
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "CODIGO_POSTAL"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oRFC := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 72, 236, 250, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "RFC"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCURP := TDBEdit():New( ::oGroupBox1 )
+                     :SetBounds( 403, 236, 229, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "CURP"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oGroupBox2 := TGroupBox():New( ::oFPDatosGen )
+                  :SetBounds( 28, 287, 663, 91 )
+                  :cText := "Contacto"
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel19 := TLabel():New( ::oGroupBox2 )
+                     :SetBounds( 14, 26, 48, 17 )
+                     :cText := "Telefono"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel21 := TLabel():New( ::oGroupBox2 )
+                     :SetBounds( 14, 48, 39, 17 )
+                     :cText := "Correo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oTelefono := TDBEdit():New( ::oGroupBox2 )
+                     :SetBounds( 72, 24, 250, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "TELEFONO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMovil := TDBEdit():New( ::oGroupBox2 )
+                     :SetBounds( 400, 24, 229, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "MOVIL"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel20 := TLabel():New( ::oGroupBox2 )
+                     :SetBounds( 340, 26, 30, 17 )
+                     :cText := "Movil"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEmail := TDBEdit():New( ::oGroupBox2 )
+                     :SetBounds( 72, 48, 558, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "EMAIL"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oGroupBox3 := TGroupBox():New( ::oFPDatosGen )
+                  :SetBounds( 697, 7, 231, 272 )
+                  :cText := "Foto del Empleado"
+                  :Create()
+               END
+
+                  WITH OBJECT ::oImage2 := TImage():New( ::oGroupBox3 )
+                     :SetBounds( 20, 35, 134, 113 )
+                     :lTransparent := .T.
+                     :nBorderStyle := bvETCHED
+                     :lAutoScroll := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnFoto := TBtnBmp():New( ::oGroupBox3 )
+                     :SetBounds( 21, 150, 133, 35 )
+                     :cText := "Archivo de imagen"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oGroupBox4 := TGroupBox():New( ::oFPDatosWork )
+                  :SetBounds( 18, 17, 262, 244 )
+                  :cText := "Datos Laborales"
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel22 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 34, 101, 17 )
+                     :cText := "Fecha de Ingreso"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel23 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 56, 98, 17 )
+                     :cText := "Días de Aguinaldo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel24 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 79, 101, 17 )
+                     :cText := "Prima Vacacional %"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel25 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 102, 76, 17 )
+                     :cText := "Sueldo diario"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel26 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 125, 98, 17 )
+                     :cText := "Sueldo integrado"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oDateEdit1 := TDBDateEdit():New( ::oGroupBox4 )
+                     :SetBounds( 115, 30, 110, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "FECHA_INGRESO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMaskEdit1 := TDBMaskEdit():New( ::oGroupBox4 )
+                     :SetBounds( 115, 53, 110, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "dias_aguinaldo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMaskEdit2 := TDBMaskEdit():New( ::oGroupBox4 )
+                     :SetBounds( 115, 76, 110, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "prima_vacacional"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMaskEdit3 := TDBMaskEdit():New( ::oGroupBox4 )
+                     :SetBounds( 115, 99, 110, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "sueldo_base"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oMaskEdit4 := TDBMaskEdit():New( ::oGroupBox4 )
+                     :SetBounds( 115, 122, 110, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "sueldo_integrado"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel36 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 149, 87, 17 )
+                     :cText := "Tipo de Sueldo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxTipoSueldo := TDBComboBox():New( ::oGroupBox4 )
+                     :SetBounds( 115, 145, 110, 21 )
+                     :aItems := { "Fijo", "Variable", "Mixto" }
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_sueldo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel40 := TLabel():New( ::oGroupBox4 )
+                     :SetBounds( 13, 174, 70, 14 )
+                     :cText := "Tipo de aviso"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oDBComboBox2 := TDBComboBox():New( ::oGroupBox4 )
+                     :SetBounds( 115, 170, 110, 21 )
+                     :aItems := { "Fijo", "Variable", "Mixto" }
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_sueldo"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oGroupBox5 := TGroupBox():New( ::oFPDatosWork )
+                  :SetBounds( 289, 17, 377, 244 )
+                  :cText := "Condiciones Laborales"
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel27 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 35, 94, 17 )
+                     :cText := "Tipo de contrato"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel28 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 58, 89, 17 )
+                     :cText := "Tipo de jornada"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel30 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 85, 83, 14 )
+                     :cText := "Tipo de pensión"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel33 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 209, 82, 17 )
+                     :cText := "Número IMSS"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxContrato := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 30, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_contrato"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxJornada := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 55, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_jornada"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxJornada := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 80, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_nomina"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oED_NumeroIMSS := TDBEdit():New( ::oGroupBox5 )
+                     :SetBounds( 114, 205, 240, 20 )
+                     :nClrPaneDisabled := 0xE9F3F1
+                     :nClrTextDisabled := 0x753A00
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "NUMERO_IMSS"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel37 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 111, 81, 14 )
+                     :cText := "Tipo de nómina"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxTipoNomina := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 105, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_riesgo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel31 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 163, 51, 14 )
+                     :cText := "Categoría"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxPuestos := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 155, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "ID_PUESTO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel32 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 186, 75, 14 )
+                     :cText := "Departamento"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxDeptos := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 180, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "ID_DEPTO"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel39 := TLabel():New( ::oGroupBox5 )
+                     :SetBounds( 17, 136, 85, 14 )
+                     :cText := "Tipo de régimen"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxRegimen := TDBComboBox():New( ::oGroupBox5 )
+                     :SetBounds( 114, 130, 240, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe WP Semibold", 8, 0, 400 )
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_riesgo"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oGroupBox6 := TGroupBox():New( ::oFPDatosWork )
+                  :SetBounds( 18, 266, 648, 78 )
+                  :cText := "Crédito INFONAVIT"
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel41 := TLabel():New( ::oGroupBox6 )
+                     :SetBounds( 10, 28, 69, 14 )
+                     :cText := "Núm. Crédito"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oED_CreditoInfonavit := TDBEdit():New( ::oGroupBox6 )
+                     :SetBounds( 82, 24, 90, 20 )
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel42 := TLabel():New( ::oGroupBox6 )
+                     :SetBounds( 10, 52, 68, 14 )
+                     :cText := "Movimientos"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxMovInfonavit := TDBComboBox():New( ::oGroupBox6 )
+                     :SetBounds( 83, 47, 90, 21 )
+                     :aItems := { "Fijo", "Variable", "Mixto" }
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_sueldo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel43 := TLabel():New( ::oGroupBox6 )
+                     :SetBounds( 182, 28, 80, 14 )
+                     :cText := "Tipo de Cálculo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxCalInfonavit := TDBComboBox():New( ::oGroupBox6 )
+                     :SetBounds( 265, 24, 90, 21 )
+                     :aItems := { "Fijo", "Variable", "Mixto" }
+                     :nStyle := csDROPDOWNLIST
+                     :oDataSet := ::oSQLEmpleados
+                     :oDataField := "tipo_sueldo"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oED_ValorInfonavit := TDBMaskEdit():New( ::oGroupBox6 )
+                     :SetBounds( 265, 48, 90, 20 )
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel44 := TLabel():New( ::oGroupBox6 )
+                     :SetBounds( 182, 52, 78, 14 )
+                     :cText := "Valor/Cantidad"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel45 := TLabel():New( ::oGroupBox6 )
+                     :SetBounds( 377, 28, 76, 14 )
+                     :cText := "Fecha de Inicio"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oED_FechaInfonavit := TDBDateEdit():New( ::oGroupBox6 )
+                     :SetBounds( 457, 24, 97, 20 )
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+RETURN Self

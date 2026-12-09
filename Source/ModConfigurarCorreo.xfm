@@ -1,0 +1,464 @@
+METHOD CreateForm( lCreate ) CLASS TFormConfigCorreo
+
+   IF lCreate
+      ::SetBounds( 702, 226, 577, 709 )
+      ::SetClientSize( 561, 670 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Configurar cuenta de correo"
+      ::nClrPane := 0xF1F7F8
+      ::lEnabled := .F.
+      ::nBorderStyle := bsDIALOG
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oOreganoCard5 := TOreganoCard():New( Self )
+      :SetBounds( 10, 10, 541, 37 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 8
+      :nClrPane := 0xF4F9F7
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xB5CFBE
+      :nRadius := 8
+      :lFillShape := .T.
+      :nClrLineHot := 0xB5CFBE
+      :cTitle := "Configurar Cuenta de correo"
+      :oFontTitle := TFont():Create( "Segoe UI Semibold", 14, 0, 400 )
+      :oFontSubTitle := TFont():Create( "Segoe UI", 9, 0, 400 )
+      :nOreganoClrTitle := 0x4C0400
+      :nOreganoClrSubTitle := 0x4C0400
+      :nOreganoTitleTop := 7
+      :oBitmap := "Email-settings_32"
+      :nImageLeft := 10
+      :nImageTop := 3
+      :lImagePane := .F.
+      :nImagePaneRadius := 0
+      :nImagePaneSize := 38
+      :nImageTextGap := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oShape3 := TShape():New( Self )
+      :SetBounds( 10, 55, 541, 45 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginRight := 10
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0x9AC4C7
+      :nRadius := 12
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oShape3 )
+         :SetBounds( 15, 5, 111, 35 )
+         :cText := "Proveedor"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 15
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxProveedor := TCombobox():New( ::oShape3 )
+         :SetBounds( 136, 8, 390, 29 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 15
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nStyle := csDROPDOWNLIST
+         :OnChange := "CbxProveedorChange"
+         :Create()
+      END
+
+   WITH OBJECT ::oShape4 := TShape():New( Self )
+      :SetBounds( 10, 110, 541, 93 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0x9AC4C7
+      :nRadius := 12
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oShape4 )
+         :SetBounds( 0, 0, 130, 93 )
+         :nAlign := alLEFT
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel1 )
+            :SetBounds( 0, 18, 125, 22 )
+            :cText := "Correo/Usuario"
+            :nAlign := alTOP
+            :nAlignMarginTop := 18
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel1 )
+            :SetBounds( 0, 52, 125, 22 )
+            :cText := "  Contraseña"
+            :nAlign := alTOP
+            :nAlignMarginTop := 12
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oED_Correo := TEditMod():New( ::oShape4 )
+         :cHint := "ej. facturacion@suempresa.com"
+         :SetBounds( 135, 15, 396, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginRight := 10
+         :nMaxLength := 50
+         :nClrColorization := 0x9AC4C7
+         :OnChange := "EdDatosChange"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Password := TEditMod():New( ::oShape4 )
+         :cHint := "Contraseña de la cuenta de correo"
+         :SetBounds( 135, 48, 396, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :nClrColorization := 0x9AC4C7
+         :nStyle := esPASSWORD
+         :OnChange := "EdDatosChange"
+         :Create()
+      END
+
+   WITH OBJECT ::oShape5 := TShape():New( Self )
+      :SetBounds( 10, 213, 541, 218 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0x9AC4C7
+      :nRadius := 12
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oShape5 )
+         :SetBounds( 0, 0, 132, 218 )
+         :nAlign := alLEFT
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLblTipoSMTP := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 13, 127, 22 )
+            :cText := "Tipo"
+            :nAlign := alTOP
+            :nAlignMarginTop := 13
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel5 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 46, 127, 22 )
+            :cText := "Servidor SMTP"
+            :nAlign := alTOP
+            :nAlignMarginTop := 11
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel8 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 81, 127, 22 )
+            :cText := "Seguridad"
+            :nAlign := alTOP
+            :nAlignMarginTop := 13
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLblNombre := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 116, 127, 22 )
+            :cText := "Mostrar como"
+            :nAlign := alTOP
+            :nAlignMarginTop := 13
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oBevelTipo := TBevel():New( ::oShape5 )
+         :SetBounds( 137, 10, 394, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 10
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oCbxTipoSMTP := TCombobox():New( ::oBevelTipo )
+            :SetBounds( 0, 0, 394, 28 )
+            :nAlign := alCLIENT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :nStyle := csDROPDOWNLIST
+            :OnChange := "CbxTipoSMTPChange"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oShape5 )
+         :SetBounds( 137, 43, 394, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_ServidorSMPT := TEditMod():New( ::oBevel4 )
+            :cHint := "ej. mail.suempresa.com"
+            :SetBounds( 0, 0, 268, 28 )
+            :nAlign := alLEFT
+            :nClrColorization := 0x9AC4C7
+            :OnChange := "EdDatosChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel7 := TLabel():New( ::oBevel4 )
+            :SetBounds( 273, 0, 50, 28 )
+            :cText := "Puerto"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Puerto := TEditMod():New( ::oBevel4 )
+            :SetBounds( 328, 0, 66, 28 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taRIGHT
+            :nMaxLength := 10
+            :cPicture := "9999999999"
+            :Value := 587
+            :nClrColorization := 0x9AC4C7
+            :OnChange := "EdDatosChange"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel5 := TBevel():New( ::oShape5 )
+         :SetBounds( 137, 76, 394, 32 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oCbxSeguridad := TCombobox():New( ::oBevel5 )
+            :SetBounds( 0, 0, 104, 28 )
+            :cText := "SSL/TLS"
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :aItems := { "SSL/TLS", "STARTTLS" }
+            :nIndex := 1
+            :nStyle := csDROPDOWNLIST
+            :OnChange := "CbxSeguridadChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oChkSeguridad := TCheckBoxMod():New( ::oBevel5 )
+            :SetBounds( 195, 0, 199, 32 )
+            :cText := "Requiere autenticación"
+            :nAlign := alRIGHT
+            :nAlignMarginLeft := 20
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :Create()
+         END
+
+      WITH OBJECT ::oBevelNombre := TBevel():New( ::oShape5 )
+         :SetBounds( 137, 113, 394, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_NombreMostrar := TEditMod():New( ::oBevelNombre )
+            :cHint := "Nombre comercial de la empresa"
+            :SetBounds( 0, 0, 394, 28 )
+            :nAlign := alCLIENT
+            :nMaxLength := 100
+            :nClrColorization := 0x9AC4C7
+            :Create()
+         END
+
+      WITH OBJECT ::oLblAyudaSMTP := TLabel():New( ::oShape5 )
+         :SetBounds( 137, 146, 394, 66 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :lTransparent := .F.
+         :nClrPane := 0xFAF1E7
+         :nClrText := 0x6E4A0C
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+   WITH OBJECT ::oShape7 := TShape():New( Self )
+      :SetBounds( 10, 614, 541, 46 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnGuardar := TGlassBtn():New( ::oShape7 )
+         :SetBounds( 391, 5, 120, 36 )
+         :cText := "Guardar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 30
+         :nAlignMarginBottom := 5
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnGuardarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TGlassBtn():New( ::oShape7 )
+         :SetBounds( 263, 5, 120, 36 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 8
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+   WITH OBJECT ::oShape8 := TShape():New( Self )
+      :SetBounds( 10, 441, 541, 87 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0x9AC4C7
+      :nRadius := 12
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnProbarConexion := TFlatBtn():New( ::oShape8 )
+         :SetBounds( 10, 10, 521, 28 )
+         :cText := "Probar conexión"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 10
+         :nClrPane := 0xD0E6E8
+         :nClrHot := 0xAFD5D8
+         :OnClick := "BtnProbarConexionClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oShape8 )
+         :SetBounds( 10, 43, 521, 30 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel10 := TLabel():New( ::oBevel3 )
+            :SetBounds( 5, 0, 60, 30 )
+            :cText := "Estado"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oChkConexion := TCheckBoxMod():New( ::oBevel3 )
+            :SetBounds( 70, 0, 431, 30 )
+            :cText := "Conexión y envío realizados correctamente"
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 5
+            :nAlignMarginRight := 20
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :Create()
+         END
+
+RETURN Self

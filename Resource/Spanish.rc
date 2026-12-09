@@ -1,0 +1,31 @@
+/*
+Proyecto: SimpleMapi
+Archivo: Spanish.rc
+Descripción: Literales en Español
+Autor: José Lalín
+Fecha: 01/07/2005
+*/
+
+#include "..\include\Idioma.ch"
+
+STRINGTABLE LANGUAGE 10, 0 // Spanish
+{
+FORM_BTNSEND            "&Enviar"
+FORM_SENT               "Mensaje enviado OK"
+FORM_FAIL               "No se ha podido enviar el mensaje."
+
+GROUPMSG_CAPTION        "Mensaje"
+GROUPMSG_NAME           "&Usuario"
+GROUPMSG_EMAIL          "&De"
+GROUPMSG_SERVER         "&Servidor"
+GROUPMSG_SUBJECT        "As&unto"
+GROUPMSG_PASS           "&Clave"
+GROUPMSG_MESSAGE        "&Mensaje"
+
+GROUPSERVER_CAPTION     "Servidor"
+
+GROUPREC_CAPTION        "Destinatarios"
+GROUPREC_TO             "&Para"
+GROUPREC_ADD            "&Añadir"
+GROUPREC_DEL            "E&liminar"
+}

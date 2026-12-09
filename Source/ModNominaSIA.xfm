@@ -1,0 +1,297 @@
+METHOD CreateForm( lCreate ) CLASS TFormNominaSIA
+
+   IF lCreate
+      ::SetBounds( 122, 117, 1228, 713 )
+      ::SetClientSize( 1212, 675 )
+      ::cText := "Nómina-Conceptos y Tablas"
+      ::oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   Super:CreateForm( .F. )
+
+   WITH OBJECT ::oNtxDataSource := TNtxDataSource():New( Self )
+      :lOptimize := .F.
+      :nLockScheme := dlCLIP
+      :nMemoSize := 64
+      :Create()
+   END
+
+   WITH OBJECT ::oDbfNominas := TDbfDataSet():New( Self )
+      :oDataSource := ::oNtxDataSource
+      :cProcess := "GENERAL"
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oMemNomina := TMemDataSet():New( Self )
+      :OnCreate := "MemNominaCreate"
+      :Create()
+   END
+
+   WITH OBJECT ::oMemDeptos := TMemDataSet():New( Self )
+      :OnCreate := "MemDeptosCreate"
+      :Create()
+   END
+
+   ::oDbfDeptos := TDbfDataSet():Create( Self )
+
+   WITH OBJECT ::oBV_Top := TBevel():New( Self )
+      :SetBounds( 0, 0, 1212, 46 )
+      :nAlign := alTOP
+      :nClrPane := 0xEEF2F4
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 46, 1212, 2 )
+      :nAlign := alTOP
+      :nClrPane := 0x3347B7
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oFolder := TFolder():New( Self )
+      :SetBounds( 0, 48, 1212, 627 )
+      :nAlign := alCLIENT
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "Datos_24" )
+         :Add( "Recibo_24" )
+         :Add( "Items_24" )
+      END
+      WITH OBJECT ::oFolderPage1 := TFolderPage():New( ::oFolder )
+         :cText := "Histórico de Nominas"
+         :nImage := 1
+         :Create()
+      END
+
+      :nIndex := 1
+      :Create()
+   END
+
+         WITH OBJECT ::oTabMeses := TTabCtrl():New( ::oFolderPage1 )
+            :SetBounds( 0, 0, 1208, 65 )
+            :nAlign := alTOP
+            :OnChange := "TabMesesChange"
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel11 := TLabel():New( ::oTabMeses )
+               :SetBounds( 10, 32, 114, 16 )
+               :cText := "Seleccione Ejercicio"
+               :Create()
+            END
+
+            WITH OBJECT ::oCbxEjercicio := TCombobox():New( ::oTabMeses )
+               :SetBounds( 128, 29, 102, 23 )
+               :nStyle := csDROPDOWNLIST
+               :OnChange := "CbxEjercicioChange"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnBmp1 := TBtnBmp():New( ::oTabMeses )
+               :SetBounds( 877, 23, 189, 30 )
+               :cText := "Actualizar Nóminas"
+               :Create()
+            END
+
+         WITH OBJECT ::oDBBrowse1 := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 0, 65, 1208, 188 )
+            :nAlign := alTOP
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Nómina"
+               :cPicture := "9999"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 69
+               :oDataField := "ID_NOMINA"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Período"
+               :nWidth := 306
+               :oDataField := "PERIODO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Qna"
+               :nAlignment := taCENTER
+               :nWidth := 53
+               :oDataField := "NUM_PERIODO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Descripción"
+               :nWidth := 291
+               :oDataField := "DESCRIPCION"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Días"
+               :cPicture := "999"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 69
+               :oDataField := "TOT_DIAS"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Percepciones"
+               :cPicture := "999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 120
+               :oDataField := "TOT_PERCEP"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Deducciones"
+               :cPicture := "999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 120
+               :oDataField := "TOT_DEDUCC"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse1 )
+               :cHeader := "Cerrada"
+               :nAlignment := taCENTER
+               :nWidth := 69
+               :oDataField := "CERRADA"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oDBBrowse1 )
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xEFEEE2
+            :nClrSelPane := 0xEAC6C9
+            :nClrSelFocusText := clBlack
+            :nClrSelFocusPane := 0xDAB38B
+            :oDataSet := ::oMemNomina
+            :Create()
+         END
+
+         WITH OBJECT ::oBV_Bottom := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 0, 544, 1208, 50 )
+            :nAlign := alBOTTOM
+            :nClrPane := 0xEEF2F4
+            :nGradient := grVERTICAL
+            :nClrPaneEnd := 0xC4BDB4
+            :Create()
+         END
+
+         WITH OBJECT ::oSplitter2 := TSplitter():New( ::oFolderPage1 )
+            :SetBounds( 0, 253, 1208, 5 )
+            :nAlign := alTOP
+            :Create()
+         END
+
+         WITH OBJECT ::oDBBrowse2 := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 0, 258, 397, 286 )
+            :nAlign := alLEFT
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse2 )
+               :cHeader := "_ID_Depto"
+               :nAlignment := taCENTER
+               :nWidth := 78
+               :oDataField := "ID_DEPTO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse2 )
+               :cHeader := "Nombre del Departamento"
+               :nWidth := 273
+               :oDataField := "DESCRIPCION"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oDBBrowse2 )
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xE0F1F1
+            :nClrSelPane := 0x74CCF1
+            :nClrSelFocusPane := 0x879ADE
+            :oDataSet := ::oMemDeptos
+            :Create()
+         END
+
+         WITH OBJECT ::oSplitter3 := TSplitter():New( ::oFolderPage1 )
+            :SetBounds( 397, 258, 5, 286 )
+            :nAlign := alLEFT
+            :Create()
+         END
+
+         WITH OBJECT ::oDBBrowse3 := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 402, 258, 806, 286 )
+            :nAlign := alCLIENT
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse3 )
+               :cHeader := "_ID_Emp"
+               :nAlignment := taCENTER
+               :nWidth := 76
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse3 )
+               :cHeader := "_ID_Cat"
+               :nAlignment := taCENTER
+               :nWidth := 76
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse3 )
+               :cHeader := "Nombre del Emplado"
+               :nWidth := 351
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse3 )
+               :cHeader := "Percepciones"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 120
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse3 )
+               :cHeader := "Deducciones"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 120
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oDBBrowse3 )
+               :cHeader := "Sueldo Neto"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 120
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oDBBrowse3 )
+
+            :nColDividerStyle := blLIGHTGRAY
+            :Create()
+         END
+
+RETURN Self

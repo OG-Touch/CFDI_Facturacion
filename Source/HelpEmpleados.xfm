@@ -1,0 +1,452 @@
+METHOD CreateForm( lCreate ) CLASS TFormHlpEmpleados
+
+   IF lCreate
+      ::SetBounds( 440, 308, 900, 424 )
+      ::SetClientSize( 884, 385 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "AbcEmpleados"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLEmpleados := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 3, 3, 376, 382 )
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 3
+      :nAlignMarginTop := 3
+      :nClrPane := clWhite
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oBevel2 )
+         :SetBounds( 0, 0, 376, 38 )
+         :nAlign := alTOP
+         :nClrPane := 0xF2F4F7
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0xD7D7D7
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnAdd := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 20, 4, 34, 32 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+            :cBalloon := "Agregar nuevo modificador al producto Seleccionado"
+            :oBitmaps := "bmp_new_22"
+            :nOrientation := orTOP
+            :OnClick := "BtnAddClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnEdit := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 56, 4, 34, 32 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+            :cBalloon := "Modificar las propiedades del modificador"
+            :oBitmaps := "bmp_edit_22"
+            :nOrientation := orTOP
+            :OnClick := "BtnEditClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnDel := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 92, 4, 34, 32 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+            :cBalloon := "Eliminar o Quitar modificador asignado al Producto Seleccionado"
+            :oBitmaps := "bmp_del_22"
+            :nOrientation := orTOP
+            :OnClick := "BtnDelClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBrwEmpleados := TDBBrowse():New( ::oBevel2 )
+         :SetBounds( 0, 38, 376, 339 )
+         :nAlign := alCLIENT
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 8, 0, 400 )
+         WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "ID_Empleado"
+            :nWidth := 70
+            :oDataField := "id_empleado"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwEmpleados )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Nombre del Empleado"
+            :nWidth := 285
+            :oDataField := "nombre_empleado"
+            :Create()
+         END
+
+         WITH OBJECT TBrwRecSel():New( ::oBrwEmpleados )
+            :nWidth := 18
+            :Create()
+         END
+
+         :nColDividerStyle := blLIGHTGRAY
+         :nMarqueeStyle := bmHIGHLROWRC
+         :nClrAltPane := 0xF5F5F5
+         :nClrSelPane := 0xC7C7C7
+         :nClrSelFocusText := clBlack
+         :nClrSelFocusPane := 0x61AFD6
+         :oDataSet := ::oSQLEmpleados
+         :OnChar := "BrwEmpleadosChar"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 379, 0, 505, 385 )
+      :nAlign := alCLIENT
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel6 := TBevel():New( ::oBevel4 )
+         :SetBounds( 3, 3, 497, 377 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :nClrPane := clWhite
+         :nGradient := grVERTICAL
+         :nClrPaneEnd := 0xE4E4E4
+         :Create()
+      END
+
+         WITH OBJECT ::oGB_Datos := TGroupBox():New( ::oBevel6 )
+            :SetBounds( 5, 5, 483, 320 )
+            :cText := "Datos del empleado"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :nAlignMarginRight := 5
+            :nAlignMarginBottom := 3
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel8 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 28, 60, 18 )
+               :cText := "Codigo"
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel9 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 53, 60, 18 )
+               :cText := "Nombre"
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel10 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 74, 60, 18 )
+               :cText := "Dirección"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel12 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 117, 60, 18 )
+               :cText := "Colonia"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel13 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 139, 60, 18 )
+               :cText := "Ciudad"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel11 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 161, 60, 18 )
+               :cText := "R.F.C."
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel14 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 341, 116, 57, 18 )
+               :cText := "Cod. Pos."
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel16 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 184, 60, 18 )
+               :cText := "C.U.R.P."
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel21 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 226, 60, 18 )
+               :cText := "Movil"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel20 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 205, 60, 18 )
+               :cText := "Teléfono"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel22 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 249, 60, 18 )
+               :cText := "Correo"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oClave := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 27, 107, 20 )
+               :Cargo := .T.
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :lEnabled := .F.
+               :nClrPaneDisabled := 0xF2F9F8
+               :nClrTextDisabled := 0x004080
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "ID_EMPLEADO"
+               :Create()
+            END
+
+            WITH OBJECT ::oNombre := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 49, 400, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "nombre_empleado"
+               :Create()
+            END
+
+            WITH OBJECT ::oDomicilio := TDBMemo():New( ::oGB_Datos )
+               :SetBounds( 75, 72, 400, 40 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :lVScroll := .F.
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "calle"
+               :Create()
+            END
+
+            WITH OBJECT ::oColonia := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 114, 250, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "COLONIA"
+               :Create()
+            END
+
+            WITH OBJECT ::oCP := TDbMaskEdit():New( ::oGB_Datos )
+               :SetBounds( 401, 114, 75, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :nMaxLength := 5
+               :cPicture := "99999"
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "cod_pos"
+               :Create()
+            END
+
+            WITH OBJECT ::oCiudad := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 136, 400, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "municipio"
+               :Create()
+            END
+
+            WITH OBJECT ::oRFC := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 158, 250, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "rfc"
+               :Create()
+            END
+
+            WITH OBJECT ::oCURP := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 180, 250, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "curp"
+               :Create()
+            END
+
+            WITH OBJECT ::oTelefono := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 202, 250, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "telefono"
+               :Create()
+            END
+
+            WITH OBJECT ::oMovil := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 224, 250, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "celular"
+               :Create()
+            END
+
+            WITH OBJECT ::oEmail := TDBEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 246, 400, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "EMAIL"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel23 := TLabel():New( ::oGB_Datos )
+               :SetBounds( 8, 270, 60, 18 )
+               :cText := "Comisión"
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oED_Comision := TDbMaskEdit():New( ::oGB_Datos )
+               :SetBounds( 75, 268, 78, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xC6DCE8
+               :nClrTextDisabled := 0x753A00
+               :nMaxLength := 6
+               :cPicture := "999.99"
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "comision"
+               :Create()
+            END
+
+            WITH OBJECT ::oRadComision := TDBRadioMenu():New( ::oGB_Datos )
+               :SetBounds( 184, 268, 199, 23 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :aItems := { "Antes de IVA", "Despues de IVA" }
+               :nOrientation := orHORIZONTAL
+               :oDataSet := ::oSQLEmpleados
+               :oDataField := "TIPO_COMISION"
+               :Create()
+            END
+
+         WITH OBJECT ::oBV_OkCancel := TBevel():New( ::oBevel6 )
+            :SetBounds( 0, 328, 317, 45 )
+            :nAlign := alLEFT
+            :nClrPane := 0xF2F4F7
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xB6B7B8
+            :Create()
+         END
+
+            WITH OBJECT ::oBtnOk := TBtnBmp():New( ::oBV_OkCancel )
+               :SetBounds( 28, 6, 90, 38 )
+               :cText := "Aceptar"
+               :nModalResult := mrOK
+               :oBitmaps := "OK_24"
+               :OnClick := "BtnOkClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnUndo := TBtnBmp():New( ::oBV_OkCancel )
+               :SetBounds( 124, 6, 90, 38 )
+               :cText := " Cancelar"
+               :nModalResult := mrCANCEL
+               :oBitmaps := "Cancel_22x22"
+               :Create()
+            END
+
+         WITH OBJECT ::oBV_Grabar := TBevel():New( ::oBevel6 )
+            :SetBounds( 297, 328, 196, 45 )
+            :nAlign := alRIGHT
+            :nClrPane := 0xF2F4F7
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xB6B7B8
+            :Create()
+         END
+
+            WITH OBJECT ::oBtnGrabar := TBtnBmp():New( ::oBV_Grabar )
+               :SetBounds( 23, 10, 70, 32 )
+               :cText := "Grabar"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :oBitmaps := { "Save_22", "Save_22", "Save_22", "SaveGray_22" }
+               :OnClick := "BtnGrabarClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnUndo := TBtnBmp():New( ::oBV_Grabar )
+               :SetBounds( 95, 9, 70, 32 )
+               :cText := "Cancel"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :nModalResult := mrCANCEL
+               :oBitmaps := { "Undo", "Undo", "Undo", "undogrey_16x16" }
+               :OnClick := "BtnUndoClick"
+               :Create()
+            END
+
+RETURN Self

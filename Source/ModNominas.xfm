@@ -1,0 +1,1044 @@
+METHOD CreateForm( lCreate ) CLASS TFormNomina
+
+   IF lCreate
+      ::SetBounds( 213, 101, 1177, 713 )
+      ::SetClientSize( 1161, 675 )
+      ::cText := "Nómina-Conceptos y Tablas"
+      ::oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLConceptos := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLEmpleados := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLArticulosISR := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLLimites := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLNominas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_Top := TBevel():New( Self )
+      :SetBounds( 0, 0, 1161, 56 )
+      :nAlign := alTOP
+      :nClrPane := 0xEEF2F4
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+      WITH OBJECT ::oTBNomina := TToolBar():New( ::oBV_Top )
+         :SetBounds( 0, 0, 684, 56 )
+         :nAlign := alNONE
+         :nBtnWidth := 60
+         :nBtnHeight := 54
+         WITH OBJECT :oImageList
+            :nWidth := 32
+            :nHeight := 32
+            :Add( "AddDoc_32" )
+            :Add( "EditDoc_32" )
+            :Add( "DelDoc_32" )
+            :Add( "TimbrarCFDI_32" )
+            :Add( "Email_32" )
+            :Add( "pdf_32" )
+            :Add( "Xml_32" )
+            :Add( "Printer_Fac_32" )
+            :Add( "Filter_32" )
+            :Add( "Exit32x32" )
+            :Add( "network_folder" )
+            :Add( "Facturacion_32x32" )
+         END
+         WITH OBJECT :oImageListHot
+            :nWidth := 32
+            :nHeight := 32
+            :Add( "AddDoc_32" )
+            :Add( "EditDoc_32" )
+            :Add( "DelDoc_32" )
+            :Add( "TimbrarCFDI_32" )
+            :Add( "Email_32" )
+            :Add( "pdf_32" )
+            :Add( "Xml_32" )
+            :Add( "Printer_Fac_32" )
+            :Add( "Filter_32" )
+            :Add( "Exit32x32" )
+            :Add( "network_folder" )
+            :Add( "Facturacion_32x32" )
+         END
+         WITH OBJECT :oImageListDis
+            :nWidth := 32
+            :nHeight := 32
+            :Add( "AddDocGray_32" )
+            :Add( "EditDocGray_32" )
+            :Add( "DelDocGray_32" )
+            :Add( "TimbrarCFDIGray_32" )
+            :Add( "EmalGray_32" )
+            :Add( "PDFGray_32" )
+            :Add( "XMLGray_32" )
+            :Add( "Printer_FacGray_32" )
+            :Add( "FilterGray_32" )
+            :Add( "network_folder_gray" )
+            :Add( "Exitgray_32x32" )
+            :Add( "Facturacion_32x32", .T. )
+         END
+         :AddSeparator( 18 )
+         :AddItem( "Nuevo", 1 ):OnClick := "AddNewNomina"
+         :AddItem( "Editar", 2 )
+         :AddItem( "Cancelar", 3 )
+         :AddSeparator( 16 )
+         :AddItem( "Timbrar", 4 )
+         :AddSeparator( 4 )
+         :AddItem( "Pendiente", 5 )
+         :AddItem( "PDF", 6 )
+         :AddItem( "XML", 7 )
+         :AddSeparator( 8 )
+         :AddItem( "Imprimir", 8 )
+         :AddSeparator( 10 )
+         :AddItem( "Filtrar", 9 )
+         :AddSeparator( )
+         :AddItem( "Sallir", 10 )
+         :AddSeparator( 17 )
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 56, 1161, 2 )
+      :nAlign := alTOP
+      :nClrPane := 0x3347B7
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oFolder := TFolder():New( Self )
+      :SetBounds( 0, 58, 1161, 617 )
+      :nAlign := alCLIENT
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "Datos_24" )
+         :Add( "Recibo_24" )
+         :Add( "Items_24" )
+      END
+      WITH OBJECT ::oFolderPage1 := TFolderPage():New( ::oFolder )
+         :cText := "Histórico de Nominas"
+         :nImage := 1
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage2 := TFolderPage():New( ::oFolder )
+         :cText := "Percepciones y Deducciones"
+         :nImage := 2
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage3 := TFolderPage():New( ::oFolder )
+         :cText := "Tablas de Catálogos"
+         :nImage := 3
+         :Create()
+      END
+
+      :nIndex := 2
+      :Create()
+   END
+
+         WITH OBJECT ::oSplitter3 := TSplitter():New( ::oFolderPage1 )
+            :SetBounds( 0, 0, 5, 584 )
+            :nAlign := alLEFT
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel20 := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 5, 0, 1152, 39 )
+            :nAlign := alTOP
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xC4BDB4
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel23 := TBevel():New( ::oBevel20 )
+               :SetBounds( 0, 0, 208, 39 )
+               :nAlign := alLEFT
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel12 := TLabel():New( ::oBevel23 )
+                  :SetBounds( 11, 13, 49, 18 )
+                  :cText := "Ejercicio"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oCbxEjercicios := TCombobox():New( ::oBevel23 )
+                  :SetBounds( 64, 11, 132, 23 )
+                  :nStyle := csDROPDOWNLIST
+                  :Create()
+               END
+
+         WITH OBJECT ::oBevel21 := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 5, 39, 606, 545 )
+            :nAlign := alLEFT
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oBrwNominas := TDBBrowse():New( ::oBevel21 )
+               :SetBounds( 0, 0, 606, 289 )
+               :nAlign := alTOP
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               WITH OBJECT TDBBrwColumn():New( ::oBrwNominas )
+                  :cHeader := "_ID_Nomina"
+                  :nWidth := 109
+                  :oDataField := "ID_NOMINA"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwNominas )
+                  :cHeader := "Descripción"
+                  :nWidth := 286
+                  :oDataField := "DESCRIP_NOMINA"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwNominas )
+                  :cHeader := "Inicial"
+                  :nWidth := 90
+                  :oDataField := "FECHA_INICIAL"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwNominas )
+                  :cHeader := "Final"
+                  :nWidth := 90
+                  :oDataField := "FECHA_FINAL"
+                  :Create()
+               END
+
+               TBrwRecSel():Create( ::oBrwNominas )
+
+               :nColDividerStyle := blLIGHTGRAY
+               :nMarqueeStyle := bmHIGHLROWRC
+               :oDataSet := ::oSQLNominas
+               :Create()
+            END
+
+            WITH OBJECT ::oSplitter7 := TSplitter():New( ::oBevel21 )
+               :SetBounds( 0, 289, 606, 5 )
+               :nAlign := alTOP
+               :Create()
+            END
+
+            WITH OBJECT ::oBVEmpleados := TBevel():New( ::oBevel21 )
+               :SetBounds( 0, 294, 606, 35 )
+               :nAlign := alTOP
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+               WITH OBJECT ::oToolBar2 := TToolBar():New( ::oBVEmpleados )
+                  :SetBounds( 0, 0, 606, 32 )
+                  :nBorderStyle := bvETCHED
+                  :nIndent := 10
+                  :lAutoSize := .F.
+                  WITH OBJECT :oImageList
+                     :nWidth := 22
+                     :nHeight := 22
+                     :Add( "bmp_new_22" )
+                     :Add( "bmp_del_22" )
+                     :Add( "bmp_edit_22" )
+                     :Add( "pdf_22" )
+                     :Add( "xml_22" )
+                     :Add( "email_22" )
+                     :Add( "printer_22" )
+                  END
+                  WITH OBJECT :oImageListHot
+                     :nWidth := 22
+                     :nHeight := 22
+                     :Add( "bmp_new_22" )
+                     :Add( "bmp_del_22" )
+                     :Add( "bmp_edit_22" )
+                     :Add( "xml_22" )
+                     :Add( "xml_22" )
+                     :Add( "email_22" )
+                     :Add( "printer_22" )
+                  END
+                  WITH OBJECT :oImageListDis
+                     :nWidth := 22
+                     :nHeight := 22
+                     :Add( "bmp_new_22", .T. )
+                     :Add( "bmp_del_22", .T. )
+                     :Add( "bmp_edit_22", .T. )
+                     :Add( "xml_22", .T. )
+                     :Add( "xml_22", .T. )
+                     :Add( "email_22", .T. )
+                     :Add( "printer_22", .T. )
+                  END
+                  :AddItem(, 1 )
+                  :AddSeparator( )
+                  :AddItem(, 2 )
+                  :AddSeparator( )
+                  :AddItem(, 3 )
+                  :AddSeparator( )
+                  :AddItem(, 4 )
+                  :AddSeparator( )
+                  :AddItem(, 5 )
+                  :AddSeparator( )
+                  :AddItem(, 6 )
+                  :AddSeparator( )
+                  :AddItem(, 7 )
+                  :Create()
+               END
+
+            WITH OBJECT ::oBrwEmpleados := TDBBrowse():New( ::oBevel21 )
+               :SetBounds( 0, 329, 606, 216 )
+               :nAlign := alCLIENT
+               TBrwRecSel():Create( ::oBrwEmpleados )
+
+               :Create()
+            END
+
+         WITH OBJECT ::oSplitter6 := TSplitter():New( ::oFolderPage1 )
+            :SetBounds( 611, 39, 5, 545 )
+            :nAlign := alLEFT
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel22 := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 616, 39, 541, 545 )
+            :nAlign := alCLIENT
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oBVConceptos := TBevel():New( ::oBevel22 )
+               :SetBounds( 0, 0, 541, 110 )
+               :nAlign := alTOP
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel13 := TLabel():New( ::oBVConceptos )
+                  :SetBounds( 7, 44, 33, 18 )
+                  :cText := "Clave"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel14 := TLabel():New( ::oBVConceptos )
+                  :SetBounds( 7, 66, 50, 18 )
+                  :cText := "Importe"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel15 := TLabel():New( ::oBVConceptos )
+                  :SetBounds( 8, 88, 43, 18 )
+                  :cText := "Exento"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBEdit3 := TDBEditBtn():New( ::oBVConceptos )
+                  :SetBounds( 61, 41, 90, 20 )
+                  :oBitmap := "help_16"
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBEdit4 := TDBEdit():New( ::oBVConceptos )
+                  :SetBounds( 61, 63, 90, 20 )
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBEdit5 := TDBEdit():New( ::oBVConceptos )
+                  :SetBounds( 61, 85, 90, 20 )
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnBmp7 := TBtnBmp():New( ::oBVConceptos )
+                  :SetBounds( 166, 82, 62, 25 )
+                  :cText := "Grabar"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnBmp8 := TBtnBmp():New( ::oBVConceptos )
+                  :SetBounds( 230, 82, 62, 25 )
+                  :cText := "Cancelar"
+                  :Create()
+               END
+
+               WITH OBJECT ::oToolBar1 := TToolBar():New( ::oBVConceptos )
+                  :SetBounds( 0, 0, 541, 32 )
+                  :nBorderStyle := bvETCHED
+                  :nIndent := 10
+                  WITH OBJECT :oImageList
+                     :nWidth := 22
+                     :nHeight := 22
+                     :Add( "bmp_new_22" )
+                     :Add( "bmp_del_22" )
+                     :Add( "bmp_edit_22" )
+                  END
+                  WITH OBJECT :oImageListHot
+                     :nWidth := 22
+                     :nHeight := 22
+                     :Add( "bmp_new_22" )
+                     :Add( "bmp_del_22" )
+                     :Add( "bmp_edit_22" )
+                  END
+                  WITH OBJECT :oImageListDis
+                     :nWidth := 22
+                     :nHeight := 22
+                     :Add( "bmp_new_22", .T. )
+                     :Add( "bmp_del_22", .T. )
+                     :Add( "bmp_edit_22", .T. )
+                  END
+                  :AddItem(, 1 )
+                  :AddSeparator( )
+                  :AddItem(, 2 )
+                  :AddSeparator( )
+                  :AddItem(, 3 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oNoEdit1 := TNoEdit():New( ::oBVConceptos )
+                  :SetBounds( 152, 40, 359, 22 )
+                  :Create()
+               END
+
+            WITH OBJECT ::oBV_Bottom := TBevel():New( ::oBevel22 )
+               :SetBounds( 0, 469, 541, 76 )
+               :nAlign := alBOTTOM
+               :nClrPane := 0xEEF2F4
+               :nGradient := grVERTICAL
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+            WITH OBJECT ::oBrwMovtos := TDBBrowse():New( ::oBevel22 )
+               :SetBounds( 0, 110, 541, 359 )
+               :nAlign := alCLIENT
+               WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+                  :cHeader := "Clave"
+                  :nWidth := 69
+                  :oDataField := "id_concepto"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+                  :cHeader := "Descripción"
+                  :nWidth := 253
+                  :oDataField := "nombre_concepto"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+                  :cHeader := "Importe"
+                  :nAlignment := taRIGHTHEADERCENTER
+                  :nWidth := 80
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+                  :cHeader := "Exento"
+                  :nAlignment := taRIGHTHEADERCENTER
+                  :nWidth := 80
+                  :oDataField := "(TDataField)"
+                  :Create()
+               END
+
+               TBrwRecSel():Create( ::oBrwMovtos )
+
+               :nRowDividerStyle := blLIGHTGRAY
+               :nColDividerStyle := blLIGHTGRAY
+               :nMarqueeStyle := bmHIGHLROWRC
+               :Create()
+            END
+
+         WITH OBJECT ::oFolderPyD := TFolder():New( ::oFolderPage2 )
+            :SetBounds( 0, 0, 1157, 584 )
+            :nAlign := alCLIENT
+            WITH OBJECT :oImageList
+               :nWidth := 16
+               :nHeight := 18
+               :Add( "Blank_24" )
+            END
+            WITH OBJECT ::oFolderPage4 := TFolderPage():New( ::oFolderPyD )
+               :cText := "Conceptos"
+               :nImage := 1
+               :Create()
+            END
+
+            :nIndex := 1
+            :Create()
+         END
+
+               WITH OBJECT ::oBevel2 := TBevel():New( ::oFolderPage4 )
+                  :SetBounds( 0, 0, 450, 557 )
+                  :nAlign := alLEFT
+                  :nClrPane := clWhite
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBevel4 := TBevel():New( ::oBevel2 )
+                     :SetBounds( 0, 0, 446, 43 )
+                     :nAlign := alTOP
+                     :nClrPane := 0xEEF2F4
+                     :nGradient := grVERTICAL
+                     :nBorderStyle := bvNONE
+                     :nClrPaneEnd := 0xC4BDB4
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oCbxTiposDeConceptos := TCombobox():New( ::oBevel4 )
+                        :SetBounds( 10, 8, 415, 23 )
+                        :nStyle := csDROPDOWNLIST
+                        :OnChange := "CbxTiposDeConceptosChange"
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBrwConceptos := TDBBrowse():New( ::oBevel2 )
+                     :SetBounds( 0, 43, 446, 510 )
+                     :nAlign := alCLIENT
+                     WITH OBJECT :oImageList
+                        :nWidth := 16
+                        :nHeight := 16
+                        :Add( "Marcado_16" )
+                        :Add( "DesMarcado_16" )
+                     END
+                     TBrwRecSel():Create( ::oBrwConceptos )
+
+                     :nColDividerStyle := blLIGHTGRAY
+                     :nMarqueeStyle := bmHIGHLROWRC
+                     :nHeaderHeight := 32
+                     :nClrAltPane := 0xDFDBD7
+                     :lAllowEdit := .F.
+                     :lAllowColSwapping := .F.
+                     :lAllowColHiding := .F.
+                     :lAllowRowSizing := .F.
+                     :oDataSet := ::oSQLConceptos
+                     :Create()
+                  END
+
+               WITH OBJECT ::oSplitter1 := TSplitter():New( ::oFolderPage4 )
+                  :SetBounds( 450, 0, 5, 557 )
+                  :nAlign := alLEFT
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel3 := TBevel():New( ::oFolderPage4 )
+                  :SetBounds( 455, 0, 698, 557 )
+                  :nAlign := alCLIENT
+                  :nClrPane := clWhite
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBevel5 := TBevel():New( ::oBevel3 )
+                     :SetBounds( 0, 0, 694, 195 )
+                     :nAlign := alTOP
+                     :nClrPane := clWhite
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel5 )
+                        :SetBounds( 15, 39, 95, 18 )
+                        :cText := "Clave Concepto"
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel5 )
+                        :SetBounds( 15, 68, 113, 18 )
+                        :cText := "Nombre Concepto"
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oDBEdit1 := TDBEdit():New( ::oBevel5 )
+                        :SetBounds( 130, 35, 90, 22 )
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oDBEdit2 := TDBEdit():New( ::oBevel5 )
+                        :SetBounds( 130, 63, 411, 22 )
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel5 )
+                        :SetBounds( 15, 125, 108, 18 )
+                        :cText := "Tipo de Concepto"
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oDBComboBox1 := TDBComboBox():New( ::oBevel5 )
+                        :SetBounds( 130, 119, 195, 23 )
+                        :nStyle := csDROPDOWNLIST
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel11 := TLabel():New( ::oBevel5 )
+                        :SetBounds( 15, 96, 82, 18 )
+                        :cText := "Catalogo SAT"
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oCbxCatSAT := TDBComboBox():New( ::oBevel5 )
+                        :SetBounds( 129, 90, 412, 23 )
+                        :nStyle := csDROPDOWNLIST
+                        :oDataSet := ::oSQLConceptos
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel6 := TBevel():New( ::oBevel3 )
+                     :SetBounds( 0, 195, 694, 52 )
+                     :nAlign := alTOP
+                     :nClrPane := clWhite
+                     :nGradient := grVERTICAL
+                     :nBorderStyle := bvNONE
+                     :nClrPaneEnd := 0xC4BDB4
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oBtnAdd := TBtnBmp():New( ::oBevel6 )
+                        :SetBounds( 15, 11, 90, 30 )
+                        :cText := "Agregar"
+                        :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+                        :lFlat := .T.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oBtnDel := TBtnBmp():New( ::oBevel6 )
+                        :SetBounds( 108, 11, 90, 30 )
+                        :cText := "Eliminar"
+                        :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+                        :lFlat := .T.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oBtnEdit := TBtnBmp():New( ::oBevel6 )
+                        :SetBounds( 202, 11, 90, 30 )
+                        :cText := "Modificar"
+                        :oBitmaps := { "bmp_edit_22", "bmp_edit_22", "bmp_edit_22", "bmp_editgray_22" }
+                        :lFlat := .T.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBevel6 )
+                        :SetBounds( 417, 11, 90, 30 )
+                        :cText := "Cancelar"
+                        :oBitmaps := { "Cancel_22x22", "Cancel_22x22", "Cancel_22x22", "CancelGray_22" }
+                        :lFlat := .T.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oBtnSave := TBtnBmp():New( ::oBevel6 )
+                        :SetBounds( 510, 11, 90, 30 )
+                        :cText := "Grabar"
+                        :oBitmaps := { "Save_22", "Save_22", "Save_22", "SaveGray_22" }
+                        :lFlat := .T.
+                        :Create()
+                     END
+
+         WITH OBJECT ::oBevel10 := TBevel():New( ::oFolderPage3 )
+            :SetBounds( 0, 0, 1157, 22 )
+            :nAlign := alTOP
+            :nClrPane := 0xC4BDB4
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xC4BDB4
+            :Create()
+         END
+
+         WITH OBJECT ::oFolderTablas := TFolder():New( ::oFolderPage3 )
+            :SetBounds( 0, 22, 1157, 562 )
+            :nAlign := alCLIENT
+            WITH OBJECT ::oFolderPage5 := TFolderPage():New( ::oFolderTablas )
+               :cText := "Areas y/o Departamentos"
+               :Create()
+            END
+
+            WITH OBJECT ::oFolderPage6 := TFolderPage():New( ::oFolderTablas )
+               :cText := "Puestos y/o Categorías"
+               :Create()
+            END
+
+            WITH OBJECT ::oFolderPage7 := TFolderPage():New( ::oFolderTablas )
+               :cText := "Tablas I.S.R."
+               :Create()
+            END
+
+            WITH OBJECT ::oFolderPage8 := TFolderPage():New( ::oFolderTablas )
+               :cText := "Salarios Mínimos"
+               :Create()
+            END
+
+            WITH OBJECT ::oFolderPage9 := TFolderPage():New( ::oFolderTablas )
+               :cText := "Datos Patronales"
+               :Create()
+            END
+
+            :nIndex := 5
+            :Create()
+         END
+
+               WITH OBJECT ::oBevel16 := TBevel():New( ::oFolderPage5 )
+                  :SetBounds( 0, 0, 1153, 42 )
+                  :nAlign := alTOP
+                  :nClrPane := 0xEEF2F4
+                  :nGradient := grVERTICAL
+                  :nClrPaneEnd := 0xC4BDB4
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel19 := TBevel():New( ::oFolderPage5 )
+                  :SetBounds( 0, 42, 313, 494 )
+                  :nAlign := alLEFT
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel15 := TBevel():New( ::oFolderPage6 )
+                  :SetBounds( 0, 0, 1153, 42 )
+                  :nAlign := alTOP
+                  :nClrPane := 0xEEF2F4
+                  :nGradient := grVERTICAL
+                  :nClrPaneEnd := 0xC4BDB4
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel11 := TBevel():New( ::oFolderPage7 )
+                  :SetBounds( 0, 0, 1153, 42 )
+                  :nAlign := alTOP
+                  :nClrPane := 0xEEF2F4
+                  :nGradient := grVERTICAL
+                  :nClrPaneEnd := 0xC4BDB4
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel9 := TLabel():New( ::oBevel11 )
+                     :SetBounds( 504, 11, 23, 16 )
+                     :cText := "_ID_"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel10 := TLabel():New( ::oBevel11 )
+                     :SetBounds( 599, 11, 64, 16 )
+                     :cText := "Descripción"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oCbxTablasISR := TCombobox():New( ::oBevel11 )
+                     :SetBounds( 27, 9, 334, 23 )
+                     :nStyle := csDROPDOWNLIST
+                     :OnChange := "CbxTiposDeConceptosChange"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnAddISR := TBtnBmp():New( ::oBevel11 )
+                     :SetBounds( 374, 4, 32, 28 )
+                     :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+                     :lFlat := .T.
+                     :OnClick := "BtnAddISRClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnDelISR := TBtnBmp():New( ::oBevel11 )
+                     :SetBounds( 407, 4, 32, 28 )
+                     :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+                     :lFlat := .T.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnEditISR := TBtnBmp():New( ::oBevel11 )
+                     :SetBounds( 440, 4, 32, 28 )
+                     :oBitmaps := { "bmp_edit_22", "bmp_edit_22", "bmp_edit_22", "bmp_editgray_22" }
+                     :lFlat := .T.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEdit_ID := TDBEdit():New( ::oBevel11 )
+                     :SetBounds( 535, 8, 55, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :oDataSet := ::oSQLArticulosISR
+                     :oDataField := "id_art"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEdit_NAME := TDBEdit():New( ::oBevel11 )
+                     :SetBounds( 675, 8, 336, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :nClrTextDisabled := 0xD1701F
+                     :oDataSet := ::oSQLArticulosISR
+                     :oDataField := "nombre_art"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnOkISR := TBtnBmp():New( ::oBevel11 )
+                     :SetBounds( 1017, 4, 32, 28 )
+                     :oBitmaps := { "OkBlue_24", "OkBlue_24", "OkBlue_24", "OkBlueGray_24" }
+                     :lFlat := .T.
+                     :OnClick := "BtnOkISRClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnCancelISR := TBtnBmp():New( ::oBevel11 )
+                     :SetBounds( 1056, 4, 32, 28 )
+                     :oBitmaps := { "Cancel_22x22", "Cancel_22x22", "Cancel_22x22", "CancelGray_22" }
+                     :lFlat := .T.
+                     :OnClick := "BtnCancelISRClick"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel12 := TBevel():New( ::oFolderPage7 )
+                  :SetBounds( 0, 42, 624, 494 )
+                  :nAlign := alLEFT
+                  :Create()
+               END
+
+                  WITH OBJECT ::oDBBrowse5 := TDBBrowse():New( ::oBevel12 )
+                     :SetBounds( 0, 0, 620, 490 )
+                     :nAlign := alCLIENT
+                     WITH OBJECT TDBBrwColumn():New( ::oDBBrowse5 )
+                        :cHeader := e"Limite\nInferior"
+                        :cPicture := "99,999,999.99"
+                        :nAlignment := taCENTER
+                        :nWidth := 100
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     WITH OBJECT TDBBrwColumn():New( ::oDBBrowse5 )
+                        :cHeader := e"Limite\nSuperior"
+                        :cPicture := "99,999,999.99"
+                        :nAlignment := taCENTER
+                        :nWidth := 100
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     WITH OBJECT TDBBrwColumn():New( ::oDBBrowse5 )
+                        :cHeader := e"Cuota\nFija"
+                        :cPicture := "99,999,999.99"
+                        :nAlignment := taCENTER
+                        :nWidth := 100
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     WITH OBJECT TDBBrwColumn():New( ::oDBBrowse5 )
+                        :cHeader := "%"
+                        :cPicture := "99,999,999.99"
+                        :nAlignment := taCENTER
+                        :nWidth := 100
+                        :oDataField := "(TDataField)"
+                        :Create()
+                     END
+
+                     TBrwRecSel():Create( ::oDBBrowse5 )
+
+                     :nColDividerStyle := blLIGHTGRAY
+                     :nHeaderHeight := 34
+                     :Create()
+                  END
+
+               WITH OBJECT ::oSplitter5 := TSplitter():New( ::oFolderPage7 )
+                  :SetBounds( 624, 42, 5, 494 )
+                  :nAlign := alLEFT
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel13 := TBevel():New( ::oFolderPage7 )
+                  :SetBounds( 629, 42, 524, 160 )
+                  :nAlign := alTOP
+                  :nClrPane := clWhite
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel13 )
+                     :SetBounds( 15, 20, 75, 16 )
+                     :cText := "Limite Inferior"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel5 := TLabel():New( ::oBevel13 )
+                     :SetBounds( 15, 44, 82, 16 )
+                     :cText := "Limite Superior"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel6 := TLabel():New( ::oBevel13 )
+                     :SetBounds( 15, 68, 53, 16 )
+                     :cText := "Cuota Fija"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel7 := TLabel():New( ::oBevel13 )
+                     :SetBounds( 15, 92, 80, 16 )
+                     :cText := "% S/Excedente"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel8 := TLabel():New( ::oBevel13 )
+                     :SetBounds( 15, 116, 47, 16 )
+                     :cText := "Subsidio"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEditLI := TDBMaskEdit():New( ::oBevel13 )
+                     :SetBounds( 114, 16, 90, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :nClrTextDisabled := 0xDA7165
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEditLS := TDBMaskEdit():New( ::oBevel13 )
+                     :SetBounds( 114, 40, 90, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :nClrTextDisabled := 0xDA7165
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEditCF := TDBMaskEdit():New( ::oBevel13 )
+                     :SetBounds( 114, 64, 90, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :nClrTextDisabled := 0xDA7165
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEditEx := TDBMaskEdit():New( ::oBevel13 )
+                     :SetBounds( 114, 88, 90, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :nClrTextDisabled := 0xDA7165
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oEditSu := TDBMaskEdit():New( ::oBevel13 )
+                     :SetBounds( 114, 112, 90, 20 )
+                     :nClrPaneDisabled := 0xEAD8D5
+                     :nClrTextDisabled := 0xDA7165
+                     :oDataField := "(TDataField)"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnCancelLimite := TBtnBmp():New( ::oBevel13 )
+                     :SetBounds( 330, 104, 90, 30 )
+                     :cText := "Cancelar"
+                     :oBitmaps := { "Cancel_22x22", "Cancel_22x22", "Cancel_22x22", "CancelGray_22" }
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnSaveLimite := TBtnBmp():New( ::oBevel13 )
+                     :SetBounds( 229, 104, 90, 30 )
+                     :cText := "Grabar"
+                     :oBitmaps := { "Save_22", "Save_22", "Save_22", "SaveGray_22" }
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel14 := TBevel():New( ::oFolderPage7 )
+                  :SetBounds( 629, 202, 524, 52 )
+                  :nAlign := alTOP
+                  :nClrPane := 0xC4BDB4
+                  :nBorderStyle := bvNONE
+                  :nClrPaneEnd := 0xC4BDB4
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBtnAddLimite := TBtnBmp():New( ::oBevel14 )
+                     :SetBounds( 15, 11, 90, 30 )
+                     :cText := "Agregar"
+                     :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+                     :lFlat := .T.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnDelLimite := TBtnBmp():New( ::oBevel14 )
+                     :SetBounds( 108, 11, 90, 30 )
+                     :cText := "Eliminar"
+                     :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+                     :lFlat := .T.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnEditLimite := TBtnBmp():New( ::oBevel14 )
+                     :SetBounds( 202, 11, 90, 30 )
+                     :cText := "Modificar"
+                     :oBitmaps := { "bmp_edit_22", "bmp_edit_22", "bmp_edit_22", "bmp_editgray_22" }
+                     :lFlat := .T.
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel17 := TBevel():New( ::oFolderPage8 )
+                  :SetBounds( 0, 0, 1153, 42 )
+                  :nAlign := alTOP
+                  :nClrPane := 0xEEF2F4
+                  :nGradient := grVERTICAL
+                  :nClrPaneEnd := 0xC4BDB4
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel18 := TBevel():New( ::oFolderPage9 )
+                  :SetBounds( 0, 0, 1153, 42 )
+                  :nAlign := alTOP
+                  :nClrPane := 0xEEF2F4
+                  :nGradient := grVERTICAL
+                  :nClrPaneEnd := 0xC4BDB4
+                  :Create()
+               END
+
+RETURN Self

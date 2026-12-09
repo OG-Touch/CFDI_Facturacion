@@ -1,0 +1,270 @@
+METHOD CreateForm( lCreate ) CLASS TFormLeyendas
+
+   IF lCreate
+      ::SetBounds( 599, 281, 722, 524 )
+      ::SetClientSize( 706, 485 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Leyendas Fiscales"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLLeyendas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 5, 0, 696, 45 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 5
+      :nAlignMarginRight := 5
+      :nClrPane := 0x54BDEB
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAdd := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 5, 2, 100, 41 )
+         :cText := "Agregar"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :oBitmaps := "AddRecord_32"
+         :OnClick := "BtnAddClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnEdit := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 107, 2, 100, 41 )
+         :cText := "Editar"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :oBitmaps := "EditRecord_32"
+         :OnClick := "BtnEditClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnEliminar := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 209, 2, 100, 41 )
+         :cText := "Borrar"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :oBitmaps := "DelRecord_32"
+         :OnClick := "BtnEliminarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnExit := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 311, 2, 100, 41 )
+         :cText := "Salir"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Exit32x32"
+         :OnClick := "BtnExitClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 5, 264, 696, 221 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 5
+      :lTransparent := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel6 := TBevel():New( ::oBevel4 )
+         :SetBounds( 0, 168, 692, 44 )
+         :nAlign := alBOTTOM
+         :nAlignMarginTop := 3
+         :nAlignMarginBottom := 5
+         :nClrPane := 0x54BDEB
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnOk := TBtnBmp():New( ::oBevel6 )
+            :SetBounds( 25, 3, 90, 38 )
+            :cText := "Aceptar"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 25
+            :nAlignMarginTop := 3
+            :nAlignMarginBottom := 3
+            :oBitmaps := { "Savehd_24", "Savehd_24", "Savehd_24", "SavehdGray_24" }
+            :OnClick := "BtnOkClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel6 )
+            :SetBounds( 125, 3, 90, 38 )
+            :cText := "Cancelar"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 10
+            :nAlignMarginTop := 3
+            :nAlignMarginBottom := 3
+            :oBitmaps := { "CancelBlue_24", "CancelBlue_24", "CancelBlue_24", "CancelGray_22" }
+            :OnClick := "BtnCancelarClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnSeleccionar := TBtnBmp():New( ::oBevel6 )
+            :SetBounds( 502, 3, 180, 38 )
+            :cText := "Seleccionar Leyenda"
+            :nAlign := alRIGHT
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 10
+            :nAlignMarginBottom := 3
+            :nModalResult := mrOK
+            :oBitmaps := { "OkBlue_24", "OkBlue_24", "OkBlue_24", "OkBlueGray_24" }
+            :OnClick := "BtnSeleccionarClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel5 := TBevel():New( ::oBevel4 )
+         :SetBounds( 0, 0, 189, 165 )
+         :nAlign := alLEFT
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel5 )
+            :SetBounds( 5, 10, 184, 18 )
+            :cText := "Ley, Resolución o Disposición"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 10
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel5 )
+            :SetBounds( 5, 38, 184, 18 )
+            :cText := "Número de artículo o norma"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 10
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel5 )
+            :SetBounds( 5, 61, 184, 18 )
+            :cText := "Texto leyenda fiscal"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel7 := TBevel():New( ::oBevel4 )
+         :SetBounds( 194, 6, 498, 26 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 6
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_Disposicion := TDbEditMod():New( ::oBevel7 )
+            :SetBounds( 0, 0, 495, 26 )
+            :nAlign := alCLIENT
+            :nAlignMarginRight := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :oDataSet := ::oSQLLeyendas
+            :oDataField := "disposicion"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel8 := TBevel():New( ::oBevel4 )
+         :SetBounds( 194, 34, 498, 26 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 2
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_Norma := TDbEditMod():New( ::oBevel8 )
+            :SetBounds( 0, 0, 495, 26 )
+            :nAlign := alCLIENT
+            :nAlignMarginRight := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :oDataSet := ::oSQLLeyendas
+            :oDataField := "norma"
+            :Create()
+         END
+
+      WITH OBJECT ::oED_Leyenda := TDbMemoMod():New( ::oBevel4 )
+         :SetBounds( 194, 63, 495, 102 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 3
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :oDataSet := ::oSQLLeyendas
+         :oDataField := "leyenda_fiscal"
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwLeyendas := TDbBrowseMod():New( Self )
+      :SetBounds( 5, 50, 696, 209 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+      :nBorderStyle := bvNONE
+      WITH OBJECT TDbBrwColMod():New( ::oBrwLeyendas )
+         :cHeader := "Disposición"
+         :nWidth := 93
+         :oDataField := "disposicion"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwLeyendas )
+         :cHeader := "Norma"
+         :nWidth := 190
+         :oDataField := "norma"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwLeyendas )
+         :cHeader := "Leyenda Fiscal"
+         :nWidth := 490
+         :oDataField := "leyenda_fiscal"
+         :Create()
+      END
+
+      :nRowHeight := 25
+      :nClrDivider := 0xDFB98A
+      :nClrHeaderDivider := 0xDFB98A
+      :lColumnSeparator := .T.
+      :oDataSet := ::oSQLLeyendas
+      :Create()
+   END
+
+RETURN Self

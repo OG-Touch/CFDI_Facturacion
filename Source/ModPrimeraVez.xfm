@@ -1,0 +1,448 @@
+METHOD CreateForm( lCreate ) CLASS TFormInicio
+
+   IF lCreate
+      ::SetBounds( 369, 288, 733, 311 )
+      ::SetClientSize( 717, 270 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Configuración de Conexiones"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::nBkgndMode := blBOTTOMRIGHT
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLiteDS := TSQLiteDataSource():New( Self )
+      :lDateAsString := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel5 := TBevel():New( Self )
+      :SetBounds( 0, 0, 717, 30 )
+      :nAlign := alTOP
+      :nClrPane := 0xC1EEE6
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x8FDECC
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel5 )
+         :SetBounds( 5, 0, 186, 30 )
+         :cText := "Servidor principal de Ventas"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nClrText := 0x004A4A
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oLB_CoMesas := TLabel():New( ::oBevel5 )
+         :SetBounds( 584, 0, 128, 30 )
+         :nAlign := alRIGHT
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 11, 0, 400 )
+         :nClrText := clBlack
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnPing := TFlatBtn():New( ::oBevel5 )
+         :SetBounds( 484, 0, 90, 30 )
+         :nAlign := alRIGHT
+         :nAlignMarginRight := 5
+         :nClrPane := 0xA4E6DA
+         :nClrHot := 0xB0D7D2
+         :OnClick := "BtnPingClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 209, 717, 61 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x99D5C7
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x8FDECC
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancel := TGlassBtn():New( ::oBevel1 )
+         :SetBounds( 587, 5, 110, 51 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 20
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :nClrPane := 0x348379
+         :nClrGlow := clYellow
+         :nClrOuterBorder := 0x99D5C7
+         :nClrInnerBorder := 0x3D9688
+         :nClrShine := 0x48B7A6
+         :OnClick := "BtnCancelClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TGlassBtn():New( ::oBevel1 )
+         :SetBounds( 467, 5, 110, 51 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 5
+         :nModalResult := mrOK
+         :nClrPane := 0x348379
+         :oBitmaps := "OkGreen_32x32"
+         :nClrGlow := clYellow
+         :nClrOuterBorder := 0x99D5C7
+         :nClrInnerBorder := 0x3D9688
+         :nClrShine := 0x48B7A6
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBNavigator := TDBNavigator():New( ::oBevel1 )
+         :SetBounds( 10, 10, 383, 40 )
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 10
+         :nAlignMarginBottom := 15
+         :nBtnWidth := 38
+         :nBtnHeight := 38
+         :oDataSet := ::oSQLEmpresas
+         :OnClickInsert := "DBNavigatorClickInsert"
+         :OnClickEdit := "DBNavigatorClickEdit"
+         :OnClickCancel := "DBNavigatorClickCancel"
+         :OnClickUpdate := "DBNavigatorClickUpdate"
+         :OnClickNext := "DBNavigatorClickNext"
+         :OnClickPrevious := "DBNavigatorClickPrevious"
+         :OnClickFirst := "DBNavigatorClickFirst"
+         :OnClickLast := "DBNavigatorClickLast"
+         :Create()
+      END
+
+   WITH OBJECT ::oPagesInicio := TPages():New( Self )
+      :SetBounds( 0, 30, 717, 179 )
+      :nAlign := alCLIENT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Bitstream Vera Sans", 10, 0, 400 )
+      :nClrPane := clWhite
+      :oBkgnd := "LogoOreganoCashier"
+      :nBkgndMode := blBOTTOMRIGHT
+      :nIndex := 1
+      WITH OBJECT ::oPageMySQL := TPage():New( ::oPagesInicio )
+         :lAutoScroll := .F.
+         :Create()
+      END
+
+      :Create()
+   END
+
+         WITH OBJECT ::oGB_Servidor := TGroupBox():New( ::oPageMySQL )
+            :SetBounds( 8, 5, 699, 171 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 5
+            :nAlignMarginRight := 10
+            :nAlignMarginBottom := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 700 )
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel16 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 3, 3, 105, 165 )
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 3
+               :nAlignMarginBottom := 3
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel59 := TLabel():New( ::oBevel16 )
+                  :SetBounds( 0, 3, 102, 18 )
+                  :cText := "Clave Empresa"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 3
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nClrText := clBlack
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel15 := TLabel():New( ::oBevel16 )
+                  :SetBounds( 0, 28, 102, 18 )
+                  :cText := "Servidor/Host"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel71 := TLabel():New( ::oBevel16 )
+                  :SetBounds( 0, 53, 102, 18 )
+                  :cText := "Base de Datos"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel58 := TLabel():New( ::oBevel16 )
+                  :SetBounds( 0, 79, 102, 18 )
+                  :cText := "Puerto"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 8
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel17 := TLabel():New( ::oBevel16 )
+                  :SetBounds( 0, 104, 102, 18 )
+                  :cText := "Usuario"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel18 := TLabel():New( ::oBevel16 )
+                  :SetBounds( 0, 127, 102, 18 )
+                  :cText := "Contraseña"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel17 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 111, 3, 583, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 3
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_Empresa := TDBEdit():New( ::oBevel17 )
+                  :SetBounds( 0, 0, 130, 22 )
+                  :nAlign := alLEFT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :nMaxLength := 7
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "id_empresa"
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel72 := TLabel():New( ::oBevel17 )
+                  :SetBounds( 133, 0, 81, 22 )
+                  :cText := "Tipo server"
+                  :nAlign := alLEFT
+                  :nAlignMarginLeft := 3
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nClrText := clBlack
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oED_TipoServer := TDBEdit():New( ::oBevel17 )
+                  :SetBounds( 217, 0, 130, 22 )
+                  :nAlign := alLEFT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :nMaxLength := 7
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "server"
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel73 := TLabel():New( ::oBevel17 )
+                  :SetBounds( 350, 0, 81, 22 )
+                  :cText := "Tipo apps"
+                  :nAlign := alLEFT
+                  :nAlignMarginLeft := 3
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+                  :nClrText := clBlack
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oED_TipoApp := TNoEdit():New( ::oBevel17 )
+                  :SetBounds( 434, 0, 146, 22 )
+                  :nAlign := alCLIENT
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel24 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 111, 28, 583, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 3
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_HostVentas := TDBEdit():New( ::oBevel24 )
+                  :SetBounds( 0, 0, 583, 22 )
+                  :nAlign := alCLIENT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "host"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel25 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 111, 53, 583, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 3
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_DBVentas := TDBEdit():New( ::oBevel25 )
+                  :SetBounds( 0, 0, 583, 22 )
+                  :nAlign := alCLIENT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "database"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel36 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 111, 78, 583, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 3
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_PortVentas := TDbMaskEdit():New( ::oBevel36 )
+                  :SetBounds( 0, 0, 121, 22 )
+                  :nAlign := alLEFT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :nMaxLength := 7
+                  :cPicture := "9999999"
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "port"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel34 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 111, 103, 583, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 3
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_UserVentas := TDBEdit():New( ::oBevel34 )
+                  :SetBounds( 0, 0, 583, 22 )
+                  :nAlign := alCLIENT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "user"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel35 := TBevel():New( ::oGB_Servidor )
+               :SetBounds( 111, 127, 583, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 2
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_PasswordVentas := TDBEdit():New( ::oBevel35 )
+                  :SetBounds( 0, 0, 583, 22 )
+                  :nAlign := alCLIENT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :nClrPaneDisabled := 0xEEF4F7
+                  :nClrTextDisabled := 0x484848
+                  :lPassword := .T.
+                  :oDataSet := ::oSQLEmpresas
+                  :oDataField := "servidor_password"
+                  :Create()
+               END
+
+RETURN Self

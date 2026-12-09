@@ -1,0 +1,231 @@
+METHOD CreateForm( lCreate ) CLASS TFormMenu
+
+   IF lCreate
+      ::SetBounds( 508, 219, 1277, 624 )
+      ::SetClientSize( 1261, 585 )
+      ::cText := "Facturación Electrónica CFDI"
+      ::nClrPane := clWindow
+      ::oBkgnd := "OreganoSoftLogo"
+      ::nBkgndMode := blBOTTOMRIGHT
+      ::nClrPaneEnd := clBlack
+      ::lParentIcon := .F.
+      ::oIcon := "A00CFDI"
+      ::lAppWindow := .T.
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDIFRAME
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLiteDSOld := TSQLiteDataSource():New( Self )
+      :cConnect := e"\\\\Servidor01\\sia\\FacturaCFDI\\DataBase\\FacturaCFDI.db"
+      :Create()
+   END
+
+   WITH OBJECT ::oPopMenuReportes := TPopupMenu():New( Self )
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "Facturaporfechas_24" )
+         :Add( "Folderhtml_24" )
+         :Add( "folderpdf_24" )
+         :Add( "Saldos_24" )
+      END
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Facturas por período" )
+      :AddSeparator()
+      :AddItem( "Carpeta XML" )
+      :AddSeparator()
+      :AddItem( "Carpeta PDF" )
+      :AddSeparator()
+      :AddItem( "Procesar Cargos y Abonos de clientes" )
+   END
+
+   WITH OBJECT ::oPopupMenuTools := TPopupMenu():New( Self )
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "XML2PDF_24" )
+         :Add( "Folderzip_24" )
+         :Add( "Metada_24" )
+         :Add( "XML2SQL_24" )
+         :Add( "Config_24" )
+         :Add( "TotalesXMLs_24" )
+         :Add( "Saldos_24" )
+      END
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Generar PDF's de XML's" )
+      :AddSeparator()
+      :AddItem( "Generar ZIP de xml y pdf" )
+      :AddSeparator()
+      :AddItem( "Convertir MetaDatos a Excel" )
+      :AddSeparator()
+      :AddItem( "Actualizar Base de Datos (SQL) con XML's" )
+      :AddSeparator()
+      :AddItem( "Actualizar <TOTALES> en facturas con importes de XML's" )
+      :AddSeparator()
+      :AddItem( "Actualizar totales en CEROS en el Histórico de facturas" )
+      :AddSeparator()
+      :AddItem( "Proceso de Integración CxC" )
+   END
+
+   WITH OBJECT ::oPopupMenuClientes := TPopupMenu():New( Self )
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "BrwEmpleado_24" )
+         :Add( "Saldos_24" )
+      END
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Catálogo de Clientes" )
+      :AddSeparator()
+      :AddItem( "Cuentas x Cobrar (Saldos)" )
+   END
+
+   WITH OBJECT ::oPM_vsCFDI := TPopupMenu():New( Self )
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "CerrarSalir_24" )
+         :Add( "RespaldarSalir_24" )
+         :Add( "RespaldarApagar_24" )
+      END
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Salir/Cerrar" )
+      :AddSeparator()
+      :AddItem( "Salir y Realizar respaldo" )
+      :AddSeparator()
+      :AddItem( "Salir, Realizar respaldo y Apagar PC" )
+   END
+
+   WITH OBJECT ::oWebDS := TWebDataSource():New( Self )
+      :cConnect := "www.oreganotouch.com.mx"
+      :cDatabase := "gabodominio_credenciales"
+      :cPhpModule := "xa_wdsMySql.php"
+      :Create()
+   END
+
+   WITH OBJECT ::oSBMain := TStatusBar():New( Self )
+      :SetBounds( 0, 562, 1261, 23 )
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nClrPane := 0x808040
+      :AddItem( "Asistencia de Información del Sureste (c)", 300 )
+      :AddItem( "LICENCIA AUTORIZADA:", 500,,, taCENTER )
+      :AddItem(, 300 )
+      :AddItem( "21/11/2020", 80,,,,,,, sbDATE )
+      :AddItem( "02:02:53", 80,,,,,,, sbTIME )
+      :AddItem( "Ins",,,,,,,, sbKEYINSERT )
+      :Create()
+   END
+
+   WITH OBJECT ::oTabsMenu := TTabs():New( Self )
+      :SetBounds( 0, 8, 1261, 60 )
+      :nAlign := alTOP
+      :nAlignMarginTop := 8
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      WITH OBJECT :oImageList
+         :nWidth := 32
+         :nHeight := 32
+         :Add( "Productos_32" )
+         :Add( "Customer_32" )
+         :Add( "Facturacion_32x32" )
+         :Add( "Provee32x32" )
+         :Add( "CartaPorte" )
+         :Add( "SelEmpresa" )
+         :Add( "EditDoc_32" )
+         :Add( "AddEmpresa" )
+         :Add( "Exit32x32" )
+         :Add( "XML2SQLPDF_32" )
+         :Add( "AddRecord_32" )
+      END
+      WITH OBJECT :AddItem( "Artículos", 1,, 100 )
+         :OnClick := "ModArticulos"
+      END
+      :AddItem( "Clientes", 2,, 100 )
+      WITH OBJECT :AddItem( "Facturar", 3,, 110 )
+         :OnClick := "ModFacturacion"
+      END
+      WITH OBJECT :AddItem( "Pedidos", 4,, 100 )
+         :OnClick := "ModPedidos"
+      END
+      :AddItem( "Carta Porte", 5,, 120 )
+      WITH OBJECT :AddItem( "Remision", 11,, 110 )
+         :OnClick := "ModRemisiones"
+      END
+      WITH OBJECT :AddItem( "Empresas", 6,, 110 )
+         :OnClick := "SeleccionarEmpresa"
+      END
+      :AddItem( "Reportes", 7,, 110 )
+      WITH OBJECT :AddItem( "Configurar", 8,, 110 )
+         :OnClick := "ConfigurarEmpresas"
+      END
+      :AddItem( "Tools XML PDF", 10,, 135 )
+      :AddItem( "Salir", 9,, 110 )
+      :nTabsClrPane := 0xDCCBB6
+      :nTabsClrPaneSel := 0xD6AE94
+      :nTabsClrPaneHot := 0xD6AE94
+      :nTabsClrPen := 0xCA9673
+      :nTabsClrTextSel := clWhite
+      :nTabsSize := 55
+      :nTabsMargin := 5
+      :nIndex := 2
+      :nFrame := tfTABS
+      :lSameFrameSize := .T.
+      :lShowActive := .F.
+      :cText := "Tabs1"
+      :OnClick := "TabsMenuClick"
+      :OnDrawTab := "TabsMenuDrawTab"
+      :OnDblClick := "TabsMenuDblClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 532, 1261, 30 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x469FA4
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :nPenSize := 0
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_PAC := TLabel():New( ::oBevel1 )
+         :SetBounds( 973, 3, 280, 24 )
+         :cText := "PAC"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 8
+         :nAlignMarginBottom := 3
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Calibri", 10, 0, 700 )
+         :nClrText := clNavy
+         :nClrPane := clWhite
+         :lTransparent := .F.
+         :nAlignment := taCENTER
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oLBExEmpresa := TLabel():New( ::oBevel1 )
+         :SetBounds( 0, 0, 973, 30 )
+         :cText := "Label1"
+         :nAlign := alCLIENT
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Arial", 11, 0, 700 )
+         :nAlignment := taCENTER
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+RETURN Self

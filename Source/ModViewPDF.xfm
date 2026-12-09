@@ -1,0 +1,63 @@
+METHOD CreateForm( lCreate ) CLASS TFormViewPDF
+
+   IF lCreate
+      ::SetBounds( 433, 156, 599, 400 )
+      ::SetClientSize( 583, 361 )
+      ::cText := "Visualizador de PDF"
+      ::oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+      ::lParentIcon := .F.
+      ::nShowMode := smMAXIMIZE
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 583, 50 )
+      :nAlign := alTOP
+      :nClrPane := 0x5EDFFF
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oToolBar1 := TToolBar():New( ::oBevel1 )
+         :SetBounds( 0, 0, 583, 46 )
+         WITH OBJECT :oImageList
+            :nWidth := 24
+            :nHeight := 24
+            :Add( "Exit_24" )
+         END
+         WITH OBJECT :oImageListHot
+            :nWidth := 24
+            :nHeight := 24
+            :Add( "Exit_24" )
+         END
+         WITH OBJECT :oImageListDis
+            :nWidth := 24
+            :nHeight := 24
+            :Add( "Exit_24", .T. )
+         END
+         :AddSeparator( )
+         :AddItem( "Cerrar", 1 ):OnClick := "ToolBar1Item2Click"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 50, 583, 26 )
+      :nAlign := alTOP
+      :nClrPane := clWhite
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oNoEdit := TNoEdit():New( ::oBevel2 )
+         :SetBounds( 0, 2, 583, 20 )
+         :nAnchors := akTOPLEFTRIGHT
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+         :nClrText := clBlack
+         :Create()
+      END
+
+RETURN Self

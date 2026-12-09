@@ -1,0 +1,234 @@
+METHOD CreateForm( lCreate ) CLASS TFormTablaSAT
+
+   IF lCreate
+      ::SetBounds( 335, 135, 588, 511 )
+      ::SetClientSize( 572, 472 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Tablas de Catálogos del SAT"
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLUsoCFDI := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLTipoRel := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   ::oSQLiteDSCatSat := TSQLiteDataSource():Create( Self )
+
+   WITH OBJECT ::oSQLRegimen := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 5, 0, 562, 45 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 5
+      :nAlignMarginRight := 5
+      :nClrPane := 0xBCCDB1
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oRadioBuscar := TRadioMenu():New( ::oBevel3 )
+         :SetBounds( 10, 5, 188, 35 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+         :aItems := { "Clave/Codigo", "Nombre" }
+         :nOrientation := orHORIZONTAL
+         :Create()
+      END
+
+      WITH OBJECT ::oEditBuscar := TEdit():New( ::oBevel3 )
+         :SetBounds( 198, 8, 315, 29 )
+         :nAlign := alLEFT
+         :nAlignMarginTop := 8
+         :nAlignMarginBottom := 8
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBuscar := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 518, 4, 37, 37 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 4
+         :nAlignMarginBottom := 4
+         :oBitmaps := "Find_24"
+         :OnClick := "BtnBuscarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 419, 572, 53 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x54BDEB
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC7D5BD
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 355, 9, 90, 38 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := { "OK_24", "OK_24", "OK_24", "OK_Gray24" }
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 448, 8, 90, 38 )
+         :cText := "Cancelar"
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_24"
+         :OnClick := "BtnCancelarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oFolderSAT := TFolder():New( Self )
+      :SetBounds( 5, 50, 567, 364 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginBottom := 5
+      WITH OBJECT ::oFolderPage1 := TFolderPage():New( ::oFolderSAT )
+         :cText := "Uso de CFDI"
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage2 := TFolderPage():New( ::oFolderSAT )
+         :cText := "Tipo Relación CFDI"
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage3 := TFolderPage():New( ::oFolderSAT )
+         :cText := "Regimen fiscal"
+         :Create()
+      END
+
+      :nIndex := 1
+      :Create()
+   END
+
+         WITH OBJECT ::oBrwUsoCFDI := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 0, 0, 563, 336 )
+            :nAlign := alCLIENT
+            WITH OBJECT TDBBrwColumn():New( ::oBrwUsoCFDI )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Clave"
+               :nWidth := 50
+               :oDataField := "id_usocfdi"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwUsoCFDI )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Descripción"
+               :nWidth := 486
+               :oDataField := "nombre_usocfdi"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwUsoCFDI )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nRowDividerStyle := blLIGHTGRAY
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :oDataSet := ::oSQLUsoCFDI
+            :OnDblClick := "BrwUsoCFDIDblClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBrwTipoRel := TDBBrowse():New( ::oFolderPage2 )
+            :SetBounds( 0, 0, 563, 336 )
+            :nAlign := alCLIENT
+            WITH OBJECT TDBBrwColumn():New( ::oBrwTipoRel )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Clave"
+               :nWidth := 65
+               :oDataField := "id_relacion"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwTipoRel )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Descripción del Tipo de Relación con el CFDI"
+               :nWidth := 486
+               :oDataField := "nombre_relacion"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwTipoRel )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nRowDividerStyle := blLIGHTGRAY
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :oDataSet := ::oSQLTipoRel
+            :OnDblClick := "BrwUsoCFDIDblClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBrwRegimenes := TDBBrowse():New( ::oFolderPage3 )
+            :SetBounds( 0, 0, 563, 336 )
+            :nAlign := alCLIENT
+            WITH OBJECT TDBBrwColumn():New( ::oBrwRegimenes )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Clave"
+               :nWidth := 65
+               :oDataField := "id_regimen"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwRegimenes )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Descripción del Tipo de Relación con el CFDI"
+               :nWidth := 486
+               :oDataField := "nombre_regimen"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwRegimenes )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nRowDividerStyle := blLIGHTGRAY
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :oDataSet := ::oSQLRegimen
+            :OnDblClick := "BrwUsoCFDIDblClick"
+            :Create()
+         END
+
+RETURN Self

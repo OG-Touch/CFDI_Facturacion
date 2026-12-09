@@ -1,0 +1,107 @@
+METHOD CreateForm( lCreate ) CLASS TFormZoomCasos
+
+   IF lCreate
+      ::SetBounds( 164, 42, 1081, 669 )
+      ::SetClientSize( 1065, 630 )
+      ::cText := "Casos sugeridos para Claves SAT"
+      ::oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLSugerencias := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 1065, 27 )
+      :nAlign := alTOP
+      :nClrPane := 0xA4EDFF
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Titulo := TLabel():New( ::oBevel1 )
+         :SetBounds( 10, 0, 579, 27 )
+         :cText := "Cuadro de Sugerencias para encontrar Claves SAT para Servicios Médicos y Hospitales"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 11, 0, 400 )
+         :nClrText := clBlack
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 578, 1065, 52 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x00C9FB
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnBmp1 := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 950, 3, 90, 46 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 25
+         :nAlignMarginBottom := 3
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmp2 := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 855, 3, 90, 46 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 3
+         :nModalResult := mrOK
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwServicios := TDBBrowse():New( Self )
+      :SetBounds( 0, 27, 1065, 551 )
+      :nAlign := alCLIENT
+      WITH OBJECT TDBBrwColumn():New( ::oBrwServicios )
+         :cHeader := "Caso"
+         :nWidth := 517
+         :oDataField := "CASO"
+         :OnDrawCell := "BrwServiciosColumn1DrawCell"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwServicios )
+         :cHeader := "Clave SAT sugerido"
+         :nWidth := 500
+         :oDataField := "CLAVE_SAT"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwServicios )
+         :cHeader := "Unidad de Medida"
+         :nWidth := 57
+         :oDataField := "UNIDAD_MEDIDA"
+         :Create()
+      END
+
+      :nColDividerStyle := blLIGHTGRAY
+      :lRecordSelector := .F.
+      :oDataSet := ::oSQLSugerencias
+      :Create()
+   END
+
+RETURN Self

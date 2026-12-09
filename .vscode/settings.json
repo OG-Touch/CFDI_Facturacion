@@ -1,0 +1,26 @@
+{
+  // Fuentes Xailer/Harbour: Windows-1252 + CRLF (como las guarda el IDE de Xailer)
+  "files.encoding": "windows1252",
+  "files.autoGuessEncoding": false,
+  "files.eol": "\r\n",
+  "files.associations": {
+    "*.xfm": "harbour",
+    "*.ch": "harbour"
+  },
+
+  // Archivos de documentacion y configuracion: UTF-8
+  "[markdown]": { "files.encoding": "utf8" },
+  "[json]": { "files.encoding": "utf8" },
+  "[jsonc]": { "files.encoding": "utf8" },
+
+  // No tocar lo que no se edito
+  "files.trimTrailingWhitespace": false,
+  "files.insertFinalNewline": false,
+  "editor.formatOnSave": false,
+
+  // Ocultar archivos generados por la compilacion
+  "files.exclude": {
+    "**/*.obj": true,
+    "**/*.ppo": true
+  }
+}

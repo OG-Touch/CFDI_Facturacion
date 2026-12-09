@@ -1,0 +1,167 @@
+METHOD CreateForm( lCreate ) CLASS TFomrProcesarTotales
+
+   IF lCreate
+      ::SetBounds( 578, 246, 619, 173 )
+      ::SetClientSize( 603, 134 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Procesar totales de facturas en ceros"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "calender"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oLabel5 := TLabel():New( Self )
+      :SetBounds( 0, 5, 603, 18 )
+      :cText := "Este proceso actualizar los totales de las facturas que tengan sumatoria en Ceros"
+      :nAlign := alTOP
+      :nAlignMarginTop := 5
+      :nClrText := 0xB75B00
+      :lTransparent := .F.
+      :nAlignment := taCENTER
+      :nVAlignment := vaCENTER
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 83, 603, 51 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x8AD0BB
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 478, 8, 110, 35 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 15
+         :nAlignMarginBottom := 8
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "CancelRed_32x32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 363, 8, 110, 35 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 8
+         :nModalResult := mrOK
+         :oBitmaps := "OkGreen_32x32"
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 10, 28, 583, 50 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Droid Sans", 11, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 3, 5, 111, 40 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 0, 109, 40 )
+            :cText := "Fecha Inicial"
+            :nAlign := alLEFT
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 116, 5, 160, 42 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 3
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_FechaInicial := TDateEditMod():New( ::oBevel3 )
+            :SetBounds( 5, 8, 150, 26 )
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 8
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :Value := CTOD( "" )
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 279, 5, 111, 40 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel4 )
+            :SetBounds( 0, 0, 109, 40 )
+            :cText := "Fecha Final"
+            :nAlign := alLEFT
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel5 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 392, 5, 160, 42 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 3
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_FechaFinal := TDateEditMod():New( ::oBevel5 )
+            :SetBounds( 5, 8, 155, 26 )
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 8
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :Value := CTOD( "" )
+            :OnExit := "ED_FechaFinalExit"
+            :Create()
+         END
+
+RETURN Self

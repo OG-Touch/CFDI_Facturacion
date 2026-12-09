@@ -1,0 +1,31 @@
+/*
+Proyecto: SimpleMapi
+Archivo: English.rc
+Descripción: Literales en Inglés
+Autor: José Lalín
+Fecha: 01/07/2005
+*/
+
+#include "..\include\Idioma.ch"
+
+STRINGTABLE LANGUAGE 9, 0 // English
+{
+FORM_BTNSEND            "&Send"
+FORM_SENT               "Message sent successfully."
+FORM_FAIL               "Failed to send the message."
+
+GROUPMSG_CAPTION         "Message"
+GROUPMSG_NAME            "&User"
+GROUPMSG_EMAIL           "&From"
+GROUPMSG_SERVER          "&Server"
+GROUPMSG_SUBJECT         "S&ubject"
+GROUPMSG_PASS            "&Password"
+GROUPMSG_MESSAGE         "&Message"
+
+GROUPSERVER_CAPTION      "Server"
+
+GROUPREC_CAPTION         "Receipts"
+GROUPREC_TO              "&To"
+GROUPREC_ADD             "&Add"
+GROUPREC_DEL             "&Delete"
+}

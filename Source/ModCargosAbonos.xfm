@@ -1,0 +1,126 @@
+METHOD CreateForm( lCreate ) CLASS TFormSaldos
+
+   IF lCreate
+      ::SetBounds( 359, 168, 1267, 692 )
+      ::SetClientSize( 1251, 653 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Cargos y Abonos de Clientes"
+      ::nClrPane := clWhite
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::lMsgAuto := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLClientes := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oTimerDetalle := TTimer():New( Self )
+      :nInterval := 250
+      :OnTimer := "TimerDetalleTimer"
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLMovtos := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_Menu := TBevel():New( Self )
+      :SetBounds( 0, 0, 80, 653 )
+      :nAlign := alLEFT
+      :nClrPane := clWhite
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xCAE1E3
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnReturn := TFlatBtn():New( ::oBV_Menu )
+         :SetBounds( 8, 2, 64, 70 )
+         :cText := "Regresar"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 8
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :oBitmaps := "Back_Windows_32"
+         :nOrientation := orTOP
+         :nClrPane := 0xAED1D5
+         :nClrHot := 0x82B7BD
+         :OnClick := "BtnReturnClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnFindCustom := TFlatBtn():New( ::oBV_Menu )
+         :SetBounds( 8, 74, 64, 52 )
+         :cText := "Buscar"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 8
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :oBitmaps := "FindRecord_32"
+         :nOrientation := orTOP
+         :nClrPane := 0xAED1D5
+         :nClrHot := 0x82B7BD
+         :OnClick := "BtnFindCustomClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnTodos := TFlatBtn():New( ::oBV_Menu )
+         :SetBounds( 8, 128, 64, 52 )
+         :cText := "Todos"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 8
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :oBitmaps := "AllRecord_32"
+         :nOrientation := orTOP
+         :nClrPane := 0xAED1D5
+         :nClrHot := 0x82B7BD
+         :OnClick := "BtnTodosClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnProcesar := TFlatBtn():New( ::oBV_Menu )
+         :SetBounds( 8, 182, 64, 71 )
+         :cText := "Procesar movtos"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 8
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lMultiLine := .T.
+         :oBitmaps := "ProcesarSaldos_32"
+         :nOrientation := orTOP
+         :nClrPane := 0xAED1D5
+         :nClrHot := 0x82B7BD
+         :OnClick := "BtnTodosClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oWebView := TWebView():New( Self )
+      :SetBounds( 80, 0, 1171, 653 )
+      :nAlign := alCLIENT
+      :cUserAgent := ""
+      :OnNavigationCompleted := "WebViewNavigationCompleted"
+      :OnNavigationStarting := "WebViewNavigationStarting"
+      :OnDocumentTitleChanged := "WebViewDocumentTitleChanged"
+      :Create()
+   END
+
+RETURN Self

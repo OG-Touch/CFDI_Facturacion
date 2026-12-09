@@ -1,0 +1,177 @@
+METHOD CreateForm( lCreate ) CLASS TFormSeleccionDocumentosCxC
+
+   IF lCreate
+      ::SetBounds( 659, 126, 735, 524 )
+      ::SetClientSize( 719, 485 )
+      ::oFont := TFont():Create( "Consolas", 10, 0, 700 )
+      ::cText := "SELECCIONE DOCUMENTOS PENDIENTES DE CxC"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 413, 719, 72 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xDEF1DA
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvFLAT
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnUndo := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 169, 17, 110, 34 )
+         :cText := "Deshacer"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :oBitmaps := "Undo"
+         :OnClick := "BtnUndoClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 480, 17, 90, 34 )
+         :cText := "Aceptar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "OkBlue_24"
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 579, 17, 90, 34 )
+         :cText := "Cancelar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnMarcar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 281, 17, 110, 34 )
+         :cText := "Seleccionar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :oBitmaps := "Seleccionar_22"
+         :OnClick := "BtnMarcarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 0, 0, 4, 413 )
+      :nAlign := alLEFT
+      :nClrPane := clWhite
+      :nGradient := grHORIZONTAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x808040
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel5 := TBevel():New( Self )
+      :SetBounds( 4, 0, 715, 38 )
+      :nAlign := alTOP
+      :nClrPane := 0xDEF1DA
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel5 )
+         :SetBounds( 15, 7, 340, 24 )
+         :cText := "Importar Folio de factura o Remisión"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 14, 0, 700 )
+         :nClrText := 0x82683E
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwFiltro := TArrayBrowse():New( Self )
+      :SetBounds( 7, 41, 709, 369 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 3
+      :nAlignMarginTop := 3
+      :nAlignMarginRight := 3
+      :nAlignMarginBottom := 3
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nBorderStyle := bvNONE
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFiltro )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+         :cHeader := "Fecha"
+         :nAlignment := taCENTER
+         :nWidth := 122
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFiltro )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+         :cHeader := "Documento"
+         :nAlignment := taCENTER
+         :nWidth := 108
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFiltro )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+         :cHeader := "T o t a l"
+         :cPicture := "999,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 118
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFiltro )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+         :cHeader := "Saldo"
+         :cPicture := "999,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 118
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFiltro )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+         :cHeader := "Marcado"
+         :nAlignment := taCENTER
+         :nBmpAlignment := taRIGHT
+         :nWidth := 69
+         :OnGetData := "BrwFiltroColumn5GetData"
+         :Create()
+      END
+
+      WITH OBJECT :oImageList
+         :nWidth := 16
+         :nHeight := 16
+         :Add( "Marcado_16" )
+         :Add( "DesMarcado_16" )
+      END
+      WITH OBJECT TBrwRecSel():New( ::oBrwFiltro )
+         :nWidth := 20
+         :Create()
+      END
+
+      :nColDividerStyle := blLIGHTGRAY
+      :nMarqueeStyle := bmHIGHLCELL
+      :nHeaderHeight := 34
+      :nClrAltPane := 0xF0F0F0
+      :OnKeyDown := "BrwFiltroKeyDown"
+      :Create()
+   END
+
+RETURN Self

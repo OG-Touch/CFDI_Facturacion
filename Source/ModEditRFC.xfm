@@ -1,0 +1,206 @@
+METHOD CreateForm( lCreate ) CLASS TFormBloquearRFC
+
+   IF lCreate
+      ::SetBounds( 603, 371, 714, 337 )
+      ::SetClientSize( 698, 298 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Bloquear R.F.C."
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "edit_page"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 238, 698, 60 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x96C5BB
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x559B8D
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 189, 9, 110, 44 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := "OkGreen_32x32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 313, 9, 110, 44 )
+         :cText := "Cancelar"
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "CancelRed_32x32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBloqueados := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 578, 8, 110, 44 )
+         :cText := "Ver Bloqueados"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 8
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lMultiLine := .T.
+         :oBitmaps := "Bloquear_24"
+         :OnClick := "BtnBloqueadosClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 0, 0, 152, 238 )
+      :nAlign := alLEFT
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel3 )
+         :SetBounds( 5, 15, 142, 22 )
+         :cText := "R.F.C."
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel3 )
+         :SetBounds( 5, 44, 142, 22 )
+         :cText := "Nombre del cliente"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 7
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel3 )
+         :SetBounds( 5, 73, 142, 22 )
+         :cText := "Razón Social"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 7
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 152, 10, 546, 28 )
+      :nAlign := alTOP
+      :nAlignMarginTop := 10
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oED_RFC := TEditMod():New( ::oBevel4 )
+         :SetBounds( 3, 0, 254, 28 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :nClrPaneDisabled := clWhite
+         :nCharCase := ecUPPERCASE
+         :nMaxLength := 13
+         :oBitmaps := "help_16"
+         :nStyle := esUSER
+         :OnExit := "ED_RFCExit"
+         :OnBtnClick := "ED_RFCBtnClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel4 )
+         :SetBounds( 267, 0, 120, 28 )
+         :cText := "Clave del cliente"
+         :nAlign := alLEFT
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oNE_ClaveCliente := TNoEdit():New( ::oBevel4 )
+         :SetBounds( 392, 0, 144, 28 )
+         :nAlign := alCLIENT
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :nClrText := 0x3A3A3A
+         :nAlignment := taRIGHT
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel5 := TBevel():New( Self )
+      :SetBounds( 152, 41, 546, 28 )
+      :nAlign := alTOP
+      :nAlignMarginTop := 3
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oED_NombreCiente := TEditMod():New( ::oBevel5 )
+         :SetBounds( 3, 0, 533, 28 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 3
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :nClrPaneDisabled := clWhite
+         :nCharCase := ecUPPERCASE
+         :nMaxLength := 13
+         :oBitmaps := "help_16"
+         :nStyle := esUSER
+         :OnBtnClick := "ED_NombreCienteBtnClick"
+         :OnExit := "ED_NombreCienteExit"
+         :Create()
+      END
+
+   WITH OBJECT ::oED_Nombre := TMemoMod():New( Self )
+      :SetBounds( 155, 72, 533, 98 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 3
+      :nAlignMarginTop := 3
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 3
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+      :Value := ""
+      :Create()
+   END
+
+   WITH OBJECT ::oRM_Bloqueos := TRadioMenu():New( Self )
+      :SetBounds( 152, 173, 546, 65 )
+      :nAlign := alCLIENT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :aItems := { "Bloquear cliente", "Desbloquear cliente" }
+      :nMargin := 5
+      :OnChange := "RM_BloqueosChange"
+      :OnExit := "RM_BloqueosExit"
+      :Create()
+   END
+
+RETURN Self

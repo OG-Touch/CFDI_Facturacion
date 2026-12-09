@@ -1,0 +1,283 @@
+METHOD CreateForm( lCreate ) CLASS TFormINE
+
+   IF lCreate
+      ::SetBounds( 358, 135, 618, 471 )
+      ::SetClientSize( 602, 432 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Complemento INE"
+      ::nClrPane := clWhite
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLComplemento := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQL_INE := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 10, 2, 582, 125 )
+      :cText := "Tipo de Proceso"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 10
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 12, 34, 98, 18 )
+         :cText := "Tipo de Proceso"
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxProceso := TDBComboBox():New( ::oGroupBox1 )
+         :SetBounds( 114, 29, 270, 25 )
+         :nStyle := csDROPDOWNLIST
+         :nDataType := dtBOUND
+         :oDataSet := ::oSQLComplemento
+         :oDataField := "tipo_proceso"
+         :OnChange := "CbxProcesoChange"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel2 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 12, 62, 93, 18 )
+         :cText := "Tipo de Comite"
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxComite := TDBComboBox():New( ::oGroupBox1 )
+         :SetBounds( 114, 58, 270, 25 )
+         :nStyle := csDROPDOWNLIST
+         :nDataType := dtBOUND
+         :oDataSet := ::oSQLComplemento
+         :oDataField := "tipo_comite"
+         :OnExit := "CbxComiteExit"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel3 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 12, 90, 77, 18 )
+         :cText := "Contabilidad"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_ContaProceso := TDBEdit():New( ::oGroupBox1 )
+         :SetBounds( 114, 87, 411, 22 )
+         :oDataSet := ::oSQLComplemento
+         :oDataField := "contabilidad"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnSaveProceso := TBtnBmp():New( ::oGroupBox1 )
+         :SetBounds( 529, 28, 44, 40 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lMultiLine := .T.
+         :oBitmaps := { "Save_22", "Save_22", "Save_22", "SaveGray_22" }
+         :nOrientation := orTOP
+         :OnClick := "BtnSaveProcesoClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnEditarProceso := TBtnBmp():New( ::oGroupBox1 )
+         :SetBounds( 529, 70, 44, 40 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lMultiLine := .T.
+         :oBitmaps := { "EditFactura_24", "EditFactura_24", "EditFactura_24", "EditFacturaGray_24" }
+         :nOrientation := orTOP
+         :OnClick := "BtnEditarProcesoClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox2 := TGroupBox():New( Self )
+      :SetBounds( 10, 129, 582, 251 )
+      :cText := "Entidad"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 10
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oGroupBox2 )
+         :SetBounds( 5, 20, 572, 34 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 20
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 2
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnNuevo := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 5, 3, 34, 28 )
+            :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+            :OnClick := "BtnNuevoClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnBorrar := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 43, 3, 34, 28 )
+            :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+            :OnClick := "BtnBorrarClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBrwEntidades := TDBBrowse():New( ::oGroupBox2 )
+         :SetBounds( 5, 60, 572, 97 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 4
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 2
+         WITH OBJECT TDBBrwColumn():New( ::oBrwEntidades )
+            :cHeader := "Entidad"
+            :nWidth := 63
+            :oDataField := "entidad"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwEntidades )
+            :cHeader := "Ambito"
+            :nWidth := 70
+            :oDataField := "ambito"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwEntidades )
+            :cHeader := "Contabilidad"
+            :nWidth := 431
+            :oDataField := "contabilidad"
+            :Create()
+         END
+
+         :nColDividerStyle := blLIGHTGRAY
+         :nMarqueeStyle := bmHIGHLROWRC
+         :nClrSelFocusText := clBlack
+         :nClrSelFocusPane := 0xDDE0BE
+         :lAllowEdit := .F.
+         :lAllowColSwapping := .F.
+         :lAllowColSizing := .F.
+         :lAllowColHiding := .F.
+         :lAllowRowSizing := .F.
+         :lRecordSelector := .F.
+         :oDataSet := ::oSQL_INE
+         :Create()
+      END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oGroupBox2 )
+         :SetBounds( 513, 159, 65, 92 )
+         :nAlign := alRIGHT
+         :nAlignMarginRight := 4
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnGrabar := TBtnBmp():New( ::oBevel4 )
+            :SetBounds( 5, 4, 55, 40 )
+            :cText := "Grabar"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+            :oBitmaps := { "Save_22", "Save_22", "Save_22", "SaveGray_22" }
+            :nOrientation := orTOP
+            :OnClick := "BtnGrabarClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnUndo := TBtnBmp():New( ::oBevel4 )
+            :SetBounds( 5, 46, 55, 40 )
+            :cText := "Cancelar"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+            :oBitmaps := { "Cancel_22x22", "Cancel_22x22", "Cancel_22x22", "CancelGray_22" }
+            :nOrientation := orTOP
+            :OnClick := "BtnUndoClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel5 := TBevel():New( ::oGroupBox2 )
+         :SetBounds( 0, 159, 513, 92 )
+         :nAlign := alCLIENT
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel5 )
+            :SetBounds( 5, 10, 47, 18 )
+            :cText := "Entidad"
+            :Create()
+         END
+
+         WITH OBJECT ::oCbxEntidad := TDBComboBox():New( ::oBevel5 )
+            :SetBounds( 58, 5, 155, 25 )
+            :nStyle := csDROPDOWNLIST
+            :nDataType := dtBOUND
+            :oDataSet := ::oSQL_INE
+            :oDataField := "entidad"
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel5 := TLabel():New( ::oBevel5 )
+            :SetBounds( 225, 9, 46, 18 )
+            :cText := "Ambito"
+            :Create()
+         END
+
+         WITH OBJECT ::oCbxAmbito := TDBComboBox():New( ::oBevel5 )
+            :SetBounds( 277, 4, 155, 25 )
+            :nStyle := csDROPDOWNLIST
+            :nDataType := dtBOUND
+            :oDataSet := ::oSQL_INE
+            :oDataField := "ambito"
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel6 := TLabel():New( ::oBevel5 )
+            :SetBounds( 5, 34, 82, 48 )
+            :cText := "Contabilidad"
+            :lAutoSize := .F.
+            :lMultiLine := .T.
+            :Create()
+         END
+
+         WITH OBJECT ::oED_ContaEntidad := TDBMemo():New( ::oBevel5 )
+            :SetBounds( 57, 34, 450, 52 )
+            :oDataSet := ::oSQL_INE
+            :oDataField := "contabilidad"
+            :Create()
+         END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 5, 378, 592, 54 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 20
+      :nAlignMarginRight := 5
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCloseAll := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 495, 9, 85, 37 )
+         :cText := "Cerrar"
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Exit_24"
+         :Create()
+      END
+
+RETURN Self

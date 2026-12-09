@@ -1,0 +1,585 @@
+METHOD CreateForm( lCreate ) CLASS TFormDetalleDR
+
+   IF lCreate
+      ::SetBounds( 633, 221, 588, 720 )
+      ::SetClientSize( 572, 681 )
+      ::cText := "Detalle de Documentos Relacionados"
+      ::nClrPane := 0xE4F0F1
+      ::nBorderStyle := bsSINGLE
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   ::oSQLDoctosDR := TMemDataSet():Create( Self )
+
+   WITH OBJECT ::oBV_Items := TBevel():New( Self )
+      :SetBounds( 0, 0, 572, 681 )
+      :nAlign := alCLIENT
+      :nClrPane := 0x9FECFF
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDFF8FF
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oBV_Items )
+         :SetBounds( 0, 0, 572, 53 )
+         :nAlign := alTOP
+         :nClrPane := 0xACCED2
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0xC5DAC2
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnAgregarDR := TBtnBmp():New( ::oBevel4 )
+            :SetBounds( 10, 3, 90, 47 )
+            :cText := "Agregar"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 10
+            :nAlignMarginTop := 3
+            :nAlignMarginBottom := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+            :oBitmaps := "bmp_new_22"
+            :OnClick := "AddNewDR"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnBorrarDR := TBtnBmp():New( ::oBevel4 )
+            :SetBounds( 100, 3, 90, 47 )
+            :cText := "Eliminar"
+            :nAlign := alLEFT
+            :nAlignMarginTop := 3
+            :nAlignMarginBottom := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 8, 0, 400 )
+            :oBitmaps := "bmp_del_22"
+            :OnClick := "BtnBorrarDRClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnSalirDR := TBtnBmp():New( ::oBevel4 )
+            :SetBounds( 190, 3, 90, 47 )
+            :cText := "Salir"
+            :nAlign := alLEFT
+            :nAlignMarginTop := 3
+            :nAlignMarginBottom := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 8, 0, 400 )
+            :nModalResult := mrOK
+            :oBitmaps := "Exit_24"
+            :OnClick := "BtnSalirDRClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oBV_Items )
+         :SetBounds( 0, 63, 572, 341 )
+         :nAlign := alTOP
+         :nAlignMarginTop := 10
+         :nClrPane := 0x35D7FF
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oBevel5 := TBevel():New( ::oBevel3 )
+            :SetBounds( 0, 0, 100, 341 )
+            :nAlign := alLEFT
+            :nAlignMarginRight := 5
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel20 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 16, 100, 18 )
+               :cText := "Codigo ó Clave"
+               :nAlign := alTOP
+               :nAlignMarginTop := 16
+               :nAnchors := akLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel322 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 42, 100, 18 )
+               :cText := "Concepto"
+               :nAlign := alTOP
+               :nAlignMarginTop := 8
+               :nAnchors := akLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel348 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 90, 100, 18 )
+               :cText := "Folio Interno"
+               :nAlign := alTOP
+               :nAlignMarginTop := 30
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel350 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 118, 100, 18 )
+               :cText := "RFC Cliente"
+               :nAlign := alTOP
+               :nAlignMarginTop := 10
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel347 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 150, 100, 18 )
+               :cText := "U U I D"
+               :nAlign := alTOP
+               :nAlignMarginTop := 14
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel353 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 178, 100, 18 )
+               :cText := "Folio factura"
+               :nAlign := alTOP
+               :nAlignMarginTop := 10
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel346 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 206, 100, 18 )
+               :cText := "Nombre cliente"
+               :nAlign := alTOP
+               :nAlignMarginTop := 10
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel352 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 238, 100, 18 )
+               :cText := "Tipo Relación"
+               :nAlign := alTOP
+               :nAlignMarginTop := 14
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+         WITH OBJECT ::oBevel11 := TBevel():New( ::oBevel3 )
+            :SetBounds( 105, 10, 467, 24 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 10
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oED_IdItem := TEditBtn():New( ::oBevel11 )
+               :SetBounds( 0, 0, 367, 24 )
+               :nAlign := alCLIENT
+               :nAlignMarginRight := 100
+               :nAnchors := akLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPaneDisabled := 0xEEEEEE
+               :nClrTextDisabled := 0x7C7C7C
+               :oBitmap := "help_16"
+               :OnExit := "ED_IdItemExit"
+               :OnKeyDown := "ED_IdItemKeyDown"
+               :OnBtnClick := "ED_IdItemBtnClick"
+               :Create()
+            END
+
+         WITH OBJECT ::oED_NombreItem := TEditBtn():New( ::oBevel3 )
+            :SetBounds( 105, 37, 457, 45 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 10
+            :nAnchors := akLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nClrText := 0x804000
+            :nClrPane := clWhite
+            :oBitmap := "help_16"
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel7 := TBevel():New( ::oBevel3 )
+            :SetBounds( 105, 85, 467, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oED_FolioFacDR := TEditBtn():New( ::oBevel7 )
+               :SetBounds( 0, 0, 185, 26 )
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :nClrPaneDisabled := 0xDADADA
+               :nCharCase := ecUPPERCASE
+               :oBitmap := "help_16"
+               :OnExit := "ED_FolioFacDRExit"
+               :OnClick := "ED_FolioFacDRClick"
+               :OnBtnClick := "ED_FolioFacDRBtnClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel349 := TLabel():New( ::oBevel7 )
+               :SetBounds( 185, 0, 129, 26 )
+               :cText := "Fecha Factura"
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oNE_FechaFactura := TNoEdit():New( ::oBevel7 )
+               :SetBounds( 316, 0, 122, 26 )
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 2
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPane := 0xEFEFEF
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :Create()
+            END
+
+         WITH OBJECT ::oBevel8 := TBevel():New( ::oBevel3 )
+            :SetBounds( 105, 114, 467, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oNE_RFC := TNoEdit():New( ::oBevel8 )
+               :SetBounds( 0, 0, 185, 26 )
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrText := 0x404000
+               :nClrPane := 0xEFEFEF
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel351 := TLabel():New( ::oBevel8 )
+               :SetBounds( 185, 0, 65, 26 )
+               :cText := "Importe"
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nClrText := clBlack
+               :nAlignment := taRIGHT
+               :nVAlignment := vaCENTER
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oNE_TotalFactura := TNoEdit():New( ::oBevel8 )
+               :SetBounds( 250, 0, 123, 26 )
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrText := 0x404000
+               :nClrPane := 0xEFEFEF
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :cPicture := "999,999,999.99"
+               :Create()
+            END
+
+         WITH OBJECT ::oNE_DoctoRel := TNoEdit():New( ::oBevel3 )
+            :SetBounds( 105, 143, 457, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :nClrText := clNavy
+            :nClrPane := 0xEFEFEF
+            :cTooltipTitle := "UUID"
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel6 := TBevel():New( ::oBevel3 )
+            :SetBounds( 105, 172, 467, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oNE_FolioFactura := TNoEdit():New( ::oBevel6 )
+               :SetBounds( 0, 0, 106, 26 )
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrPane := 0xEFEFEF
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :Create()
+            END
+
+         WITH OBJECT ::oNE_NombreCliente := TNoEdit():New( ::oBevel3 )
+            :SetBounds( 105, 201, 457, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :nClrText := 0x6C6C6C
+            :nClrPane := 0xEFEFEF
+            :cTooltipTitle := "UUID"
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel9 := TBevel():New( ::oBevel3 )
+            :SetBounds( 105, 230, 457, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 10
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oED_TipoRelacionDR := TEditBtn():New( ::oBevel9 )
+               :SetBounds( 0, 0, 70, 26 )
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :nClrPaneDisabled := 0xDADADA
+               :nCharCase := ecUPPERCASE
+               :oBitmap := "help_16"
+               :OnBtnClick := "ED_TipoRelacionDRBtnClick"
+               :OnExit := "ED_TipoRelacionDRExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oNE_TipoRelacionDR := TNoEdit():New( ::oBevel9 )
+               :SetBounds( 72, 0, 383, 26 )
+               :nAlign := alCLIENT
+               :nAlignMarginLeft := 2
+               :nAlignMarginRight := 2
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 10, 0, 400 )
+               :nClrText := clNavy
+               :nClrPane := 0xEFEFEF
+               :Create()
+            END
+
+         WITH OBJECT ::oShape1 := TShape():New( ::oBevel3 )
+            :SetBounds( 105, 266, 467, 2 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 10
+            :nClrLine := 0x8CBCC1
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel354 := TLabel():New( ::oBevel3 )
+            :SetBounds( 105, 273, 467, 22 )
+            :cText := "CUENTAS POR COBRAR"
+            :nAlign := alTOP
+            :nAlignMarginTop := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel10 := TBevel():New( ::oBevel3 )
+            :SetBounds( 105, 297, 467, 26 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel355 := TLabel():New( ::oBevel10 )
+               :SetBounds( 0, 0, 76, 26 )
+               :cText := "Saldo Actual"
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oNE_SaldoCxC := TNoEdit():New( ::oBevel10 )
+               :SetBounds( 81, 0, 123, 26 )
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 5
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :nClrText := 0x404000
+               :nClrPane := 0xEFEFEF
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :cPicture := "999,999,999.99"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel356 := TLabel():New( ::oBevel10 )
+               :SetBounds( 214, 0, 67, 26 )
+               :cText := "Aplicar N.C"
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 10
+               :nAlignMarginRight := 5
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oNE_AplicarCxC := TMaskEdit():New( ::oBevel10 )
+               :SetBounds( 291, 0, 166, 26 )
+               :nAlign := alCLIENT
+               :nAlignMarginLeft := 5
+               :nAlignMarginRight := 10
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+               :nClrText := 0x404000
+               :nClrPane := clWhite
+               :cTooltip := "Folio local o interno de la empresa, <ENTER> o <TAB>"
+               :cTooltipTitle := "Folio"
+               :nAlignment := taRIGHT
+               :nMaxLength := 14
+               :cPicture := "999,999,999.99"
+               :Create()
+            END
+
+      WITH OBJECT ::oBV_BtnsOkCancel := TBevel():New( ::oBV_Items )
+         :SetBounds( 0, 404, 572, 52 )
+         :nAlign := alTOP
+         :nClrPane := 0xACCED2
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0xAEEDFF
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnOkDR := TBtnBmp():New( ::oBV_BtnsOkCancel )
+            :SetBounds( 10, 5, 56, 42 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 10
+            :nAlignMarginTop := 5
+            :nAlignMarginBottom := 5
+            :oBitmaps := { "OkGreen_32x32", "OkGreen_32x32", "OkGreen_32x32", "OkGray_32x32" }
+            :OnClick := "BtnOkDRClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnUndoDR := TBtnBmp():New( ::oBV_BtnsOkCancel )
+            :SetBounds( 69, 5, 56, 42 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 3
+            :nAlignMarginTop := 5
+            :nAlignMarginBottom := 5
+            :oBitmaps := "Undo_32"
+            :OnClick := "BtnUndoDRClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBrwDRs := TDBBrowse():New( ::oBV_Items )
+         :SetBounds( 0, 456, 572, 225 )
+         :nAlign := alCLIENT
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDRs )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :cHeader := "Folio Interno"
+            :nWidth := 87
+            :oDataField := "folio_interno"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDRs )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :cHeader := "U U I D"
+            :nWidth := 356
+            :uDefaultValue := 260
+            :oDataField := "uuid"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDRs )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Importe"
+            :cPicture := "999,999,999.99"
+            :nWidth := 100
+            :oDataField := "importe_aplicado_cxc"
+            :Create()
+         END
+
+         WITH OBJECT TBrwRecSel():New( ::oBrwDRs )
+            :nWidth := 20
+            :Create()
+         END
+
+         :nRowDividerStyle := blLIGHTGRAY
+         :nColDividerStyle := blLIGHTGRAY
+         :nMarqueeStyle := bmHIGHLROWRC
+         :lAllowEdit := .F.
+         :lAllowRowSizing := .F.
+         :Create()
+      END
+
+RETURN Self

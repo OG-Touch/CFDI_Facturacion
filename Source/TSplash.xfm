@@ -1,0 +1,48 @@
+METHOD CreateForm( lCreate ) CLASS TFormSplash
+
+   IF lCreate
+      ::SetBounds( 669, 315, 582, 377 )
+      ::SetClientSize( 568, 363 )
+      ::cText := "FormSplash"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsNONE
+      ::oBkgnd := "OG-CFDI"
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::lSysMenu := .F.
+      ::lCloseBox := .F.
+      ::lMinimizeBox := .F.
+      ::lMaximizeBox := .F.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLiteDS := TSQLiteDataSource():New( Self )
+      :lDateAsString := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLTable := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oPBar := TProgressBar():New( Self )
+      :SetBounds( 2, 343, 564, 18 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 2
+      :nAlignMarginRight := 2
+      :nAlignMarginBottom := 2
+      :nAnchors := akLEFTRIGHT
+      :nValue := 1
+      :nStep := 1
+      :nMin := 1
+      :nMax := 12
+      :Create()
+   END
+
+RETURN Self

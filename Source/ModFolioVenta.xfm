@@ -1,0 +1,160 @@
+METHOD CreateForm( lCreate ) CLASS TFormFolioVenta
+
+   IF lCreate
+      ::SetBounds( 536, 232, 358, 224 )
+      ::SetClientSize( 342, 185 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "FormFolioVenta"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 0, 132, 342, 53 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x71E2FF
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x00B5E1
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 242, 7, 90, 39 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 7
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 7
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnOk := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 147, 7, 90, 39 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 7
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 7
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "Ok_Blue_24"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 0, 0, 342, 26 )
+      :nAlign := alTOP
+      :nClrPane := 0x71E2FF
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC4BDB4
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel34 := TLabel():New( ::oBevel4 )
+         :SetBounds( 11, 5, 160, 18 )
+         :cText := "Número de Folio de Venta"
+         :Create()
+      END
+
+   WITH OBJECT ::oLabel36 := TLabel():New( Self )
+      :SetBounds( 5, 112, 337, 18 )
+      :cText := "Recuerde que el PDF saldrá con número de folio"
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 5
+      :nAlignMarginBottom := 2
+      :nClrText := 0xA00000
+      :lMultiLine := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel5 := TBevel():New( Self )
+      :SetBounds( 10, 36, 322, 30 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nClrPane := 0x71E2FF
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC4BDB4
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel37 := TLabel():New( ::oBevel5 )
+         :SetBounds( 0, 0, 160, 30 )
+         :cText := "Fecha de Ticket"
+         :nAlign := alLEFT
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :nClrText := 0xA00000
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oED_FechaTicket := TDateEdit():New( ::oBevel5 )
+         :SetBounds( 165, 0, 147, 30 )
+         :nAlign := alCLIENT
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel6 := TBevel():New( Self )
+      :SetBounds( 10, 76, 322, 28 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nClrPane := 0x71E2FF
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC4BDB4
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel35 := TLabel():New( ::oBevel6 )
+         :SetBounds( 0, 0, 160, 28 )
+         :cText := "Folio de Ticket"
+         :nAlign := alLEFT
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :nClrText := 0x1327D9
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oED_FolioTicket := TMaskEdit():New( ::oBevel6 )
+         :SetBounds( 165, 0, 147, 28 )
+         :nAlign := alCLIENT
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+         :nClrText := 0xA40000
+         :nClrTextFocus := 0xA40000
+         :nAlignment := taRIGHT
+         :nMaxLength := 10
+         :lAutoSelect := asSELECTALL
+         :cPicture := "9999999999"
+         :Value := 0
+         :Create()
+      END
+
+RETURN Self

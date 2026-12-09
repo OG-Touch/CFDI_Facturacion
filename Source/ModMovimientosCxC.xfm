@@ -1,0 +1,417 @@
+METHOD CreateForm( lCreate ) CLASS TFormMovimientosCxC
+
+   IF lCreate
+      ::SetBounds( 551, 221, 922, 592 )
+      ::SetClientSize( 906, 553 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "MOVIMIENTOS DE CUENTAS POR COBRAR"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "calender"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLMovtos := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSH_Titulo := TShape():New( Self )
+      :SetBounds( 10, 5, 886, 30 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oSH_Titulo )
+         :SetBounds( 0, 0, 886, 30 )
+         :cText := "MOVIMIENTOS DE CUENTAS POR COBRAR (CARGOS Y ABONOS)"
+         :nAlign := alCLIENT
+         :nAlignment := taCENTER
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+   WITH OBJECT ::oShape2 := TShape():New( Self )
+      :SetBounds( 10, 45, 886, 75 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nClrPane := 0xECF3F4
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 5
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oShape2 )
+         :SetBounds( 5, 5, 60, 65 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel1 )
+            :SetBounds( 0, 8, 60, 18 )
+            :cText := "Cliente:"
+            :nAlign := alTOP
+            :nAlignMarginTop := 8
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel1 )
+            :SetBounds( 0, 39, 60, 18 )
+            :cText := "RFC:"
+            :nAlign := alTOP
+            :nAlignMarginTop := 13
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oShape2 )
+         :SetBounds( 70, 8, 816, 28 )
+         :nAlign := alTOP
+         :nAlignMarginTop := 8
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oNE_ClaveCliente := TNoEdit():New( ::oBevel2 )
+            :SetBounds( 0, 0, 100, 28 )
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :Create()
+         END
+
+         WITH OBJECT ::oLB_NombreCliente := TLabel():New( ::oBevel2 )
+            :SetBounds( 103, 0, 708, 28 )
+            :cText := "Aqui va el nombre del cliente"
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 3
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nClrPane := 0xDCEDED
+            :lTransparent := .F.
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oShape2 )
+         :SetBounds( 70, 41, 816, 26 )
+         :nAlign := alTOP
+         :nAlignMarginTop := 5
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oNE_RFC := TNoEdit():New( ::oBevel3 )
+            :SetBounds( 0, 0, 217, 26 )
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :Create()
+         END
+
+   WITH OBJECT ::oShape3 := TShape():New( Self )
+      :SetBounds( 10, 125, 886, 34 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel4 := TLabel():New( ::oShape3 )
+         :SetBounds( 0, 0, 68, 34 )
+         :cText := "Desde:"
+         :nAlign := alLEFT
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Desde := TDateEdit():New( ::oShape3 )
+         :SetBounds( 73, 4, 130, 26 )
+         :nAlign := alLEFT
+         :nAlignMarginTop := 4
+         :nAlignMarginBottom := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel5 := TLabel():New( ::oShape3 )
+         :SetBounds( 203, 0, 68, 34 )
+         :cText := "Hasta:"
+         :nAlign := alLEFT
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Hasta := TDateEdit():New( ::oShape3 )
+         :SetBounds( 276, 4, 130, 26 )
+         :nAlign := alLEFT
+         :nAlignMarginTop := 4
+         :nAlignMarginRight := 25
+         :nAlignMarginBottom := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnFiltrarFechas := TGlassBtn():New( ::oShape3 )
+         :SetBounds( 431, 2, 120, 30 )
+         :cText := "Filtrar fechas"
+         :nAlign := alLEFT
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 2
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnFiltrarFechasClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnTodos := TGlassBtn():New( ::oShape3 )
+         :SetBounds( 556, 2, 120, 30 )
+         :cText := "< Todos >"
+         :nAlign := alLEFT
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnTodosClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oShape5 := TShape():New( Self )
+      :SetBounds( 10, 497, 886, 46 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnRegresar := TGlassBtn():New( ::oShape5 )
+         :SetBounds( 736, 5, 120, 36 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 30
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnVerPagos := TGlassBtn():New( ::oShape5 )
+         :SetBounds( 608, 5, 120, 36 )
+         :cText := "Ver pago"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 8
+         :nAlignMarginBottom := 5
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnVerPagosClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnVerRelacionCxC := TGlassBtn():New( ::oShape5 )
+         :SetBounds( 25, 5, 215, 36 )
+         :cText := "Ver relación CxC"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 25
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 8
+         :nAlignMarginBottom := 5
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnVerRelacionCxCClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oShape4 := TShape():New( Self )
+      :SetBounds( 10, 164, 886, 328 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nClrPane := 0xECF3F4
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 5
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBrwMovtos := TDBBrowse():New( ::oShape4 )
+         :SetBounds( 10, 10, 866, 308 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 10
+         :nBorderStyle := bvNONE
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Fecha"
+            :nAlignment := taCENTER
+            :nWidth := 90
+            :oDataField := "fecha"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Tipo"
+            :nAlignment := taCENTER
+            :nWidth := 70
+            :oDataField := "tipo_movimiento"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Folio"
+            :nAlignment := taCENTER
+            :nWidth := 90
+            :oDataField := "folio_factura"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Concepto"
+            :nWidth := 200
+            :oDataField := "concepto"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Cargo"
+            :cPicture := "@Z 99,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 100
+            :oDataField := "importe_cargo"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Abono"
+            :cPicture := "@Z 99,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 100
+            :oDataField := "importe_abono"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Saldo"
+            :cPicture := "@Z 99,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 100
+            :oDataField := "saldo_documento"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :cHeader := "Estado"
+            :nAlignment := taRIGHT
+            :nWidth := 90
+            :oDataField := "estatus"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwMovtos )
+            :cHeader := "Observaciones"
+            :nWidth := 300
+            :oDataField := "observaciones"
+            :OnDrawCell := "BrwMovtosDrawCell"
+            :Create()
+         END
+
+         :nColDividerStyle := blLIGHTGRAY
+         :nMarqueeStyle := bmHIGHLROWRC
+         :lAllowEdit := .F.
+         :lAllowRowSizing := .F.
+         :lRecordSelector := .F.
+         :oDataSet := ::oSQLMovtos
+         :Create()
+      END
+
+RETURN Self

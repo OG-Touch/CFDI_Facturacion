@@ -1,0 +1,354 @@
+METHOD CreateForm( lCreate ) CLASS TFormHlpArticulos
+
+   IF lCreate
+      ::SetBounds( 323, 122, 786, 463 )
+      ::SetClientSize( 770, 424 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Catalogo de artículos"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::OnKeyDown := "FormKeyDown"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLItems := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLSat := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLUnidades := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLItemsCFDI := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 5, 0, 760, 45 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 5
+      :nAlignMarginRight := 5
+      :nClrPane := clWhite
+      :nGradient := grVERTICAL
+      :Create()
+   END
+
+      WITH OBJECT ::oRadioBuscar := TRadioMenu():New( ::oBevel3 )
+         :SetBounds( 5, 5, 188, 31 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+         :aItems := { "Clave/Codigo", "Nombre" }
+         :nOrientation := orHORIZONTAL
+         :Create()
+      END
+
+      WITH OBJECT ::oEditBuscar := TEdit():New( ::oBevel3 )
+         :SetBounds( 195, 7, 432, 27 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 7
+         :nAlignMarginBottom := 7
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBuscar := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 632, 5, 37, 31 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :oBitmaps := "Find_24"
+         :OnClick := "BtnBuscarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 371, 770, 53 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xEEF2F4
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnNew := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 19, 10, 36, 32 )
+         :cTooltip := "Agregar un nuevo cliente al catalogo"
+         :cTooltipTitle := "CLIENTES"
+         :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+         :lFlat := .T.
+         :OnClick := "BtnNewClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnEdit := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 58, 10, 36, 32 )
+         :cTooltip := "Editar los datos del cliente seleccionado"
+         :cTooltipTitle := "CLIENTES"
+         :oBitmaps := { "bmp_edit_22", "bmp_edit_22", "bmp_edit_22", "bmp_editgray_22" }
+         :lFlat := .T.
+         :OnClick := "BtnEditClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnErase := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 96, 10, 36, 32 )
+         :cTooltip := "Eliminar el cliente seleccionado"
+         :cTooltipTitle := "CLIENTES"
+         :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+         :lFlat := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 467, 4, 100, 42 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := { "OK_24", "OK_24", "OK_24", "OK_Gray24" }
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 574, 4, 100, 42 )
+         :cText := "Cancelar"
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_24"
+         :OnClick := "BtnCancelarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oFolderItems := TFolder():New( Self )
+      :SetBounds( 0, 47, 770, 324 )
+      :nAlign := alCLIENT
+      :nAlignMarginTop := 2
+      WITH OBJECT ::oFP_Items := TFolderPage():New( ::oFolderItems )
+         :cText := "Conceptos o productos"
+         :Create()
+      END
+
+      WITH OBJECT ::oFP_Sat := TFolderPage():New( ::oFolderItems )
+         :cText := "Productos y Servicios SAT"
+         :Create()
+      END
+
+      WITH OBJECT ::oFP_Unidades := TFolderPage():New( ::oFolderItems )
+         :cText := "Catalogo de Unidades SAT"
+         :Create()
+      END
+
+      :nIndex := 1
+      :OnChange := "FolderItemsChange"
+      :Create()
+   END
+
+         WITH OBJECT ::oBrwArticulos := TDBBrowse():New( ::oFP_Items )
+            :SetBounds( 3, 0, 760, 296 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 3
+            :nAlignMarginRight := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 10, 0, 400 )
+            :nClrText := clBlack
+            WITH OBJECT TDBBrwColumn():New( ::oBrwArticulos )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Codigo"
+               :nWidth := 90
+               :oDataField := "id_item"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwArticulos )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Descripción del artículo"
+               :nWidth := 316
+               :oDataField := "nombre_item"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwArticulos )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Publico-1"
+               :cPicture := "@Z 999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 75
+               :oDataField := "precio1"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwArticulos )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Precio-2"
+               :cPicture := "@Z 999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 75
+               :oDataField := "precio2"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwArticulos )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Precio-3"
+               :cPicture := "@Z 999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 75
+               :oDataField := "precio3"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwArticulos )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Precio-4"
+               :cPicture := "@Z 999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 69
+               :oDataField := "precio4"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwArticulos )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xF2F2F2
+            :nClrSelFocusText := clBlack
+            :nClrSelFocusPane := 0x53A9FF
+            :lAllowEdit := .F.
+            :lAllowColSwapping := .F.
+            :lAllowColSizing := .F.
+            :lAllowColHiding := .F.
+            :lAllowRowSizing := .F.
+            :oDataSet := ::oSQLItems
+            :OnDblClick := "BrwArticulosDblClick"
+            :OnKeyDown := "BrwArticulosKeyDown"
+            :Create()
+         END
+
+         WITH OBJECT ::oBrwItemsSAT := TDBBrowse():New( ::oFP_Sat )
+            :SetBounds( 3, 0, 760, 296 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 3
+            :nAlignMarginRight := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 10, 0, 400 )
+            :nClrText := clBlack
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemsSAT )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Codigo"
+               :nWidth := 113
+               :oDataField := "id_producto"
+               :OnHeaderClick := "BrwItemsSATColumn1HeaderClick"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemsSAT )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Descripción del artículo"
+               :nWidth := 612
+               :oDataField := "nombre_producto"
+               :OnHeaderClick := "BrwItemsSATColumn2HeaderClick"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwItemsSAT )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xF2F2F2
+            :nClrSelFocusText := clBlack
+            :nClrSelFocusPane := 0x53A9FF
+            :lAllowEdit := .F.
+            :lAllowColSwapping := .F.
+            :lAllowColSizing := .F.
+            :lAllowColHiding := .F.
+            :lAllowRowSizing := .F.
+            :oDataSet := ::oSQLSat
+            :OnKeyDown := "BrwArticulosKeyDown"
+            :OnDblClick := "BrwItemsSATDblClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBrwUnidades := TDBBrowse():New( ::oFP_Unidades )
+            :SetBounds( 0, 0, 766, 296 )
+            :nAlign := alCLIENT
+            WITH OBJECT TDBBrwColumn():New( ::oBrwUnidades )
+               :cHeader := "Clave"
+               :nAlignment := taCENTER
+               :nWidth := 68
+               :oDataField := "id_unidad"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwUnidades )
+               :cHeader := "Nombre de la Unidad"
+               :nWidth := 218
+               :oDataField := "nombre_unidad"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwUnidades )
+               :cHeader := "Descripción"
+               :nWidth := 433
+               :oDataField := "descrip_unidad"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwUnidades )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xF2F2F2
+            :nClrSelFocusPane := 0x53A9FF
+            :lAllowEdit := .F.
+            :lAllowColSwapping := .F.
+            :lAllowRowSizing := .F.
+            :oDataSet := ::oSQLUnidades
+            :OnDblClick := "BrwUnidadesDblClick"
+            :Create()
+         END
+
+RETURN Self

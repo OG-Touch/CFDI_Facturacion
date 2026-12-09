@@ -1,0 +1,447 @@
+METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
+
+   IF lCreate
+      ::SetBounds( 416, 216, 1320, 574 )
+      ::SetClientSize( 1304, 535 )
+      ::cText := "ModCobranzaPPD"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLPPD := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_Titulo := TBevel():New( Self )
+      :SetBounds( 0, 0, 1304, 30 )
+      :nAlign := alTOP
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Titulo := TLabel():New( ::oBV_Titulo )
+         :SetBounds( 10, 0, 1290, 26 )
+         :cText := "Facturas PPD con saldo"
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+   WITH OBJECT ::oBV_Tarjetas := TBevel():New( Self )
+      :SetBounds( 10, 33, 1294, 55 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 3
+      :nAlignMarginBottom := 3
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oSH_PorCobrar := TShape():New( ::oBV_Tarjetas )
+         :SetBounds( 0, 0, 230, 55 )
+         :nAlign := alLEFT
+         :nClrPane := 0xF1F7F8
+         :nShapeType := stRECTANGLE
+         :nClrLine := 0x78B1BC
+         :nRadius := 12
+         :lFillShape := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oLB_PorCobrarT := TLabel():New( ::oSH_PorCobrar )
+            :SetBounds( 10, 0, 210, 22 )
+            :cText := "Por cobrar"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+            :oCursor := IDC_HAND
+            :Create()
+         END
+
+         WITH OBJECT ::oLB_PorCobrar := TLabel():New( ::oSH_PorCobrar )
+            :SetBounds( 10, 22, 210, 31 )
+            :cText := "0.00"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 16, 0, 400 )
+            :oCursor := IDC_HAND
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oSH_Vencido := TShape():New( ::oBV_Tarjetas )
+         :SetBounds( 240, 0, 230, 55 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nClrPane := 0xF1F7F8
+         :nShapeType := stRECTANGLE
+         :nClrLine := 0x78B1BC
+         :nRadius := 12
+         :lFillShape := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oLB_VencidoT := TLabel():New( ::oSH_Vencido )
+            :SetBounds( 10, 0, 210, 22 )
+            :cText := "Vencido"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+            :oCursor := IDC_HAND
+            :Create()
+         END
+
+         WITH OBJECT ::oLB_Vencido := TLabel():New( ::oSH_Vencido )
+            :SetBounds( 10, 22, 210, 31 )
+            :cText := "0.00"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 16, 0, 400 )
+            :oCursor := IDC_HAND
+            :nClrText := 0x2323BE
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oSH_SinComp := TShape():New( ::oBV_Tarjetas )
+         :SetBounds( 480, 0, 250, 55 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nClrPane := 0xF1F7F8
+         :nShapeType := stRECTANGLE
+         :nClrLine := 0x78B1BC
+         :nRadius := 12
+         :lFillShape := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oLB_SinCompT := TLabel():New( ::oSH_SinComp )
+            :SetBounds( 10, 0, 230, 22 )
+            :cText := "Pagos sin complemento"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+            :oCursor := IDC_HAND
+            :Create()
+         END
+
+         WITH OBJECT ::oLB_SinComp := TLabel():New( ::oSH_SinComp )
+            :SetBounds( 10, 22, 230, 31 )
+            :cText := "0 pagos"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 16, 0, 400 )
+            :oCursor := IDC_HAND
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oSH_SinTimbrar := TShape():New( ::oBV_Tarjetas )
+         :SetBounds( 740, 0, 230, 55 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nClrPane := 0xF1F7F8
+         :nShapeType := stRECTANGLE
+         :nClrLine := 0x78B1BC
+         :nRadius := 12
+         :lFillShape := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oLB_SinTimbrarT := TLabel():New( ::oSH_SinTimbrar )
+            :SetBounds( 10, 0, 210, 22 )
+            :cText := "Complementos sin timbrar"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+            :oCursor := IDC_HAND
+            :Create()
+         END
+
+         WITH OBJECT ::oLB_SinTimbrar := TLabel():New( ::oSH_SinTimbrar )
+            :SetBounds( 10, 22, 210, 31 )
+            :cText := "0 pagos"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 10
+            :nAlignMarginRight := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 16, 0, 400 )
+            :oCursor := IDC_HAND
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+   WITH OBJECT ::oBV_Filtros := TBevel():New( Self )
+      :SetBounds( 10, 91, 1294, 36 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginBottom := 3
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Mostrar := TLabel():New( ::oBV_Filtros )
+         :SetBounds( 0, 0, 59, 36 )
+         :cText := "Mostrar"
+         :nAlign := alLEFT
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxFiltro := TCombobox():New( ::oBV_Filtros )
+         :SetBounds( 63, 5, 240, 29 )
+         :cText := "Con saldo"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 4
+         :nAlignMarginTop := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 12, 0, 400 )
+         :aItems := { "Con saldo", "Vencidas", "Pagos sin complemento", "Complemento sin timbrar", "Liquidadas", "Todas" }
+         :nIndex := 1
+         :nStyle := csDROPDOWNLIST
+         :Create()
+      END
+
+      WITH OBJECT ::oLB_Cliente := TLabel():New( ::oBV_Filtros )
+         :SetBounds( 323, 0, 140, 36 )
+         :cText := "Cliente, RFC o folio"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 20
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oED_Cliente := TEdit():New( ::oBV_Filtros )
+         :SetBounds( 467, 4, 280, 28 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 4
+         :nAlignMarginTop := 4
+         :nAlignMarginBottom := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :Value := ""
+         :nCharCase := ecUPPERCASE
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBuscar := TGlassBtn():New( ::oBV_Filtros )
+         :SetBounds( 757, 1, 45, 34 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 1
+         :nAlignMarginBottom := 1
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :oBitmaps := "BucarPeriodo_32"
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+   WITH OBJECT ::oBV_Botones := TBevel():New( Self )
+      :SetBounds( 10, 130, 1294, 36 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginBottom := 3
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnRegistrarPago := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 0, 1, 150, 34 )
+         :cText := "Registrar pago"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 0
+         :nAlignMarginTop := 1
+         :nAlignMarginBottom := 1
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnGenerarComp := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 158, 1, 175, 34 )
+         :cText := "Generar complemento"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 1
+         :nAlignMarginBottom := 1
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnTimbrarComp := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 341, 1, 175, 34 )
+         :cText := "Timbrar complemento"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 1
+         :nAlignMarginBottom := 1
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnVerComp := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 524, 1, 160, 34 )
+         :cText := "Ver complementos"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 1
+         :nAlignMarginBottom := 1
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnEstadoCuenta := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 692, 1, 155, 34 )
+         :cText := "Estado de cuenta"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 1
+         :nAlignMarginBottom := 1
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwPPD := TDbBrowseMod():New( Self )
+      :SetBounds( 0, 169, 1304, 366 )
+      :nAlign := alCLIENT
+      :nBorderStyle := bvNONE
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Folio"
+         :nWidth := 90
+         :oDataField := "folio_factura"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Fecha"
+         :nWidth := 90
+         :oDataField := "fecha_factura"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Cliente"
+         :nWidth := 240
+         :oDataField := "nom_cliente"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Total"
+         :cPicture := "9,999,999.99"
+         :nWidth := 105
+         :nDataAlignment := taRIGHT
+         :oDataField := "importe_cargo"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Pagado"
+         :cPicture := "9,999,999.99"
+         :nWidth := 105
+         :nDataAlignment := taRIGHT
+         :oDataField := "pagado"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Saldo"
+         :cPicture := "9,999,999.99"
+         :nWidth := 105
+         :nDataAlignment := taRIGHT
+         :oDataField := "saldo_documento"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Vencimiento"
+         :nWidth := 95
+         :oDataField := "fecha_vencimiento"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Días vencidos"
+         :cPicture := "9999"
+         :nWidth := 95
+         :nDataAlignment := taRIGHT
+         :oDataField := "dias_vencidos"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Estado"
+         :nWidth := 95
+         :oDataField := "estado_vencimiento"
+         :Create()
+      END
+
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
+         :cHeader := "Complemento"
+         :nWidth := 110
+         :oDataField := "estado_complemento"
+         :Create()
+      END
+
+      :nRowHeight := 25
+      :nClrDivider := 0xE0B089
+      :nClrHeaderPane := 0xEAEAEA
+      :nClrHeaderHotPane := 0xDDDDDD
+      :lColumnSeparator := .T.
+      :lHotTrack := .F.
+      :oDataSet := ::oSQLPPD
+      :Create()
+   END
+
+RETURN Self

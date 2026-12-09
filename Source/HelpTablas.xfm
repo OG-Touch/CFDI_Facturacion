@@ -1,0 +1,122 @@
+METHOD CreateForm( lCreate ) CLASS TFormHelpTablas
+
+   IF lCreate
+      ::SetBounds( 715, 298, 472, 370 )
+      ::SetClientSize( 456, 331 )
+      ::cText := "Tablas de catatlogo..."
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 0, 456, 34 )
+      :nAlign := alTOP
+      :nClrPane := 0xBCCDB1
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDADADA
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Seek := TLabel():New( ::oBevel2 )
+         :SetBounds( 30, 7, 352, 22 )
+         :nClrPane := clWhite
+         :lTransparent := .F.
+         :lAutoSize := .F.
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 279, 456, 52 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xB6C8A8
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDFE7DA
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnOkTablas := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 250, 8, 90, 36 )
+         :cText := "Aceptar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "Ok_Blue_24"
+         :OnClick := "BtnOkTablasClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelTablas := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 344, 8, 90, 36 )
+         :cText := "Cancelar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22Red"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAgregar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 13, 9, 34, 30 )
+         :cBalloon := "Agregar un nuevo registro"
+         :nVAlignment := vaBOTTOM
+         :oBitmaps := "New_16x16"
+         :nOrientation := orTOP
+         :OnClick := "BtnAgregarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnEditar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 48, 9, 34, 30 )
+         :cBalloon := "Modificar el registro seleccionado"
+         :nVAlignment := vaBOTTOM
+         :oBitmaps := "Edit_16x16"
+         :nOrientation := orTOP
+         :OnClick := "BtnEditarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBorrar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 83, 9, 34, 30 )
+         :cBalloon := "Eliminar el registro seleccionado"
+         :nVAlignment := vaBOTTOM
+         :oBitmaps := "Delete_16x16"
+         :nOrientation := orTOP
+         :OnClick := "BtnBorrarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwTabla := TDBBrowse():New( Self )
+      :SetBounds( 2, 36, 452, 241 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 2
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 2
+      :nAlignMarginBottom := 2
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nBorderStyle := bvNONE
+      WITH OBJECT TBrwRecSel():New( ::oBrwTabla )
+         :nWidth := 20
+         :Create()
+      END
+
+      :nColDividerStyle := blLIGHTGRAY
+      :nMarqueeStyle := bmHIGHLROWRC
+      :nClrAltPane := 0xF9F9F9
+      :nClrSelPane := clSilver
+      :nClrSelFocusText := clBlack
+      :nClrSelFocusPane := 0xC5BEAF
+      :lAllowEdit := .F.
+      :lFastEdit := .T.
+      :OnDblClick := "BrwTablaDblClick"
+      :OnSeek := "BrwTablaSeek"
+      :Create()
+   END
+
+RETURN Self

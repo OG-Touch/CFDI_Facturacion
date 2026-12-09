@@ -1,0 +1,229 @@
+METHOD CreateForm( lCreate ) CLASS TFormFirmas
+
+   IF lCreate
+      ::SetBounds( 465, 147, 673, 512 )
+      ::SetClientSize( 657, 474 )
+      ::cText := "Directorio de Firmas"
+      ::oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      ::nClrPane := clWhite
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "EditWindows"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 17, 16, 600, 56 )
+      :cText := "Representante Legal"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oRepLegal := TEdit():New( ::oGroupBox1 )
+         :SetBounds( 9, 21, 450, 20 )
+         :Value := ""
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox2 := TGroupBox():New( Self )
+      :SetBounds( 17, 75, 600, 72 )
+      :cText := "Autoriza"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 10, 21, 43, 14 )
+         :cText := "Nombre"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel2 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 10, 45, 35, 14 )
+         :cText := "Puesto"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oNomAutoriza := TEdit():New( ::oGroupBox2 )
+         :SetBounds( 67, 18, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oPuestoAutoriza := TEdit():New( ::oGroupBox2 )
+         :SetBounds( 67, 42, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox3 := TGroupBox():New( Self )
+      :SetBounds( 17, 153, 600, 72 )
+      :cText := "Visto Bueno"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel3 := TLabel():New( ::oGroupBox3 )
+         :SetBounds( 10, 21, 43, 14 )
+         :cText := "Nombre"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel4 := TLabel():New( ::oGroupBox3 )
+         :SetBounds( 10, 45, 35, 14 )
+         :cText := "Puesto"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oPuestoVisto := TEdit():New( ::oGroupBox3 )
+         :SetBounds( 67, 42, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oNomVisto := TEdit():New( ::oGroupBox3 )
+         :SetBounds( 67, 18, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox4 := TGroupBox():New( Self )
+      :SetBounds( 17, 230, 600, 72 )
+      :cText := "Revisa"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel5 := TLabel():New( ::oGroupBox4 )
+         :SetBounds( 10, 21, 43, 14 )
+         :cText := "Nombre"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oNomRevisa := TEdit():New( ::oGroupBox4 )
+         :SetBounds( 67, 18, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oPuestoRevisa := TEdit():New( ::oGroupBox4 )
+         :SetBounds( 67, 42, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel6 := TLabel():New( ::oGroupBox4 )
+         :SetBounds( 10, 45, 35, 14 )
+         :cText := "Puesto"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox5 := TGroupBox():New( Self )
+      :SetBounds( 17, 308, 600, 72 )
+      :cText := "Paga"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel7 := TLabel():New( ::oGroupBox5 )
+         :SetBounds( 10, 21, 43, 14 )
+         :cText := "Nombre"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oNomPaga := TEdit():New( ::oGroupBox5 )
+         :SetBounds( 67, 18, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel8 := TLabel():New( ::oGroupBox5 )
+         :SetBounds( 10, 45, 35, 14 )
+         :cText := "Puesto"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Create()
+      END
+
+      WITH OBJECT ::oPuestoPaga := TEdit():New( ::oGroupBox5 )
+         :SetBounds( 67, 42, 500, 20 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :Value := ""
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 412, 657, 62 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xEEF2F4
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnBmpOk := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 389, 15, 110, 36 )
+         :cText := "Aceptar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Bitstream Vera Sans", 10, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "OkBlue_22"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpCancel := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 505, 15, 110, 36 )
+         :cText := "Cancelar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Bitstream Vera Sans", 10, 0, 400 )
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 409, 657, 3 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xC29F78
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xA9AB00
+      :Create()
+   END
+
+RETURN Self

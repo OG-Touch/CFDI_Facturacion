@@ -1,0 +1,397 @@
+METHOD CreateForm( lCreate ) CLASS TFormComplementosCxC
+
+   IF lCreate
+      ::SetBounds( 150, 100, 1196, 700 )
+      ::SetClientSize( 1180, 661 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Complemento de pago con varios pagos"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "calender"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   ::oMemClientes := TMemDataSet():Create( Self )
+
+   ::oMemPagos := TMemDataSet():Create( Self )
+
+   WITH OBJECT ::oSH_Titulo := TShape():New( Self )
+      :SetBounds( 10, 5, 1160, 30 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Titulo := TLabel():New( ::oSH_Titulo )
+         :SetBounds( 0, 0, 1160, 30 )
+         :cText := "GENERAR COMPLEMENTO DE PAGO  -  marque los pagos del cliente que ampara el complemento"
+         :nAlign := alCLIENT
+         :nAlignment := taCENTER
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+   WITH OBJECT ::oSH_Botones := TShape():New( Self )
+      :SetBounds( 10, 600, 1160, 51 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCerrar := TGlassBtn():New( ::oSH_Botones )
+         :SetBounds( 1010, 5, 120, 41 )
+         :cText := "Cerrar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 30
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnCerrarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnGenerar := TGlassBtn():New( ::oSH_Botones )
+         :SetBounds( 832, 5, 170, 41 )
+         :cText := "Generar complemento"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 8
+         :nAlignMarginBottom := 5
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := "BtnGenerarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnMarcarTodos := TGlassBtn():New( ::oSH_Botones )
+         :SetBounds( 10, 5, 120, 41 )
+         :cText := "Marcar todos"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :nClrPane := 0xB9D9F0
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
+         :OnClick := "BtnMarcarTodosClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnDesmarcar := TGlassBtn():New( ::oSH_Botones )
+         :SetBounds( 138, 5, 120, 41 )
+         :cText := "Desmarcar"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 8
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :nClrPane := 0xB9D9F0
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
+         :OnClick := "BtnDesmarcarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oLB_Resumen := TLabel():New( ::oSH_Botones )
+         :SetBounds( 270, 5, 554, 41 )
+         :cText := "Marcados: 0"
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 12
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 8
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+   WITH OBJECT ::oSH_Clientes := TShape():New( Self )
+      :SetBounds( 10, 40, 400, 555 )
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Clientes := TLabel():New( ::oSH_Clientes )
+         :SetBounds( 10, 8, 380, 22 )
+         :cText := "Clientes con pagos sin complemento"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 10
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oBrwClientes := TDBBrowse():New( ::oSH_Clientes )
+         :SetBounds( 7, 35, 386, 513 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 7
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 7
+         :nAlignMarginBottom := 7
+         :nBorderStyle := bvNONE
+         WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Clave"
+            :nWidth := 70
+            :oDataField := "cl_id_cliente"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :cHeader := "Cliente"
+            :nWidth := 170
+            :oDataField := "cl_nombre"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Pagos"
+            :nAlignment := taCENTER
+            :nWidth := 45
+            :oDataField := "cl_pagos"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Total"
+            :cPicture := "@Z 999,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 95
+            :oDataField := "cl_total"
+            :Create()
+         END
+
+         WITH OBJECT TBrwRecSel():New( ::oBrwClientes )
+            :nWidth := 20
+            :Create()
+         END
+
+         :nColDividerStyle := blLIGHTGRAY
+         :nHeaderHeight := 30
+         :nRowHeight := 25
+         :lHScroll := bsNO
+         :oDataSet := ::oMemClientes
+         :OnChange := "BrwClientesChange"
+         :Create()
+      END
+
+   WITH OBJECT ::oSH_Pagos := TShape():New( Self )
+      :SetBounds( 415, 40, 755, 555 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nClrPane := 0xE2EEEF
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0xACCED2
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Cliente := TLabel():New( ::oSH_Pagos )
+         :SetBounds( 10, 8, 735, 22 )
+         :cText := "Pagos sin complemento"
+         :nAlign := alTOP
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oLB_Ayuda := TLabel():New( ::oSH_Pagos )
+         :SetBounds( 10, 33, 735, 18 )
+         :cText := "Doble clic o barra espaciadora para marcar. En rojo: ya paso la fecha limite (dia 5 del mes siguiente). Las remisiones no entran al complemento."
+         :nAlign := alTOP
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 9, 0, 400 )
+         :nClrText := 0x585858
+         :lAutoSize := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oBrwPagos := TDBBrowse():New( ::oSH_Pagos )
+         :SetBounds( 7, 56, 741, 492 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 7
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 7
+         :nAlignMarginBottom := 7
+         :nBorderStyle := bvNONE
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :cHeader := "Sel"
+            :nAlignment := taCENTER
+            :nBmpAlignment := taCENTER
+            :nWidth := 40
+            :oDataField := "pg_sel"
+            :OnGetData := "BrwPagosSelGetData"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Pago"
+            :nAlignment := taCENTER
+            :nWidth := 55
+            :oDataField := "pg_id_pago"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Fecha"
+            :nAlignment := taCENTER
+            :nWidth := 90
+            :oDataField := "pg_fecha"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :cHeader := "Forma de pago"
+            :nWidth := 150
+            :oDataField := "pg_forma"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :cHeader := "Referencia"
+            :nWidth := 100
+            :oDataField := "pg_referencia"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Importe"
+            :cPicture := "@Z 999,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 105
+            :oDataField := "pg_importe"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "A facturas"
+            :cPicture := "@Z 999,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 105
+            :oDataField := "pg_facturas"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :cHeader := "Remisiones (no entra)"
+            :cPicture := "@Z 999,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 105
+            :oDataField := "pg_remisiones"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwPagos )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+            :cHeader := "Fecha límite"
+            :nAlignment := taCENTER
+            :nWidth := 95
+            :oDataField := "pg_limite"
+            :OnDrawCell := "BrwPagosDrawCell"
+            :Create()
+         END
+
+         WITH OBJECT :oImageList
+            :nWidth := 16
+            :nHeight := 16
+            :Add( "Marcado_16" )
+            :Add( "DesMarcado_16" )
+         END
+         WITH OBJECT TBrwRecSel():New( ::oBrwPagos )
+            :nWidth := 20
+            :Create()
+         END
+
+         :nColDividerStyle := blLIGHTGRAY
+         :nHeaderHeight := 30
+         :nRowHeight := 25
+         :oDataSet := ::oMemPagos
+         :OnDblClick := "BrwPagosDblClick"
+         :OnKeyDown := "BrwPagosKeyDown"
+         :Create()
+      END
+
+RETURN Self

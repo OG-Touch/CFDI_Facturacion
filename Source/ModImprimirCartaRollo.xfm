@@ -1,0 +1,92 @@
+METHOD CreateForm( lCreate ) CLASS TFormImprimirCFDI
+
+   IF lCreate
+      ::SetBounds( 650, 374, 398, 213 )
+      ::SetClientSize( 382, 174 )
+      ::cText := "Imprimir CFDI"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "Printer1"
+      ::lCentered := .T.
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 0, 382, 2 )
+      :nAlign := alTOP
+      :nClrPane := 0x6FB0A4
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x5AA596
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_Botones := TBevel():New( Self )
+      :SetBounds( 0, 2, 382, 172 )
+      :nAlign := alCLIENT
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oBV_Botones )
+         :SetBounds( 0, 115, 382, 57 )
+         :nAlign := alBOTTOM
+         :nClrPane := 0xABD1C9
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0x5AA596
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnClose := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 123, 12, 117, 35 )
+            :cText := "Cancelar"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+            :lCancel := .T.
+            :nModalResult := mrCANCEL
+            :Create()
+         END
+
+      WITH OBJECT ::oBtnUnProducto := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 20, 20, 165, 75 )
+         :cText := e"Imprimir CFDI\r en Tamaño carta"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 20
+         :nAlignMarginTop := 20
+         :nAlignMarginBottom := 20
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+         :nModalResult := mrOK
+         :lMultiLine := .T.
+         :nClrPane := 0x49D7DA
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x177375
+         :nClrShine := 0x219FA3
+         :OnClick := "BtnUnProductoClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnResumenAcumulado := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( 200, 20, 165, 75 )
+         :cText := e"Imprimir CFDI\ren Rollo térmico"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 15
+         :nAlignMarginTop := 20
+         :nAlignMarginBottom := 20
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+         :nModalResult := mrOK
+         :lMultiLine := .T.
+         :nClrPane := 0x49D7DA
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x177375
+         :nClrShine := 0x219FA3
+         :OnClick := "BtnResumenAcumuladoClick"
+         :Create()
+      END
+
+RETURN Self

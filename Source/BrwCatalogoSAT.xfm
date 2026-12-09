@@ -1,0 +1,236 @@
+METHOD CreateForm( lCreate ) CLASS TFormCatalogoSAT
+
+   IF lCreate
+      ::SetBounds( -8, -8, 1382, 744 )
+      ::SetClientSize( 1366, 705 )
+      ::cText := "..."
+      ::oFont := TFont():Create( "MS Sans Serif", 8, 0, 400 )
+      ::nClrPane := clWhite
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oExplorerBar1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 228, 705 )
+      :nAlign := alLEFT
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBV_Titulo := TBevel():New( ::oExplorerBar1 )
+         :SetBounds( 0, 0, 228, 38 )
+         :nAlign := alTOP
+         :nClrPane := 0x95EAFF
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0x40D9FF
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel64 := TLabel():New( ::oBV_Titulo )
+            :SetBounds( 42, 6, 121, 26 )
+            :cText := "Catalogos SAT"
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI", 14, 0, 400 )
+            :nClrText := 0x005353
+            :Create()
+         END
+
+      WITH OBJECT ::oOptionList1 := TOptionList():New( ::oExplorerBar1 )
+         :SetBounds( 0, 48, 228, 497 )
+         :nAlign := alTOP
+         :nAlignMarginTop := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+         :nClrText := 0x8C4600
+         :nHotStyle := hsMENUXP
+         WITH OBJECT :AddItem( "Aduanas" )
+            :OnClick := "CatAduanas"
+         END
+         :AddSeparator()
+         :AddItem( "Productos y Servicios" )
+         :AddSeparator()
+         :AddItem( "Unidades de Medida" )
+         :AddSeparator()
+         :AddItem( "Codigo Postal" )
+         :AddSeparator()
+         :AddItem( "Formas de Pago" )
+         :AddSeparator()
+         :AddItem( "Tipos de Impuestos" )
+         :AddSeparator()
+         :AddItem( "Métodos de Pago" )
+         :AddSeparator()
+         :AddItem( "Divisas o Monedas" )
+         :AddSeparator()
+         :AddItem( "Paises" )
+         :AddSeparator()
+         :AddItem( "Regimen Fiscal" )
+         :AddSeparator()
+         :AddItem( "Tasas o Cuotas" )
+         :AddSeparator()
+         :AddItem( "Tipos de CFDI" )
+         :AddSeparator()
+         :AddItem( "Tipos de Comprobantes" )
+         :AddSeparator()
+         :AddItem( "Bancos" )
+         :Create()
+      END
+
+   WITH OBJECT ::oSplitter1 := TSplitter():New( Self )
+      :SetBounds( 228, 0, 4, 705 )
+      :nAlign := alLEFT
+      :nClrPane := 0x40D9FF
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 232, 0, 1134, 38 )
+      :nAlign := alTOP
+      :nClrPane := 0x95EAFF
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Titulos := TLabel():New( ::oBevel1 )
+         :SetBounds( 13, 6, 121, 26 )
+         :cText := "Catalogos SAT"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 14, 0, 400 )
+         :nClrText := 0x005353
+         :Create()
+      END
+
+   WITH OBJECT ::oPagesSAT := TPages():New( Self )
+      :SetBounds( 232, 43, 1134, 662 )
+      :nAlign := alCLIENT
+      :nAlignMarginTop := 5
+      :lTransparent := .T.
+      :nBorderStyle := bvETCHED
+      :nIndex := 5
+      ::oPageAduanas := TPage():Create( ::oPagesSAT )
+
+      ::oPageProductos := TPage():Create( ::oPagesSAT )
+
+      ::oPageUnidades := TPage():Create( ::oPagesSAT )
+
+      ::oPageCodigos := TPage():Create( ::oPagesSAT )
+
+      ::oPageFormasPago := TPage():Create( ::oPagesSAT )
+
+      :Create()
+   END
+
+         WITH OBJECT ::oBevel2 := TBevel():New( ::oPageAduanas )
+            :SetBounds( 0, 0, 576, 236 )
+            :nAlign := alTOP
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel5 := TBevel():New( ::oBevel2 )
+               :SetBounds( 0, 0, 576, 28 )
+               :nAlign := alTOP
+               :nClrPane := 0x6FC4B7
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel65 := TLabel():New( ::oBevel5 )
+                  :SetBounds( 12, 2, 63, 22 )
+                  :cText := "Aduanas"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+                  :nClrText := clBlack
+                  :nClrPane := clBlack
+                  :Create()
+               END
+
+            WITH OBJECT ::oBrwAduanas := TDBBrowse():New( ::oBevel2 )
+               :SetBounds( 0, 28, 612, 208 )
+               :nAlign := alLEFT
+               WITH OBJECT TBrwRecSel():New( ::oBrwAduanas )
+                  :nWidth := 20
+                  :Create()
+               END
+
+               :Create()
+            END
+
+         WITH OBJECT ::oBevel6 := TBevel():New( ::oPageAduanas )
+            :SetBounds( 0, 236, 576, 213 )
+            :nAlign := alTOP
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel7 := TBevel():New( ::oBevel6 )
+               :SetBounds( 0, 0, 576, 28 )
+               :nAlign := alTOP
+               :nClrPane := 0x6FC4B7
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel66 := TLabel():New( ::oBevel7 )
+                  :SetBounds( 12, 2, 87, 22 )
+                  :cText := "Pedimentos"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+                  :nClrText := clBlack
+                  :nClrPane := clBlack
+                  :Create()
+               END
+
+            WITH OBJECT ::oBrwPedimentos := TDBBrowse():New( ::oBevel6 )
+               :SetBounds( 0, 28, 612, 185 )
+               :nAlign := alLEFT
+               WITH OBJECT TBrwRecSel():New( ::oBrwPedimentos )
+                  :nWidth := 20
+                  :Create()
+               END
+
+               :Create()
+            END
+
+         WITH OBJECT ::oBevel8 := TBevel():New( ::oPageAduanas )
+            :SetBounds( 0, 449, 576, 22 )
+            :nAlign := alCLIENT
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel9 := TBevel():New( ::oBevel8 )
+               :SetBounds( 0, 0, 576, 28 )
+               :nAlign := alTOP
+               :nClrPane := 0x6FC4B7
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel67 := TLabel():New( ::oBevel9 )
+                  :SetBounds( 12, 2, 64, 22 )
+                  :cText := "Patentes"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+                  :nClrText := clBlack
+                  :nClrPane := clBlack
+                  :Create()
+               END
+
+            WITH OBJECT ::oBrwPatentes := TDBBrowse():New( ::oBevel8 )
+               :SetBounds( 0, 28, 612, 0 )
+               :nAlign := alLEFT
+               WITH OBJECT TBrwRecSel():New( ::oBrwPatentes )
+                  :nWidth := 20
+                  :Create()
+               END
+
+               :Create()
+            END
+
+RETURN Self

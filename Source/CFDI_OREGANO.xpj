@@ -1,0 +1,288 @@
+<?xml version="1.0"?>
+<Project>
+   <Type Value="exe"/>
+   <Description Value="Factura-CFDI, Facturación Electrónica Transparente y Sencilla"/>
+   <Output Value="\GaboSoftware\CFDI_DONALDO\CFDI_OREGANO.exe"/>
+   <XailerVersion Value="9.2"/>
+   <Compiler Value="Harbour"/>
+   <CCompiler Value="MinGW"/>
+   <Font Value="MS Sans Serif,8"/>
+   <MainModule Value="CFDI_OREGANO.prg"/>
+   <MultipleInstances Value="Y"/>
+   <XPManifest Value="Y"/>
+   <Icon Value="A00CFDI"/>
+   <Parameters Value=""/>
+   <Version>
+      <Version Value="2026.10"/>
+      <Release Value="1"/>
+      <Build Value="1"/>
+      <Company Value="ASISTENCIA EN SISTEMAS DE INFORMACION"/>
+      <CopyRight Value="Asistencia en Sistemas de Información y Desarrollo de Software"/>
+      <TradeMarks Value="Gabriel Ornelas, Tuxtla Gutierrez, Chiapas. Mexico"/>
+      <Comments Value="Factura Electrónica 4.0 ERP de Cuentas por Cobrar"/>
+   </Version>
+   <Directories>
+      <SourceDir Value="Source"/>
+      <IncludeDir Value="Include"/>
+      <ResourceDir Value="Resource"/>
+      <ObjDir Value="Obj"/>
+   </Directories>
+   <Options>
+      <AutomaticMemvarDeclaration Value="N"/>
+      <DebugInfo Value="N"/>
+      <SuppressLineNumberInformation Value="N"/>
+      <SuppressShortcutting Value="N"/>
+      <WarnningLevel Value="1"/>
+      <MoreOptions Value=""/>
+      <MoreCOpt Value=""/>
+      <MapFile Value="Y"/>
+      <ConsoleMode Value="N"/>
+      <MoreLinkOpt Value=""/>
+   </Options>
+   <Apache>
+      <Run Value="0"/>
+      <Url Value=""/>
+      <ExternalNavigator Value="N"/>
+      <Copy Value="N"/>
+      <Dir Value=""/>
+      <FileTypes Value=""/>
+   </Apache>
+   <Export>
+      <Dir Value=""/>
+      <Source Value="Y"/>
+      <Exe Value="N"/>
+      <Bin Value="N"/>
+      <Resource Value="Y"/>
+      <ResourceAll Value="N"/>
+      <ErrorLog Value="N"/>
+      <Subprojects Value="Y"/>
+   </Export>
+   <Clean>
+      <All Value="Y"/>
+   </Clean>
+   <FinalExe>
+      <FullCompile Value="Y"/>
+      <TlbInfo Value="N"/>
+      <UpxCompress Value="N"/>
+      <CompressFlags Value="--compress-exports=0 --compress-icon=0"/>
+      <SignApp Value="N"/>
+      <CertName Value=""/>
+      <Installer Value="N"/>
+      <InstallerFlags Value=""/>
+      <SignInstaller Value="N"/>
+      <InstallerFile Value=""/>
+   </FinalExe>
+   <VCS>
+      <Type Value="None"/>
+   </VCS>
+   <Files>
+      <File Filename="CFDI_OREGANO.prg"/>
+      <File Filename="MenuCFDI.prg"/>
+      <File Filename="BrwArticulos.prg"/>
+      <File Filename="BrwPedidos.prg"/>
+      <File Filename="BrwCatalogoSAT.prg"/>
+      <File Filename="BrwFacturasOG.prg"/>
+      <File Filename="BrwFacturasBudget.prg"/>
+      <File Filename="BrwDetallePartidas.prg"/>
+      <File Filename="BrwFacturasSIA.prg"/>
+      <File Filename="BrwRemisiones.prg"/>
+      <File Filename="BrwFacturasGeneral.prg"/>
+      <File Filename="BrwDetalleDR.prg"/>
+      <File Filename="BrwDetallePagos.prg"/>
+      <File Filename="BrwFacturasSOS.prg"/>
+      <File Filename="BrwFoliosDeVenta.prg"/>
+      <File Filename="BrwFacturasHanasho.prg"/>
+      <File Filename="BrwFacturasRozep.prg"/>
+      <File Filename="BrwPartidasRemisiones.prg"/>
+      <File Filename="HelpClientes.prg"/>
+      <File Filename="CapNotas.prg"/>
+      <File Filename="AbcSucursales.prg"/>
+      <File Filename="AbcClientes.prg"/>
+      <File Filename="AbcPartidas.prg"/>
+      <File Filename="AbcNominas.prg"/>
+      <File Filename="AbcItems.prg"/>
+      <File Filename="AbcPartidasPedidos.prg"/>
+      <File Filename="AbcComplementoINE.prg"/>
+      <File Filename="ModAcceso.prg"/>
+      <File Filename="ModFiltrar.prg"/>
+      <File Filename="ModPieFactura.prg"/>
+      <File Filename="ModFirmas.prg"/>
+      <File Filename="ModDescripArticulo.prg"/>
+      <File Filename="ModZipSendEmail.prg"/>
+      <File Filename="ModGetPassword.prg"/>
+      <File Filename="ModSubTotales.prg"/>
+      <File Filename="ModImprime.prg"/>
+      <File Filename="ModAsistenteExcel.prg"/>
+      <File Filename="ModGenerarPDF.prg"/>
+      <File Filename="ModClientes.prg"/>
+      <File Filename="ModFormasDePago.prg"/>
+      <File Filename="ModEditRFC.prg"/>
+      <File Filename="ModImprimeRemision.prg"/>
+      <File Filename="ModFolioVenta.prg"/>
+      <File Filename="ModImprimirCartaRollo.prg"/>
+      <File Filename="ModCuentaFacturada.prg"/>
+      <File Filename="ModSugerenciaSAT.prg"/>
+      <File Filename="ModPrimeraVez.prg"/>
+      <File Filename="ModVisorPDF.prg"/>
+      <File Filename="ModBlatNew.prg"/>
+      <File Filename="Mod_Cfdi40.prg"/>
+      <File Filename="ModCancelarCFDI.prg"/>
+      <File Filename="ModAdvantageDS.prg"/>
+      <File Filename="ModCalculator.prg"/>
+      <File Filename="ModBuscaClientes.prg"/>
+      <File Filename="ModFacturasIA.prg"/>
+      <File Filename="ModRegresarFolios.prg"/>
+      <File Filename="ModRangoFechas.prg"/>
+      <File Filename="ModFacturasParaPagos.prg"/>
+      <File Filename="ModAbcDatosFiscales.prg"/>
+      <File Filename="ModComplementoDePago.prg"/>
+      <File Filename="ModCrearFacturaDeli.prg"/>
+      <File Filename="ModFacturasCliente.prg"/>
+      <File Filename="Mod_VirtualXML_OG.prg"/>
+      <File Filename="Mod_ToolsCFDI.prg"/>
+      <File Filename="Mod_VirtualXML_CFDI.prg"/>
+      <File Filename="Mod_VirtualXML_API.prg"/>
+      <File Filename="Mod_VirtualXML_Rentas.prg"/>
+      <File Filename="Mod_ReciboHonorarios.prg"/>
+      <File Filename="ModProcesarTotales.prg"/>
+      <File Filename="ModDatosFiscales.prg"/>
+      <File Filename="HelpArticulos.prg"/>
+      <File Filename="WebBrowser.prg"/>
+      <File Filename="BuscaArticulos.prg"/>
+      <File Filename="RepMensual.prg"/>
+      <File Filename="TSplash.prg"/>
+      <File Filename="HelpTablaSAT.prg"/>
+      <File Filename="HelpEmpleados.prg"/>
+      <File Filename="HelpTablas.prg"/>
+      <File Filename="AbcTablas.prg"/>
+      <File Filename="HelpTablaSIA.prg"/>
+      <File Filename="Messages.prg"/>
+      <File Filename="MessageBoxOG.prg"/>
+      <File Filename="HelpLeyendas.prg"/>
+      <File Filename="ModCxC.prg"/>
+      <File Filename="ModAbonosCxC.prg"/>
+      <File Filename="ModMovimientosCxC.prg"/>
+      <File Filename="ModDetallePagoCxC.prg"/>
+      <File Filename="ModDoctosAbiertos.prg"/>
+      <File Filename="ModCxCUtilidades.prg"/>
+      <File Filename="ModCxCDashBoard.prg"/>
+      <File Filename="SeguridadCxC.prg"/>
+      <File Filename="ModSeleccionDocumentosCxC.prg"/>
+      <File Filename="ModCambiarPasswordCxC.prg"/>
+      <File Filename="ModVerComplementoPago.prg"/>
+      <File Filename="ModEnvioDeCorreo.prg"/>
+      <File Filename="ModConfigurarCorreo.prg"/>
+      <File Filename="ModWhatsApp.prg"/>
+      <File Filename="TOreganoXML.prg"/>
+      <File Filename="swsapien.prg"/>
+      <File Filename="xcstr.prg"/>
+      <File Filename="datetime.c"/>
+      <File Filename="ModBackupMariaDB.prg"/>
+      <File Filename="TImprimePDF.prg"/>
+      <File Filename="TUtilPDF.prg"/>
+      <File Filename="DarkForm.prg"/>
+      <File Filename="OreganoSMTP.prg"/>
+      <File Filename="NUM2LETRAS.PRG"/>
+      <File Filename="FastRepH.prg"/>
+      <File Filename="TRespaldoMariaDB.prg"/>
+      <File Filename="ModXML2SQL.prg"/>
+      <File Filename="cfdi_sign.prg"/>
+      <File Filename="xlsxml.prg"/>
+      <File Filename="xlsxml_s.prg"/>
+      <File Filename="xlsxml_y.prg"/>
+      <File Filename="CFDI.rc"/>
+      <File Filename="ModXml2SQLPDF.prg"/>
+      <File Filename="BrwFacturasHonorarios.prg"/>
+      <File Filename="Mod_PDF_Basico.prg"/>
+      <File Filename="ModImprimeRollo.prg"/>
+      <File Filename="ModVerHTML.prg"/>
+      <File Filename="OreganoCancelar.prg"/>
+   </Files>
+   <Libraries>
+      <Library Filename="[xailer]xailer" First="Y"/>
+      <Library Filename="[xailer]xailertcls"/>
+      <Library Filename="[xailer]samples"/>
+      <Library Filename="[xailer]sqlite"/>
+      <Library Filename="[xailer]mariadb"/>
+      <Library Filename="[xailer]mysql" Link="N"/>
+      <Library Filename="[xailer]xailer.res"/>
+      <Library Filename="[xailer]xailermsg.res"/>
+      <Library Filename="[xailer]Oregano"/>
+      <Library Filename="[harbour]hbhpdf" First="Y"/>
+      <Library Filename="[harbour]libhpdf" First="Y"/>
+      <Library Filename="[harbour]hbextern"/>
+      <Library Filename="[harbour]hbdebug"/>
+      <Library Filename="[harbour]png"/>
+      <Library Filename="[harbour]hbvm" Link="N"/>
+      <Library Filename="[harbour]hbvmmt"/>
+      <Library Filename="[harbour]hbrtl"/>
+      <Library Filename="[harbour]hblang"/>
+      <Library Filename="[harbour]hbcpage"/>
+      <Library Filename="[harbour]hbuddall"/>
+      <Library Filename="[harbour]hbrdd"/>
+      <Library Filename="[harbour]hbusrrdd"/>
+      <Library Filename="[harbour]rddntx"/>
+      <Library Filename="[harbour]rddcdx"/>
+      <Library Filename="[harbour]rddnsx" Link="N"/>
+      <Library Filename="[harbour]rddfpt"/>
+      <Library Filename="[harbour]rddads"/>
+      <Library Filename="[harbour]ace32"/>
+      <Library Filename="[harbour]hbhsx"/>
+      <Library Filename="[harbour]hbsix"/>
+      <Library Filename="[harbour]hbmacro"/>
+      <Library Filename="[harbour]hbcplr"/>
+      <Library Filename="[harbour]hbpp"/>
+      <Library Filename="[harbour]hbcommon"/>
+      <Library Filename="[harbour]hbtip"/>
+      <Library Filename="[harbour]hbcurl"/>
+      <Library Filename="[harbour]hbxpp"/>
+      <Library Filename="[harbour]hbcurls"/>
+      <Library Filename="[harbour]libcurl"/>
+      <Library Filename="[harbour]hbct"/>
+      <Library Filename="[harbour]hbmxml"/>
+      <Library Filename="[harbour]mxml"/>
+      <Library Filename="[harbour]hbpcre"/>
+      <Library Filename="[harbour]hbwin"/>
+      <Library Filename="[harbour]hbmzip"/>
+      <Library Filename="[harbour]minizip"/>
+      <Library Filename="[harbour]hbzlib"/>
+      <Library Filename="[harbour]hbzebra"/>
+      <Library Filename="[harbour]xharbour"/>
+      <Library Filename="[mingw]crt2.o"/>
+      <Library Filename="[mingw]gcc\i686-w64-mingw32\7.3.0\crtbegin.o"/>
+      <Library Filename="[mingw]mingw32"/>
+      <Library Filename="[mingw]gcc\i686-w64-mingw32\7.3.0\gcc"/>
+      <Library Filename="[mingw]gcc\i686-w64-mingw32\7.3.0\gcc_eh"/>
+      <Library Filename="[mingw]moldname"/>
+      <Library Filename="[mingw]mingwex"/>
+      <Library Filename="[mingw]msvcrt"/>
+      <Library Filename="[mingw]kernel32"/>
+      <Library Filename="[mingw]user32"/>
+      <Library Filename="[mingw]gdi32"/>
+      <Library Filename="[mingw]advapi32"/>
+      <Library Filename="[mingw]ws2_32"/>
+      <Library Filename="[mingw]winspool"/>
+      <Library Filename="[mingw]comctl32"/>
+      <Library Filename="[mingw]comdlg32"/>
+      <Library Filename="[mingw]shell32"/>
+      <Library Filename="[mingw]uuid"/>
+      <Library Filename="[mingw]ole32"/>
+      <Library Filename="[mingw]oleaut32"/>
+      <Library Filename="[mingw]oledlg"/>
+      <Library Filename="[mingw]mpr"/>
+      <Library Filename="[mingw]winmm"/>
+      <Library Filename="[mingw]mapi32"/>
+      <Library Filename="[mingw]imm32"/>
+      <Library Filename="[mingw]msimg32"/>
+      <Library Filename="[mingw]odbc32"/>
+      <Library Filename="[mingw]wininet"/>
+      <Library Filename="[mingw]version"/>
+      <Library Filename="[mingw]setupapi"/>
+      <Library Filename="[mingw]iphlpapi"/>
+      <Library Filename="[mingw]psapi"/>
+      <Library Filename="[mingw]rpcrt4"/>
+      <Library Filename="[mingw]winhttp"/>
+      <Library Filename="[mingw]crypt32"/>
+   </Libraries>
+</Project>
+

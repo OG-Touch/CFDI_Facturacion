@@ -1,0 +1,46 @@
+# Compilacion
+*.obj
+*.o
+*.ppo
+*.map
+*.tds
+*.exe
+# Temporales y respaldos
+*.bak
+*.tmp
+*.log
+Spool/
+# Configuracion local de Claude Code (puede tener datos privados)
+.claude/settings.local.json
+# Respaldos de base de datos (tienen datos de clientes)
+*Nov*.sql
+respaldo*.sql
+Respaldos/
+# Configuracion local (puede tener la contrasena del correo) y estado del IDE
+Reportes/SwithMailSettings.xml
+CFDI_OREGANO.xdt
+# Secreto de las licencias (respaldar aparte, nunca al repositorio)
+Source/LicenciaSecreto.prg
+Source/CorreoSecreto.prg
+Source/OreganoApiSecreto.prg
+Source/ConexionSecreto.prg
+Servidor/oregano_privado/config_correo.php
+
+# Fuera del repositorio (2026-11-26): CSD de prueba de SW y respaldo zip; se conservan en disco.
+CSD-Pruebas-SW/
+CFDI_Facturacion.zip
+# Copias viejas, no las usa ningun fuente (2026-11-26); se conservan en disco.
+Bitmaps_actual/
+CFDI/
+
+# Fuera del repositorio (2026-12-09): datos de clientes, sellos y configuracion local; se conservan en disco.
+EMPRESAS/
+*.key
+*.cer
+*.sdg
+*.pfx
+*.ren
+*_SEAL.XML
+Parametros.db
+SwithMailLog.txt
+SwithMail/SwithMailv*.zip

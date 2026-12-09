@@ -1,0 +1,7 @@
+# Git NO debe convertir finales de linea ni codificacion de las fuentes Xailer
+*.prg  -text diff=cp1252
+*.xfm  -text diff=cp1252
+*.ch   -text diff=cp1252
+*.xpj  -text diff=cp1252
+*.rc   -text diff=cp1252
+*.md   text eol=crlf

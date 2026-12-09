@@ -1,0 +1,1257 @@
+METHOD CreateForm( lCreate ) CLASS TFormHoteles
+
+   IF lCreate
+      ::SetBounds( 354, 132, 710, 474 )
+      ::SetClientSize( 694, 435 )
+      ::cText := "Facturación"
+      ::oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLFacturas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLClientes := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLItems := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLDetalle := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLReglones := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oNtxDataSource := TNtxDataSource():New( Self )
+      :lOptimize := .F.
+      :nLockScheme := dlCLIP
+      :nMemoSize := 64
+      :Create()
+   END
+
+   ::oDbfDSRemision := TDbfDataSet():Create( Self )
+
+   ::oDbfDSClientes := TDbfDataSet():Create( Self )
+
+   WITH OBJECT ::oPopupMenu := TPopupMenu():New( Self )
+      :nStyle := msOFFICE2003
+      :Create()
+      :AddItem( "P D F" )
+      :AddSeparator()
+      :AddItem( "X M L" )
+   END
+
+   ::oDbfDSMasterRem := TDbfDataSet():Create( Self )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 694, 54 )
+      :nAlign := alTOP
+      :nAnchors := akTOPLEFTRIGHT
+      :nClrPane := 0xD3D0B8
+      :nGradient := grVERTICAL
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oToolBar := TToolBar():New( ::oBevel1 )
+         :SetBounds( 0, 0, 690, 50 )
+         :nBtnWidth := 60
+         :nBtnHeight := 48
+         WITH OBJECT :oImageList
+            :nWidth := 32
+            :nHeight := 32
+            :Add( "AddDoc_32" )
+            :Add( "EditDoc_32" )
+            :Add( "DelDoc_32" )
+            :Add( "TimbrarCFDI_32" )
+            :Add( "Email_32" )
+            :Add( "pdf_32" )
+            :Add( "Xml_32" )
+            :Add( "Printer_Fac_32" )
+            :Add( "Filter_32" )
+            :Add( "Exit32x32" )
+            :Add( "network_folder" )
+            :Add( "Facturacion_32x32" )
+         END
+         WITH OBJECT :oImageListHot
+            :nWidth := 32
+            :nHeight := 32
+            :Add( "AddDoc_32" )
+            :Add( "EditDoc_32" )
+            :Add( "DelDoc_32" )
+            :Add( "TimbrarCFDI_32" )
+            :Add( "Email_32" )
+            :Add( "pdf_32" )
+            :Add( "Xml_32" )
+            :Add( "Printer_Fac_32" )
+            :Add( "Filter_32" )
+            :Add( "Exit32x32" )
+            :Add( "network_folder" )
+            :Add( "Facturacion_32x32" )
+         END
+         WITH OBJECT :oImageListDis
+            :nWidth := 32
+            :nHeight := 32
+            :Add( "AddDocGray_32" )
+            :Add( "EditDocGray_32" )
+            :Add( "DelDocGray_32" )
+            :Add( "TimbrarCFDIGray_32" )
+            :Add( "EmalGray_32" )
+            :Add( "PDFGray_32" )
+            :Add( "XMLGray_32" )
+            :Add( "Printer_FacGray_32" )
+            :Add( "FilterGray_32" )
+            :Add( "network_folder_gray" )
+            :Add( "Exitgray_32x32" )
+            :Add( "Facturacion_32x32", .T. )
+         END
+         :AddSeparator( 18 )
+         :AddItem( "Nuevo", 1 ):OnClick := "AddFactura"
+         :AddItem( "Editar", 2 ):OnClick := "EditarFactura"
+         :AddItem( "Cancelar", 3 ):OnClick := "Cancelar_CFDI"
+         :AddSeparator( 16 )
+         :AddItem( "Timbrar", 4 ):OnClick := "Timbrar_XML"
+         :AddSeparator( 4 )
+         :AddItem( "Email", 5 ):OnClick := "SendEmail"
+         :AddItem( "PDF", 6 ):OnClick := "Generar_PDF_32"
+         :AddItem( "XML", 7 ):OnClick := "VerArchivoXML"
+         :AddSeparator( 8 )
+         :AddItem( "Imprimir", 8 ):OnClick := "ImprimirFactura"
+         :AddSeparator( 10 )
+         :AddItem( "Filtrar", 9 ):OnClick := "ModFiltraFacturas"
+         :AddSeparator( 13 )
+         :AddItem( "Archivos", 11,,,,,,, ::oPopupMenu )
+         :AddSeparator( )
+         :AddItem( "Sallir", 10 ):OnClick := "CerrarFacturas"
+         :AddSeparator( 17 )
+         :Create()
+      END
+
+   WITH OBJECT ::oTabCtrl := TFolder():New( Self )
+      :SetBounds( 0, 54, 694, 381 )
+      :nAlign := alCLIENT
+      :lTransparent := .T.
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "FacturaH_24" )
+         :Add( "EditFac_24" )
+      END
+      WITH OBJECT ::oFolderPage1 := TFolderPage():New( ::oTabCtrl )
+         :cText := "Facturar Ventas"
+         :nImage := 1
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage2 := TFolderPage():New( ::oTabCtrl )
+         :cText := "Edición de Facturas"
+         :nImage := 2
+         :Create()
+      END
+
+      :nIndex := 2
+      :OnChange := "TabCtrlChange"
+      :Create()
+   END
+
+         WITH OBJECT ::oPanel1 := TPanel():New( ::oFolderPage1 )
+            :SetBounds( 0, 0, 673, 43 )
+            :nAlign := alTOP
+            :nAnchors := akTOPLEFTRIGHT
+            :oBkgnd := "brochaheadOriginal"
+            :Create()
+         END
+
+            WITH OBJECT ::oTabMeses := TTabCtrl():New( ::oPanel1 )
+               :SetBounds( 0, 0, 673, 43 )
+               :nAlign := alCLIENT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 11, 0, 400 )
+               :lTransparent := .T.
+               :OnChange := "TabMesesChange"
+               :Create()
+            END
+
+         WITH OBJECT ::oBrwFacturas := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 0, 43, 673, 367 )
+            :nAlign := alTOP
+            :nAnchors := akALL
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "Sta"
+               :nAlignment := taCENTER
+               :nWidth := 34
+               :oDataField := "ESTATUS"
+               :OnGetData := "BrwFacturasColumn1GetData"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "Folio"
+               :nWidth := 95
+               :oDataField := "FOLIO_FACTURA"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "Fecha"
+               :nWidth := 90
+               :oDataField := "FECHA_FACTURA"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "Tipo"
+               :nWidth := 48
+               :oDataField := "tipo_factura"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "R.F.C."
+               :nAlignment := taLEFTHEADERCENTER
+               :nWidth := 122
+               :oDataField := "rfc_cliente"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "Nombre del cliente"
+               :nWidth := 330
+               :oDataField := "nom_cliente"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "SubTotal"
+               :cPicture := "@Z 99,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 100
+               :oDataField := "SUBTOTAL"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "% D-1"
+               :cPicture := "@Z 999"
+               :nAlignment := taRIGHT
+               :nWidth := 45
+               :oDataField := "DESCTO1"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "Descuentos"
+               :cPicture := "@Z 99,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 93
+               :oDataField := "DESCUENTOS"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "I.V.A."
+               :cPicture := "@Z 99,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 87
+               :oDataField := "iva"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+               :cHeader := "T O T A L"
+               :cPicture := "@Z 99,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 94
+               :oDataField := "total"
+               :Create()
+            END
+
+            WITH OBJECT :oImageList
+               :nWidth := 16
+               :nHeight := 16
+               :Add( "PorTimbrar_16" )
+               :Add( "Timbrado_16" )
+               :Add( "sta_red" )
+            END
+            TBrwRecSel():Create( ::oBrwFacturas )
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xA9F1EF
+            :nClrSelPane := 0xFFCECE
+            :nClrSelFocusPane := 0x4080FF
+            :oDataSet := ::oSQLFacturas
+            :OnCreate := "BrwFacturasCreate"
+            :OnDblClick := "BrwFacturasDblClick"
+            :OnChange := "BrwFacturasChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oSplitter2 := TSplitter():New( ::oFolderPage1 )
+            :SetBounds( 0, 410, 673, 5 )
+            :nAlign := alTOP
+            :nClrPane := 0xC1A991
+            :Create()
+         END
+
+         WITH OBJECT ::oBrwDetalleMain := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 0, 415, 673, 0 )
+            :nAlign := alCLIENT
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "Codigo"
+               :nWidth := 95
+               :oDataField := "ID_ITEM"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "Descripción del artículo"
+               :nWidth := 400
+               :oDataField := "NOM_ITEM"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "Unidad"
+               :nWidth := 76
+               :oDataField := "UNIDAD"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "Cantidad"
+               :cPicture := "@Z 99,999.999"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 85
+               :oDataField := "CANTIDAD"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "Precio"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :oDataField := "PRECIO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "SubTotal"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :oDataField := "SUBTOTAL"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "% DES"
+               :cPicture := "@Z 999.99"
+               :nWidth := 46
+               :oDataField := "DESCTO1"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "Descuentos"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :oDataField := "DESCUENTOS"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "I.V.A."
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :oDataField := "IVA"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+               :cHeader := "To t a l"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :oDataField := "TOTAL"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oBrwDetalleMain )
+
+            :nRowDividerStyle := blLIGHTGRAY
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLCELL
+            :nClrAltPane := 0xF0F0F0
+            :oDataSet := ::oSQLDetalle
+            :Create()
+         END
+
+         WITH OBJECT ::oBVHead := TBevel():New( ::oFolderPage2 )
+            :SetBounds( 0, 0, 690, 149 )
+            :nAlign := alTOP
+            :nClrPane := clWhite
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xC4BDB4
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel1 := TLabel():New( ::oBVHead )
+               :SetBounds( 10, 38, 73, 16 )
+               :cText := "Tipo Factura"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel2 := TLabel():New( ::oBVHead )
+               :SetBounds( 10, 14, 73, 16 )
+               :cText := "Folio factura"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel28 := TLabel():New( ::oBVHead )
+               :SetBounds( 204, 14, 35, 16 )
+               :cText := "Fecha"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel3 := TLabel():New( ::oBVHead )
+               :SetBounds( 10, 87, 89, 16 )
+               :cText := "Forma de pago"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel4 := TLabel():New( ::oBVHead )
+               :SetBounds( 10, 63, 66, 16 )
+               :cText := "Cliente RFC"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel7 := TLabel():New( ::oBVHead )
+               :SetBounds( 411, 38, 78, 16 )
+               :cText := "% Descuento"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel8 := TLabel():New( ::oBVHead )
+               :SetBounds( 411, 63, 70, 16 )
+               :cText := "Días crédito"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel9 := TLabel():New( ::oBVHead )
+               :SetBounds( 411, 87, 68, 16 )
+               :cText := "Fecha pago"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabelIVA := TLabel():New( ::oBVHead )
+               :SetBounds( 412, 15, 58, 16 )
+               :cText := "16% I.V.A."
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel43 := TLabel():New( ::oBVHead )
+               :SetBounds( 411, 110, 75, 16 )
+               :cText := "Cuenta Pago"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel44 := TLabel():New( ::oBVHead )
+               :SetBounds( 10, 111, 80, 16 )
+               :cText := "Metodo pago"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel46 := TLabel():New( ::oBVHead )
+               :SetBounds( 350, 87, 17, 16 )
+               :cText := "De"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel47 := TLabel():New( ::oBVHead )
+               :SetBounds( 609, 15, 57, 16 )
+               :cText := "No. Venta"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel48 := TLabel():New( ::oBVHead )
+               :SetBounds( 968, 13, 56, 16 )
+               :cText := "Fecha Vta"
+               :Create()
+            END
+
+            WITH OBJECT ::oEditFolio := TMaskEdit():New( ::oBVHead )
+               :SetBounds( 103, 10, 95, 21 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+               :nClrText := clRed
+               :lEnabled := .F.
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := clRed
+               :nAlignment := taRIGHT
+               :nMaxLength := 10
+               :cPicture := "9999999999"
+               :Create()
+            END
+
+            WITH OBJECT ::oDateFactura := TDBDateEdit():New( ::oBVHead )
+               :SetBounds( 244, 10, 97, 21 )
+               :oBitmap := "date16x16"
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FECHA_FACTURA"
+               :Create()
+            END
+
+            WITH OBJECT ::oCbxTipoFactura := TDBComboBox():New( ::oBVHead )
+               :SetBounds( 103, 34, 297, 23 )
+               :nStyle := csDROPDOWNLIST
+               :nDataType := dtBOUND
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "TIPO_FACTURA"
+               :OnExit := "CbxTipoFacturaExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oClaveRFC := TDBEditBtn():New( ::oBVHead )
+               :SetBounds( 103, 60, 184, 20 )
+               :cBalloon := "R.F.C. del cliente a facturar <F2> Buscar / Crear Cliente"
+               :cTooltipTitle := "RFC CLIENTE"
+               :nTooltipIcon := tiINFO
+               :oBitmap := "help_16"
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "RFC_CLIENTE"
+               :OnBtnClick := "ClaveRFCBtnClick"
+               :OnExit := "ClaveRFCExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oIDCaja := TDBEdit():New( ::oBVHead )
+               :SetBounds( 676, 10, 77, 21 )
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "CLAVE_CAJA"
+               :OnExit := "IDCajaExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oFolioVenta := TDBEdit():New( ::oBVHead )
+               :SetBounds( 755, 10, 206, 21 )
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := 0x5B5B5B
+               :nAlignment := taRIGHT
+               :nMaxLength := 10
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FOLIO_VENTA"
+               :OnExit := "FolioVentaExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oFechaVenta := TDBDateEdit():New( ::oBVHead )
+               :SetBounds( 1035, 10, 100, 21 )
+               :lEnabled := .F.
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FECHA_VENTA"
+               :OnExit := "FechaVentaExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oFolioPedido := TDBEditBtn():New( ::oBVHead )
+               :SetBounds( 676, 34, 285, 21 )
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := 0x5B5B5B
+               :nMaxLength := 300
+               :oBitmap := "Pedidos16"
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FOLIO_PEDIDO"
+               :OnBtnClick := "ModImportarPedidos"
+               :Create()
+            END
+
+            WITH OBJECT ::oFechaPedido := TDBDateEdit():New( ::oBVHead )
+               :SetBounds( 1035, 34, 100, 21 )
+               :lEnabled := .F.
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FECHA_PEDIDO"
+               :OnExit := "FechaVentaExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oCbxFormaPago := TDBComboBox():New( ::oBVHead )
+               :SetBounds( 103, 82, 210, 23 )
+               :nStyle := csDROPDOWNLIST
+               :nDataType := dtBOUND
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FORMA_PAGO"
+               :OnExit := "CbxTipoPagoExit"
+               :OnChange := "CbxFormaPagoChange"
+               :Create()
+            END
+
+            WITH OBJECT ::oPagoInicial := TDBMaskEdit():New( ::oBVHead )
+               :SetBounds( 317, 83, 30, 20 )
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "PAGO_INICIAL"
+               :Create()
+            END
+
+            WITH OBJECT ::oPagoFinal := TDBMaskEdit():New( ::oBVHead )
+               :SetBounds( 368, 83, 35, 20 )
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "PAGO_FINAL"
+               :Create()
+            END
+
+            WITH OBJECT ::oCbxMetodoPago := TDBComboBox():New( ::oBVHead )
+               :SetBounds( 103, 107, 297, 23 )
+               :nStyle := csDROPDOWNLIST
+               :nDataType := dtBOUND
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "metodo_pago"
+               :OnChange := "CbxMetodoPagoChange"
+               :Create()
+            END
+
+            WITH OBJECT ::oIva := TDBMaskEdit():New( ::oBVHead )
+               :SetBounds( 490, 10, 90, 21 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 6
+               :cPicture := "999.99"
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "IVA_PORCIENTO"
+               :Create()
+            END
+
+            WITH OBJECT ::oDescto := TDBMaskEdit():New( ::oBVHead )
+               :SetBounds( 490, 34, 90, 21 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 6
+               :cPicture := "999.99"
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "DESCTO1"
+               :Create()
+            END
+
+            WITH OBJECT ::oDiasCredito := TDBMaskEdit():New( ::oBVHead )
+               :SetBounds( 490, 58, 90, 21 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 4
+               :cPicture := "9999"
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "DIAS_CREDITO"
+               :OnExit := "EditDiasCreditoExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oCuentaPago := TDBEdit():New( ::oBVHead )
+               :SetBounds( 490, 104, 120, 21 )
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := 0x5B5B5B
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "CUENTA_PAGO"
+               :Create()
+            END
+
+            WITH OBJECT ::oNotasFactura := TEditBtn():New( ::oBVHead )
+               :SetBounds( 411, 127, 199, 18 )
+               :cTooltipTitle := "Observaciones"
+               :nMaxLength := 2
+               :Value := "Observaciones a la Factura"
+               :oBitmap := "Observaciones_16"
+               :OnBtnClick := "EditBtnObsBtnClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oDatePago := TDBMaskEdit():New( ::oBVHead )
+               :SetBounds( 490, 82, 120, 21 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Tahoma", 9, 0, 700 )
+               :lEnabled := .F.
+               :lTabStop := .F.
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := 0x5B5B5B
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "FECHA_PAGO"
+               :Create()
+            END
+
+            WITH OBJECT ::oBevel3 := TBevel():New( ::oBVHead )
+               :SetBounds( 616, 64, 521, 82 )
+               :nAnchors := akTOPLEFTRIGHT
+               :nClrPane := clWhite
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC4BDB4
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel49 := TLabel():New( ::oBevel3 )
+                  :SetBounds( 9, 7, 34, 14 )
+                  :cText := "Cliente"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel50 := TLabel():New( ::oBevel3 )
+                  :SetBounds( 9, 27, 44, 14 )
+                  :cText := "Domicilio"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel51 := TLabel():New( ::oBevel3 )
+                  :SetBounds( 9, 46, 36, 14 )
+                  :cText := "Colonia"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel52 := TLabel():New( ::oBevel3 )
+                  :SetBounds( 9, 67, 46, 14 )
+                  :cText := "Población"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel53 := TLabel():New( ::oBevel3 )
+                  :SetBounds( 424, 46, 20, 14 )
+                  :cText := "C.P."
+                  :nAnchors := akTOPRIGHT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_Cliente := TNoEdit():New( ::oBevel3 )
+                  :SetBounds( 60, 3, 456, 18 )
+                  :nAnchors := akTOPLEFTRIGHT
+                  :nClrText := 0xFF3333
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_Domicilio := TNoEdit():New( ::oBevel3 )
+                  :SetBounds( 60, 23, 456, 18 )
+                  :nAnchors := akTOPLEFTRIGHT
+                  :nClrText := 0xFF3333
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_Colonia := TNoEdit():New( ::oBevel3 )
+                  :SetBounds( 60, 43, 358, 18 )
+                  :nAnchors := akTOPLEFTRIGHT
+                  :nClrText := 0xFF3333
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_Localidad := TNoEdit():New( ::oBevel3 )
+                  :SetBounds( 60, 63, 456, 18 )
+                  :nAnchors := akTOPLEFTRIGHT
+                  :nClrText := 0xFF3333
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_CP := TNoEdit():New( ::oBevel3 )
+                  :SetBounds( 447, 43, 69, 18 )
+                  :nAnchors := akTOPRIGHT
+                  :nClrText := 0xFF3333
+                  :nAlignment := taRIGHT
+                  :cPicture := "99999"
+                  :Create()
+               END
+
+            WITH OBJECT ::oLabel54 := TLabel():New( ::oBVHead )
+               :SetBounds( 609, 39, 65, 16 )
+               :cText := "No. Pedido"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel55 := TLabel():New( ::oBVHead )
+               :SetBounds( 968, 37, 60, 16 )
+               :cText := "Fecha Ped"
+               :Create()
+            END
+
+            WITH OBJECT ::oNE_Hora := TNoEdit():New( ::oBVHead )
+               :SetBounds( 344, 10, 58, 20 )
+               :nClrText := 0x353535
+               :Create()
+            END
+
+            WITH OBJECT ::oEditClaveCliente := TDBEdit():New( ::oBVHead )
+               :SetBounds( 289, 60, 89, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 700 )
+               :lEnabled := .F.
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := 0x5B5B5B
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "ID_CLIENTE"
+               :Create()
+            END
+
+            WITH OBJECT ::oPrecioCliente := TDBEdit():New( ::oBVHead )
+               :SetBounds( 377, 60, 23, 20 )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Droid Sans", 10, 0, 700 )
+               :lEnabled := .F.
+               :nClrPaneDisabled := 0xDFD9C4
+               :nClrTextDisabled := 0x5B5B5B
+               :oDataSet := ::oSQLFacturas
+               :oDataField := "PRECIO_CLIENTE"
+               :Create()
+            END
+
+         WITH OBJECT ::oSplitter1 := TSplitter():New( ::oFolderPage2 )
+            :SetBounds( 0, 149, 690, 5 )
+            :nAlign := alTOP
+            :nClrPane := 0xC1A991
+            :Create()
+         END
+
+         WITH OBJECT ::oBrwDetalle := TArrayBrowse():New( ::oFolderPage2 )
+            :SetBounds( 2, 159, 690, 45 )
+            :nAnchors := akALL
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "Codigo"
+               :nWidth := 121
+               :nEditType := beGET_BUTTON
+               :OnBtnClick := "HlpArticulos"
+               :OnPostEdit := "BrwDetalleColumn1PostEdit"
+               :OnExit := "BrwDetalleColumn1Exit"
+               :OnEdit := "BrwDetalleColumn1Edit"
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "Nombre del artículo"
+               :nWidth := 398
+               :OnPostEdit := "BrwDetalleColumn2PostEdit"
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "Unidad"
+               :nAlignment := taCENTER
+               :nWidth := 66
+               :nEditType := beLISTBOX
+               :OnCreate := "BrwDetalleColumn3Create"
+               :OnPostEdit := "BrwDetalleColumn3PostEdit"
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "Cantidad"
+               :cPicture := "@Z 999,999.999"
+               :nAlignment := taRIGHT
+               :nWidth := 80
+               :nEditType := beGET
+               :OnPostEdit := "BrwDetalleColumn4PostEdit"
+               :OnExit := "BrwDetalleColumn4Exit"
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "Precio"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 90
+               :nEditType := beGET
+               :OnExit := "BrwDetalleColumn5Exit"
+               :OnPostEdit := "BrwDetalleColumn5PostEdit"
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "SubTotal"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 90
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "% D-1"
+               :cPicture := "@Z 99.99"
+               :nAlignment := taRIGHT
+               :nWidth := 45
+               :OnPostEdit := "BrwDetalleColumn7PostEdit"
+               :OnExit := "BrwDetalleColumn7Exit"
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "Descuentos"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 90
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "IVA"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 90
+               :Create()
+            END
+
+            WITH OBJECT TArrayBrwColumn():New( ::oBrwDetalle )
+               :cHeader := "T o t a l"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHT
+               :nWidth := 108
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwDetalle )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nRowDividerStyle := blLIGHTGRAY
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLCELL
+            :nRowHeight := 24
+            :nClrSelPane := 0xDADADA
+            :lAllowAppend := .T.
+            :lAllowColSwapping := .F.
+            :lAllowColSizing := .F.
+            :lAllowColHiding := .F.
+            :lAllowRowSizing := .F.
+            :lFastEdit := .T.
+            :OnCheckState := "BrwDetalleCheckState"
+            :OnPastEof := "BrwDetallePastEof"
+            :OnPostEdit := "BrwDetallePostEdit"
+            :OnChange := "BrwDetalleChange"
+            :OnKeyUp := "BrwDetalleKeyUp"
+            :Create()
+         END
+
+         WITH OBJECT ::oBVBottom := TBevel():New( ::oFolderPage2 )
+            :SetBounds( 0, 209, 690, 139 )
+            :nAlign := alBOTTOM
+            :nClrPane := clWhite
+            :nGradient := grVERTICAL
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xC4BDB4
+            :Create()
+         END
+
+            WITH OBJECT ::oBtnAddItem := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 10, 7, 90, 30 )
+               :cText := "&Agregar"
+               :cTooltip := "Agregar un artículo y/o producto a la factura"
+               :cTooltipTitle := "NUEVO"
+               :nTooltipIcon := tiINFO
+               :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+               :lFlat := .T.
+               :OnClick := "BtnNewClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnEdit := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 104, 7, 90, 30 )
+               :cText := "&Editar"
+               :cTooltip := "Modificar los datos del artículo y/o producto seleccionado"
+               :cTooltipTitle := "MODIFICAR"
+               :nTooltipIcon := tiINFO
+               :oBitmaps := { "bmp_edit_22", "bmp_edit_22", "bmp_edit_22", "bmp_editgray_22" }
+               :lFlat := .T.
+               :OnClick := "BtnEditClick"
+               :OnCheckState := "BtnEditCheckState"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnDel := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 198, 7, 90, 30 )
+               :cText := "&Suprimir"
+               :cTooltip := "Borrar y/o Eliminar el artículo seleccionado. de la factura"
+               :cTooltipTitle := "BORRAR"
+               :nTooltipIcon := tiINFO
+               :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+               :lFlat := .T.
+               :OnClick := "BtnDelClick"
+               :OnCheckState := "BtnDelCheckState"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 19, 49, 110, 40 )
+               :cText := "Grabar"
+               :oBitmaps := "Save_24"
+               :OnClick := "BtnAceptarClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 137, 49, 110, 40 )
+               :cText := "Cancelar"
+               :oBitmaps := "CancelBlue_24"
+               :OnClick := "BtnCancelarClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnNotas := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 292, 7, 90, 30 )
+               :cText := "&Notas"
+               :cTooltip := "Descripción o Notas adicionales al nombre del artículo y/o producto"
+               :cTooltipTitle := "NOTAS"
+               :nTooltipIcon := tiINFO
+               :oBitmaps := { "Note_22", "Note_22", "Note_22", "NoteGray_22" }
+               :lFlat := .T.
+               :OnClick := "BtnNotasClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBevel2 := TBevel():New( ::oBVBottom )
+               :SetBounds( 456, 0, 234, 139 )
+               :nAlign := alRIGHT
+               :nAnchors := akTOPLEFTRIGHT
+               :nClrPane := 0xD5C4B7
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := clWhite
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel37 := TLabel():New( ::oBevel2 )
+                  :SetBounds( 8, 7, 62, 20 )
+                  :cText := "SubTotal"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel39 := TLabel():New( ::oBevel2 )
+                  :SetBounds( 8, 32, 77, 20 )
+                  :cText := "Descuento"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel38 := TLabel():New( ::oBevel2 )
+                  :SetBounds( 8, 55, 32, 20 )
+                  :cText := "I v a"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel45 := TLabel():New( ::oBevel2 )
+                  :SetBounds( 8, 104, 36, 20 )
+                  :cText := "Total"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oLB_ISH := TLabel():New( ::oBevel2 )
+                  :SetBounds( 8, 80, 64, 20 )
+                  :cText := "2% I.S.H."
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+                  :Create()
+               END
+
+               WITH OBJECT ::oSubTotal := TNoEdit():New( ::oBevel2 )
+                  :SetBounds( 90, 2, 130, 25 )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDescuento := TNoEdit():New( ::oBevel2 )
+                  :SetBounds( 90, 29, 130, 23 )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oTotalIVA := TNoEdit():New( ::oBevel2 )
+                  :SetBounds( 90, 54, 130, 23 )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oTotalImpuestoLocal := TNoEdit():New( ::oBevel2 )
+                  :SetBounds( 90, 79, 130, 23 )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oTotal := TNoEdit():New( ::oBevel2 )
+                  :SetBounds( 90, 104, 130, 23 )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+            WITH OBJECT ::oNotas := TDBMemo():New( ::oBVBottom )
+               :SetBounds( 393, 54, 512, 81 )
+               :oDataField := "(TDataField)"
+               :Create()
+            END
+
+            WITH OBJECT ::oBVHotel := TBevel():New( ::oBVBottom )
+               :SetBounds( 394, 4, 509, 42 )
+               :nClrPane := clWhite
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := clSilver
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel56 := TLabel():New( ::oBVHotel )
+                  :SetBounds( 12, 16, 25, 16 )
+                  :cText := "Hab"
+                  :Create()
+               END
+
+               WITH OBJECT ::oEditHabitacion := TEdit():New( ::oBVHotel )
+                  :SetBounds( 41, 12, 73, 20 )
+                  :Value := ""
+                  :nClrPaneDisabled := 0xDFD9C4
+                  :nClrTextDisabled := clBlue
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel57 := TLabel():New( ::oBVHotel )
+                  :SetBounds( 121, 15, 47, 16 )
+                  :cText := "Entrada"
+                  :Create()
+               END
+
+               WITH OBJECT ::oFechaEntrada := TDateEdit():New( ::oBVHotel )
+                  :SetBounds( 177, 12, 108, 20 )
+                  :nClrPaneDisabled := 0xDFD9C4
+                  :nClrTextDisabled := clBlue
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel58 := TLabel():New( ::oBVHotel )
+                  :SetBounds( 292, 15, 36, 16 )
+                  :cText := "Salida"
+                  :Create()
+               END
+
+               WITH OBJECT ::oFechaSalida := TDateEdit():New( ::oBVHotel )
+                  :SetBounds( 331, 12, 108, 20 )
+                  :nClrPaneDisabled := 0xDFD9C4
+                  :nClrTextDisabled := clBlue
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnSaveRoom := TBtnBmp():New( ::oBVHotel )
+                  :SetBounds( 447, 4, 45, 34 )
+                  :oBitmaps := { "OK_24", "OK_24", "OK_24", "OK_Gray24" }
+                  :OnClick := "BtnSaveRoomClick"
+                  :Create()
+               END
+
+            WITH OBJECT ::oBtnRoom := TBtnBmp():New( ::oBVBottom )
+               :SetBounds( 292, 40, 90, 30 )
+               :cText := "&Room"
+               :cTooltip := "Datos de la habitación y Fechas de estancia"
+               :cTooltipTitle := "HABITACION"
+               :nTooltipIcon := tiINFO
+               :oBitmaps := { "Cama_24", "Cama_24", "Cama_24", "NoteGray_22" }
+               :lFlat := .T.
+               :OnClick := "BtnRoomClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBVTimbrado := TBevel():New( ::oBVBottom )
+               :SetBounds( 7, 97, 381, 35 )
+               :nClrPane := 0x5EA6F7
+               :cBalloon := "Presione Click para ver los datos fiscales del SAT"
+               :nBorderStyle := bvNONE
+               :OnClick := "BVTimbradoClick"
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel59 := TLabel():New( ::oBVTimbrado )
+                  :SetBounds( 87, 2, 214, 32 )
+                  :cText := "Factura Timbrada"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Droid Sans", 20, 0, 400 )
+                  :nClrText := clBlack
+                  :cBalloon := "Presione Click para ver los datos fiscales del SAT"
+                  :OnClick := "BVTimbradoClick"
+                  :Create()
+               END
+
+         WITH OBJECT ::oSplitter2 := TSplitter():New( ::oFolderPage2 )
+            :SetBounds( 0, 203, 690, 6 )
+            :nAlign := alBOTTOM
+            :nClrPane := 0xC1A991
+            :Create()
+         END
+
+   WITH OBJECT ::oLabel40 := TLabel():New( Self )
+      :SetBounds( 805, 80, 52, 20 )
+      :cText := "T o t a l"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+      :Create()
+   END
+
+RETURN Self

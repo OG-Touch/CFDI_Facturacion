@@ -1,0 +1,125 @@
+METHOD CreateForm( lCreate ) CLASS TFormFacturasPagos
+
+   IF lCreate
+      ::SetBounds( 434, 192, 836, 300 )
+      ::SetClientSize( 820, 259 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Facturas por pagar"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "edit_page"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 820, 30 )
+      :nAlign := alTOP
+      :nClrPane := 0xC5DAC2
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xAEEDFF
+      :Create()
+   END
+
+      WITH OBJECT ::oLB_Cliente := TLabel():New( ::oBevel1 )
+         :SetBounds( 10, 0, 55, 30 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+   WITH OBJECT ::oBV_BtnsOkCancel := TBevel():New( Self )
+      :SetBounds( 0, 207, 820, 52 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xC5DAC2
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xAEEDFF
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnUndoDR := TBtnBmp():New( ::oBV_BtnsOkCancel )
+         :SetBounds( 620, 5, 100, 42 )
+         :nAlign := alRIGHT
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 100
+         :nAlignMarginBottom := 5
+         :nModalResult := mrCANCEL
+         :oBitmaps := { "Undo_32", "Undo_32", "Undo_32", "UndoGray_32" }
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnOkDR := TBtnBmp():New( ::oBV_BtnsOkCancel )
+         :SetBounds( 515, 5, 100, 42 )
+         :nAlign := alRIGHT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 2
+         :nAlignMarginBottom := 5
+         :nModalResult := mrOK
+         :oBitmaps := { "OKCaptura32", "OKCaptura32", "OKCaptura32", "OKCapturaGray32" }
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwFacturasParaPagos := TArrayBrowse():New( Self )
+      :SetBounds( 0, 30, 820, 177 )
+      :nAlign := alCLIENT
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFacturasParaPagos )
+         :cHeader := "Folio"
+         :nAlignment := taCENTER
+         :nWidth := 90
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFacturasParaPagos )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+         :cHeader := "Fecha"
+         :nAlignment := taCENTER
+         :nWidth := 80
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFacturasParaPagos )
+         :cHeader := "SubTotal"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 100
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFacturasParaPagos )
+         :cHeader := "IVA"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 100
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFacturasParaPagos )
+         :cHeader := "Total"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 100
+         :Create()
+      END
+
+      WITH OBJECT TArrayBrwColumn():New( ::oBrwFacturasParaPagos )
+         :cHeader := "UUID"
+         :nAlignment := taCENTER
+         :nWidth := 320
+         :Create()
+      END
+
+      TBrwRecSel():Create( ::oBrwFacturasParaPagos )
+
+      :nRowDividerStyle := blLIGHTGRAY
+      :nColDividerStyle := blLIGHTGRAY
+      :nMarqueeStyle := bmHIGHLROWRC
+      :Create()
+   END
+
+RETURN Self

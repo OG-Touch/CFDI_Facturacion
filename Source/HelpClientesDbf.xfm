@@ -1,0 +1,240 @@
+METHOD CreateForm( lCreate ) CLASS THlpClientesDbf
+
+   IF lCreate
+      ::SetBounds( 627, 29, 706, 562 )
+      ::SetClientSize( 690, 524 )
+      ::cText := "CATALOGO DE CLIENTES (SISTEMAS S.I.A.)"
+      ::oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "helpwin"
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLClientes := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oNtxDataSource := TNtxDataSource():New( Self )
+      :lOptimize := .F.
+      :nLockScheme := dlCLIP
+      :nMemoSize := 64
+      :Create()
+   END
+
+   ::oDbfDSClientes := TDbfDataSet():Create( Self )
+
+   WITH OBJECT ::oSQLClientes := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 0, 0, 690, 90 )
+      :nAlign := alTOP
+      :nClrPane := clWhite
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+      WITH OBJECT ::oGBBuscar := TGroupBox():New( ::oBevel3 )
+         :SetBounds( 12, 7, 667, 74 )
+         :cText := "Busqueda avanzada"
+         :Create()
+      END
+
+         WITH OBJECT ::oRadioBuscar := TRadioMenu():New( ::oGBBuscar )
+            :SetBounds( 10, 15, 246, 25 )
+            :aItems := { "Clave/Codigo", "Nombre", "RFC" }
+            :nOrientation := orHORIZONTAL
+            :OnChange := "RadioBuscarChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oEditBuscar := TEdit():New( ::oGBBuscar )
+            :SetBounds( 12, 42, 349, 22 )
+            :Value := ""
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnBuscar := TBtnBmp():New( ::oGBBuscar )
+            :SetBounds( 366, 39, 29, 26 )
+            :oBitmaps := "help_16"
+            :OnClick := "BtnBuscarClick"
+            :Create()
+         END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 375, 690, 149 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xEEF2F4
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oBevel1 )
+         :SetBounds( 0, 96, 690, 53 )
+         :nAlign := alBOTTOM
+         :nClrPane := 0xEEF2F4
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0xB6B7B8
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+            :SetBounds( 449, 10, 90, 32 )
+            :cText := "Aceptar"
+            :nModalResult := mrOK
+            :oBitmaps := "OK_24"
+            :OnClick := "BtnAceptarClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+            :SetBounds( 545, 10, 90, 32 )
+            :cText := "Cancelar"
+            :nModalResult := mrCANCEL
+            :oBitmaps := "Cancel_24"
+            :OnClick := "BtnCancelarClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oLabel8 := TLabel():New( ::oBevel1 )
+         :SetBounds( 15, 12, 24, 14 )
+         :cText := "Calle"
+         :Create()
+      END
+
+      WITH OBJECT ::oCalle := TDBEdit():New( ::oBevel1 )
+         :SetBounds( 65, 5, 469, 20 )
+         :nClrPaneDisabled := 0xE9F3F1
+         :nClrTextDisabled := 0x8F8F47
+         :oDataSet := ::oSQLClientes
+         :oDataField := "COLONIA"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel16 := TLabel():New( ::oBevel1 )
+         :SetBounds( 15, 33, 36, 14 )
+         :cText := "Colonia"
+         :Create()
+      END
+
+      WITH OBJECT ::oColonia := TDBEdit():New( ::oBevel1 )
+         :SetBounds( 65, 27, 470, 20 )
+         :nClrPaneDisabled := 0xE9F3F1
+         :nClrTextDisabled := 0x8F8F47
+         :oDataSet := ::oSQLClientes
+         :oDataField := "LOCALIDAD"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel13 := TLabel():New( ::oBevel1 )
+         :SetBounds( 15, 55, 46, 14 )
+         :cText := "Municipio"
+         :Create()
+      END
+
+      WITH OBJECT ::oMunicipio := TDBEdit():New( ::oBevel1 )
+         :SetBounds( 65, 49, 470, 20 )
+         :nClrPaneDisabled := 0xE9F3F1
+         :nClrTextDisabled := 0x8F8F47
+         :oDataSet := ::oSQLClientes
+         :oDataField := "MUNICIPIO"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel11 := TLabel():New( ::oBevel1 )
+         :SetBounds( 15, 77, 34, 14 )
+         :cText := "Estado"
+         :Create()
+      END
+
+      WITH OBJECT ::oEstado := TDBEdit():New( ::oBevel1 )
+         :SetBounds( 65, 71, 470, 20 )
+         :nClrPaneDisabled := 0xE9F3F1
+         :oDataSet := ::oSQLClientes
+         :oDataField := "ESTADO"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel10 := TLabel():New( ::oBevel1 )
+         :SetBounds( 549, 8, 19, 14 )
+         :cText := "C.P."
+         :Create()
+      END
+
+      WITH OBJECT ::oCP := TDBMaskEdit():New( ::oBevel1 )
+         :SetBounds( 575, 5, 100, 20 )
+         :nClrPaneDisabled := 0xE9F3F1
+         :nMaxLength := 5
+         :cPicture := "99999"
+         :oDataSet := ::oSQLClientes
+         :oDataField := "COD_POSTAL"
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwClientes := TDBBrowse():New( Self )
+      :SetBounds( 0, 90, 690, 285 )
+      :nAlign := alCLIENT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+      WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+         :cHeader := "Clave"
+         :nWidth := 87
+         :oDataField := "CLAVE"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+         :cHeader := "Nombre del Cliente"
+         :nWidth := 375
+         :oDataField := "NOMBRE"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+         :cHeader := "R.F.C."
+         :nWidth := 112
+         :oDataField := "RFC"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwClientes )
+         :cHeader := "Precio"
+         :nAlignment := taCENTER
+         :nWidth := 69
+         :oDataField := "(TDataField)"
+         :Create()
+      END
+
+      TBrwRecSel():Create( ::oBrwClientes )
+
+      :nColDividerStyle := blLIGHTGRAY
+      :nMarqueeStyle := bmHIGHLROWRC
+      :nClrAltPane := 0xEEF7F7
+      :nClrSelFocusText := clBlack
+      :nClrSelFocusPane := 0xB9DDDD
+      :lAllowEdit := .F.
+      :lAllowColSwapping := .F.
+      :lAllowColSizing := .F.
+      :lAllowColHiding := .F.
+      :lAllowRowSizing := .F.
+      :oDataSet := ::oDbfDSClientes
+      :OnDblClick := "BrwClientesDblClick"
+      :OnChange := "BrwClientesChange"
+      :Create()
+   END
+
+RETURN Self

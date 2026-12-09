@@ -1,0 +1,674 @@
+METHOD CreateForm( lCreate ) CLASS TFormBlatNew
+
+   IF lCreate
+      ::SetBounds( 354, 199, 1074, 699 )
+      ::SetClientSize( 1058, 660 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      ::cText := "Envio de Correo"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::nClrPaneEnd := 0xE6E1D0
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::lSysMenu := .F.
+      ::lCloseBox := .F.
+      ::lMinimizeBox := .F.
+      ::lMaximizeBox := .F.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oFileOpenDlg := TFileOpenDlg():New( Self )
+      :cInitialDir := ""
+      :cFilter := ""
+      :Create()
+   END
+
+   WITH OBJECT ::oMicrosoftMailSend1 := TMicrosoftMailSend():New( Self )
+      :lHtml := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oWebDS := TWebDataSource():New( Self )
+      :cConnect := "www.oreganotouch.com.mx"
+      :cDatabase := "gabodominio_oreganosoft_clientes"
+      :OnConnect := "WebDSConnect"
+      :OnConnected := "WebDSConnected"
+      :Create()
+   END
+
+   ::oMicrosoftMailSend2 := TMicrosoftMailSend():Create( Self )
+
+   WITH OBJECT ::oGB_Adjuntos := TBevel():New( Self )
+      :SetBounds( 0, 580, 1058, 80 )
+      :nAlign := alBOTTOM
+      :lTransparent := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel54 := TLabel():New( ::oGB_Adjuntos )
+         :SetBounds( 0, 0, 1054, 16 )
+         :cText := "Archivos Adjuntos"
+         :nAlign := alTOP
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+         :nClrPane := 0xA7CBCF
+         :lTransparent := .F.
+         :nAlignment := taCENTER
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oLsB_Adjuntos := TListbox():New( ::oGB_Adjuntos )
+         :SetBounds( 0, 18, 1049, 49 )
+         :nAlign := alCLIENT
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Arial", 8, 0, 400 )
+         :nIndex := 0
+         :lIntegralHeight := .F.
+         :Create()
+      END
+
+   WITH OBJECT ::oGB_Servidor := TBevel():New( Self )
+      :SetBounds( 0, 0, 1058, 164 )
+      :nAlign := alTOP
+      :nClrPane := 0xE7ECEF
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xA7CBCF
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oGB_Servidor )
+         :SetBounds( 0, 0, 100, 164 )
+         :nAlign := alLEFT
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel45 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 15, 97, 14 )
+            :cText := "smtp_server"
+            :nAlign := alTOP
+            :nAlignMarginTop := 15
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel55 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 39, 97, 14 )
+            :cText := "name_server"
+            :nAlign := alTOP
+            :nAlignMarginTop := 10
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel46 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 58, 97, 18 )
+            :cText := "smtp_serverport"
+            :nAlign := alTOP
+            :nAlignMarginTop := 5
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel48 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 81, 97, 18 )
+            :cText := "smtp_username"
+            :nAlign := alTOP
+            :nAlignMarginTop := 5
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel47 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 104, 97, 18 )
+            :cText := "send_password"
+            :nAlign := alTOP
+            :nAlignMarginTop := 5
+            :nAlignMarginRight := 3
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :lAutoSize := .F.
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oGB_Servidor )
+         :SetBounds( 100, 0, 364, 164 )
+         :nAlign := alLEFT
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oRM_Server := TRadioMenu():New( ::oBevel3 )
+            :SetBounds( 0, 7, 364, 28 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 7
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+            :aItems := { "Custom", "Gmail", "Hotmail", "Yahoo! Plus" }
+            :nMargin := 10
+            :nOrientation := orHORIZONTAL
+            :OnChange := "RM_ServerChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oSMTP_Server := TEdit():New( ::oBevel3 )
+            :SetBounds( 0, 35, 364, 20 )
+            :nAlign := alTOP
+            :Value := ""
+            :nClrPaneDisabled := 0xF2F2F2
+            :nClrTextDisabled := 0xB36C3E
+            :Create()
+         END
+
+         WITH OBJECT ::oSMTP_Port := TMaskEdit():New( ::oBevel3 )
+            :SetBounds( 0, 57, 364, 20 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :nClrPaneDisabled := 0xF2F2F2
+            :nClrTextDisabled := 0xB36C3E
+            :nMaxLength := 5
+            :cPicture := "99999"
+            :Create()
+         END
+
+         WITH OBJECT ::oSMTP_UserName := TEdit():New( ::oBevel3 )
+            :SetBounds( 0, 79, 364, 20 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :Value := ""
+            :nClrPaneDisabled := 0xF2F2F2
+            :nClrTextDisabled := 0xB36C3E
+            :Create()
+         END
+
+         WITH OBJECT ::oSMTP_Password := TEdit():New( ::oBevel3 )
+            :SetBounds( 0, 101, 364, 20 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :Value := ""
+            :nClrPaneDisabled := 0xF2F2F2
+            :nClrTextDisabled := 0xB36C3E
+            :lPassword := .T.
+            :Create()
+         END
+
+         WITH OBJECT ::oCHK_ConfigServer := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 0, 123, 176, 18 )
+            :cText := "Configurar Servidor de Correo"
+            :lMultiLine := .T.
+            :OnChange := "CHK_ConfigServerChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oCHK_Password := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 191, 123, 90, 18 )
+            :cText := "Ver password"
+            :OnChange := "CHK_PasswordChange"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oGB_Servidor )
+         :SetBounds( 467, 0, 121, 164 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oGB_Auntenticar := TBevel():New( ::oBevel4 )
+            :SetBounds( 0, 10, 116, 55 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 10
+            :nAlignMarginRight := 5
+            :lTransparent := .T.
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel49 := TLabel():New( ::oGB_Auntenticar )
+               :SetBounds( 0, 0, 112, 14 )
+               :cText := "Autenticar"
+               :nAlign := alTOP
+               :nClrPane := 0x359795
+               :lTransparent := .F.
+               :nAlignment := taCENTER
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oRM_Auntenticar := TRadioMenu():New( ::oGB_Auntenticar )
+               :SetBounds( 5, 16, 107, 21 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 2
+               :aItems := { "True", "False" }
+               :nOrientation := orHORIZONTAL
+               :OnChange := "RM_AuntenticarChange"
+               :Create()
+            END
+
+         WITH OBJECT ::oGB_SSL := TBevel():New( ::oBevel4 )
+            :SetBounds( 0, 70, 116, 55 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 5
+            :nAlignMarginRight := 5
+            :lTransparent := .T.
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel50 := TLabel():New( ::oGB_SSL )
+               :SetBounds( 0, 0, 112, 14 )
+               :cText := "SSL"
+               :nAlign := alTOP
+               :nClrPane := 0x359795
+               :lTransparent := .F.
+               :nAlignment := taCENTER
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oRM_SSL := TRadioMenu():New( ::oGB_SSL )
+               :SetBounds( 5, 16, 107, 21 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 2
+               :aItems := { "True", "False" }
+               :nOrientation := orHORIZONTAL
+               :OnChange := "RM_SSLChange"
+               :Create()
+            END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oGB_Servidor )
+         :SetBounds( 593, 5, 207, 154 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 15
+         :nAlignMarginBottom := 5
+         :lTransparent := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnSend := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 5, 2, 193, 37 )
+            :cText := "Enviar por CDO Microsoft"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 2
+            :nAlignMarginRight := 5
+            :nModalResult := mrOK
+            :lMultiLine := .T.
+            :oBitmaps := "Email_32"
+            :OnClick := "ButtonSendClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtncUrl := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 5, 39, 193, 37 )
+            :cText := "Command Lib cURLs"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginRight := 5
+            :nModalResult := mrOK
+            :lMultiLine := .T.
+            :oBitmaps := "Email_24"
+            :OnClick := "BtncUrlClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnSwithMail := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 5, 76, 193, 37 )
+            :cText := e"Enviar desde\rGoogle Auth20"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginRight := 5
+            :lEnabled := .F.
+            :nModalResult := mrOK
+            :lMultiLine := .T.
+            :oBitmaps := "gmail_32"
+            :OnClick := "BtnSwithMailClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnBmp1 := TBtnBmp():New( ::oBevel1 )
+            :SetBounds( 5, 113, 193, 37 )
+            :cText := e"Enviar desde\rMicrosoft Auth20"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginRight := 5
+            :lEnabled := .F.
+            :nModalResult := mrOK
+            :lMultiLine := .T.
+            :oBitmaps := "HotMail_32"
+            :OnClick := "BtnSwithMailClick"
+            :Create()
+         END
+
+      WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oGB_Servidor )
+         :SetBounds( 820, 0, 233, 164 )
+         :cText := "Ca&ncelar"
+         :nAlign := alRIGHT
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel6 := TBevel():New( Self )
+      :SetBounds( 0, 164, 395, 416 )
+      :nAlign := alLEFT
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oGB_Remitente := TBevel():New( ::oBevel6 )
+         :SetBounds( 2, 2, 393, 108 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 2
+         :nClrPane := 0x24D3FF
+         :lTransparent := .T.
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0x8CE8FF
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel51 := TLabel():New( ::oGB_Remitente )
+            :SetBounds( 0, 0, 393, 16 )
+            :cText := "Remitente"
+            :nAlign := alTOP
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+            :nClrText := clBlack
+            :nClrPane := 0xA7CBCF
+            :lTransparent := .F.
+            :nAlignment := taCENTER
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel5 := TBevel():New( ::oGB_Remitente )
+            :SetBounds( 0, 16, 62, 92 )
+            :nAlign := alLEFT
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oLabelAddress := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 10, 59, 18 )
+               :cText := "&Nombre"
+               :nAlign := alTOP
+               :nAlignMarginTop := 10
+               :nAlignMarginRight := 3
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel56 := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 36, 59, 18 )
+               :cText := "&Correo"
+               :nAlign := alTOP
+               :nAlignMarginTop := 8
+               :nAlignMarginRight := 3
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+            WITH OBJECT ::oLabelSubject := TLabel():New( ::oBevel5 )
+               :SetBounds( 0, 62, 59, 16 )
+               :cText := "A&sunto"
+               :nAlign := alTOP
+               :nAlignMarginTop := 8
+               :nAlignMarginRight := 3
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :nAlignment := taRIGHT
+               :lAutoSize := .F.
+               :Create()
+            END
+
+         WITH OBJECT ::oED_FromName := TEdit():New( ::oGB_Remitente )
+            :SetBounds( 62, 21, 331, 24 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :Value := ""
+            :nClrPaneFocus := 0xEBEB9C
+            :nClrTextFocus := clBlack
+            :nMaxLength := 100
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Remitente := TEdit():New( ::oGB_Remitente )
+            :SetBounds( 62, 47, 331, 24 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :Value := ""
+            :nClrPaneFocus := 0xEBEB9C
+            :nClrTextFocus := clBlack
+            :nMaxLength := 100
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Asunto := TEdit():New( ::oGB_Remitente )
+            :SetBounds( 62, 73, 331, 24 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :Value := ""
+            :nClrPaneFocus := 0xEBEB9C
+            :nClrTextFocus := clBlack
+            :nMaxLength := 100
+            :Create()
+         END
+
+      WITH OBJECT ::oGB_Destinatarios := TBevel():New( ::oBevel6 )
+         :SetBounds( 2, 110, 393, 306 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 2
+         :nClrPane := 0x24D3FF
+         :lTransparent := .T.
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0x8CE8FF
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel52 := TLabel():New( ::oGB_Destinatarios )
+            :SetBounds( 0, 0, 393, 16 )
+            :cText := "Destinatarios"
+            :nAlign := alTOP
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+            :nClrText := clBlack
+            :nClrPane := 0xA7CBCF
+            :lTransparent := .F.
+            :nAlignment := taCENTER
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Destinatario := TEdit():New( ::oGB_Destinatarios )
+            :SetBounds( 0, 18, 393, 22 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+            :cBalloon := "Escriba aquí todos los correos que quiera agregar como Destinatarios"
+            :Value := ""
+            :nClrPaneFocus := 0xEBEB9C
+            :nClrTextFocus := clBlack
+            :nMaxLength := 100
+            :Create()
+         END
+
+         WITH OBJECT ::oNE_Seleccionado := TNoEdit():New( ::oGB_Destinatarios )
+            :SetBounds( 0, 278, 393, 26 )
+            :nAlign := alBOTTOM
+            :nAlignMarginBottom := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Arial", 11, 0, 400 )
+            :nClrText := 0x9F0000
+            :nClrPane := 0xE9E9E9
+            :Create()
+         END
+
+         WITH OBJECT ::oLsB_Destinatarios := TListbox():New( ::oGB_Destinatarios )
+            :SetBounds( 0, 42, 344, 234 )
+            :nAlign := alLEFT
+            :nAlignMarginTop := 2
+            :nAlignMarginBottom := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+            :nIndex := 0
+            :lIntegralHeight := .F.
+            :OnChange := "LsB_DestinatariosChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel7 := TBevel():New( ::oGB_Destinatarios )
+            :SetBounds( 344, 40, 49, 238 )
+            :nAlign := alCLIENT
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oButtonAdd := TFlatBtn():New( ::oBevel7 )
+               :SetBounds( 3, 10, 43, 32 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 10
+               :nAlignMarginRight := 3
+               :cBalloon := "Agrega un correo nuevo a la lista de Destinatarios"
+               :oBitmaps := "AddEmail_24"
+               :nClrPane := 0xA7BAC5
+               :nClrHot := 0xC4998C
+               :OnClick := "ButtonAddClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oButtonDel := TFlatBtn():New( ::oBevel7 )
+               :SetBounds( 3, 47, 43, 32 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 5
+               :nAlignMarginRight := 3
+               :cBalloon := "Elimina un correo de la lista de Destinatarios"
+               :oBitmaps := { "DelEmail_24", "DelEmail_24", "DelEmail_24", "DelEmailGray_24" }
+               :nClrPane := 0xA7BAC5
+               :nClrHot := 0xC4998C
+               :OnClick := "ButtonDelClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnSeleccionar := TFlatBtn():New( ::oBevel7 )
+               :SetBounds( 3, 84, 43, 32 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 5
+               :nAlignMarginRight := 3
+               :cBalloon := "Envio unicamente al correo seleccionado"
+               :oBitmaps := "SelEmail_24"
+               :nClrPane := 0xA7BAC5
+               :nClrHot := 0xC4998C
+               :OnClick := "BtnSeleccionarClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnAttach := TFlatBtn():New( ::oBevel7 )
+               :SetBounds( 3, 205, 43, 28 )
+               :nAlign := alBOTTOM
+               :nAlignMarginLeft := 3
+               :nAlignMarginTop := 5
+               :nAlignMarginRight := 3
+               :nAlignMarginBottom := 5
+               :cBalloon := "Agregar archivos adjuntos"
+               :oBitmaps := "Attached_file_24"
+               :nClrPane := 0xA7BAC5
+               :nClrHot := 0xC4998C
+               :OnClick := "BtnAttachClick"
+               :Create()
+            END
+
+   WITH OBJECT ::oGB_BodyMsg := TBevel():New( Self )
+      :SetBounds( 397, 166, 659, 414 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 2
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 2
+      :nClrPane := 0x24D3FF
+      :lTransparent := .T.
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x8CE8FF
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel8 := TBevel():New( ::oGB_BodyMsg )
+         :SetBounds( 0, 0, 659, 30 )
+         :nAlign := alTOP
+         :nClrPane := 0xE7ECEF
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0xA7CBCF
+         :Create()
+      END
+
+         WITH OBJECT ::oRM_Body := TRadioMenu():New( ::oBevel8 )
+            :SetBounds( 10, 0, 228, 30 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 10
+            :aItems := { "TEXT body", "HTML body" }
+            :nOrientation := orHORIZONTAL
+            :Create()
+         END
+
+      WITH OBJECT ::oWebView1 := TWebView():New( ::oGB_BodyMsg )
+         :SetBounds( 0, 30, 659, 384 )
+         :nAlign := alCLIENT
+         :lAllowDevTools := .F.
+         :lContextMenu := .F.
+         :cUserAgent := ""
+         :OnNavigationCompleted := "WebView1NavigationCompleted"
+         :OnNavigationStarting := "WebView1NavigationStarting"
+         :Create()
+      END
+
+RETURN Self

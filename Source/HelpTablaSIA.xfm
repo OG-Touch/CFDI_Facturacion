@@ -1,0 +1,191 @@
+METHOD CreateForm( lCreate ) CLASS TFormArticuloSIA
+
+   IF lCreate
+      ::SetBounds( 452, 281, 788, 466 )
+      ::SetClientSize( 772, 427 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Catálogos artículos SIA"
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 5, 0, 762, 42 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 5
+      :nAlignMarginRight := 5
+      :nClrPane := 0xBCCDB1
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oRadioBuscar := TRadioMenu():New( ::oBevel3 )
+         :SetBounds( 10, 3, 188, 34 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 3
+         :nAlignMarginBottom := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+         :aItems := { "Clave/Codigo", "Nombre" }
+         :nOrientation := orHORIZONTAL
+         :OnChange := "RadioBuscarChange"
+         :Create()
+      END
+
+      WITH OBJECT ::oEditBuscar := TEdit():New( ::oBevel3 )
+         :SetBounds( 198, 5, 315, 29 )
+         :nAlign := alLEFT
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 8
+         :Value := ""
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBuscar := TBtnBmp():New( ::oBevel3 )
+         :SetBounds( 518, 4, 37, 32 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 4
+         :nAlignMarginBottom := 6
+         :oBitmaps := "Find_24"
+         :OnClick := "BtnBuscarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 374, 772, 53 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x54BDEB
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC7D5BD
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 612, 4, 110, 45 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 4
+         :nAlignMarginRight := 50
+         :nAlignMarginBottom := 4
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_24"
+         :OnClick := "BtnCancelarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 492, 4, 110, 45 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 4
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 4
+         :nModalResult := mrOK
+         :oBitmaps := { "OK_24", "OK_24", "OK_24", "OK_Gray24" }
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oFolderSAT := TFolder():New( Self )
+      :SetBounds( 5, 47, 767, 322 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginBottom := 5
+      WITH OBJECT ::oFolderPage1 := TFolderPage():New( ::oFolderSAT )
+         :cText := "Catálogo de artículos SIA"
+         :Create()
+      END
+
+      :nIndex := 1
+      :Create()
+   END
+
+         WITH OBJECT ::oBrwItemSIA := TDBBrowse():New( ::oFolderPage1 )
+            :SetBounds( 3, 3, 757, 288 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 3
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 3
+            :nAlignMarginBottom := 3
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 10, 0, 400 )
+            :nClrText := clBlack
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemSIA )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cHeader := "Codigo"
+               :nWidth := 112
+               :oDataField := "CODIGO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemSIA )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cHeader := "Descripción del artículo"
+               :nWidth := 338
+               :oDataField := "DESCRIPCIO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemSIA )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cHeader := "Precio"
+               :cPicture := "@Z 999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 84
+               :oDataField := "PRECIO"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemSIA )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cHeader := "Unidad"
+               :nAlignment := taLEFTHEADERCENTER
+               :nWidth := 80
+               :oDataField := "UNIDAD_SAT"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItemSIA )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+               :cHeader := "Clave"
+               :nAlignment := taLEFTHEADERCENTER
+               :nWidth := 109
+               :oDataField := "CLAVE_SAT"
+               :Create()
+            END
+
+            WITH OBJECT TBrwRecSel():New( ::oBrwItemSIA )
+               :nWidth := 20
+               :Create()
+            END
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nClrAltPane := 0xF2F2F2
+            :nClrSelFocusText := clBlack
+            :nClrSelFocusPane := 0x53A9FF
+            :lAllowEdit := .F.
+            :lAllowColSwapping := .F.
+            :lAllowColSizing := .F.
+            :lAllowColHiding := .F.
+            :lAllowRowSizing := .F.
+            :OnKeyDown := "BrwArticulosKeyDown"
+            :OnDblClick := "BrwItemSIADblClick"
+            :Create()
+         END
+
+RETURN Self

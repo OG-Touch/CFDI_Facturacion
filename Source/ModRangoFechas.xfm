@@ -1,0 +1,205 @@
+METHOD CreateForm( lCreate ) CLASS TFormRangoFechas
+
+   IF lCreate
+      ::SetBounds( 737, 273, 339, 290 )
+      ::SetClientSize( 323, 251 )
+      ::oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+      ::cText := "Fecha y Hora de la Factura"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::oIcon := "calender"
+      ::lModal := .T.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 187, 323, 64 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x8AD0BB
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 198, 10, 110, 44 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 15
+         :nAlignMarginBottom := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "CancelRed_32x32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 83, 10, 110, 44 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "OkGreen_32x32"
+         :OnClick := "BtnAceptarClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 10, 5, 303, 177 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Droid Sans", 11, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 3, 5, 100, 167 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 12, 98, 19 )
+            :cText := "Fecha Factura"
+            :nAlign := alTOP
+            :nAlignMarginTop := 12
+            :nAlignMarginRight := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :nAlignment := taRIGHT
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 46, 98, 19 )
+            :cText := "Hora Factura"
+            :nAlign := alTOP
+            :nAlignMarginTop := 15
+            :nAlignMarginRight := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :nAlignment := taRIGHT
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 80, 98, 19 )
+            :cText := "Folio actual"
+            :nAlign := alTOP
+            :nAlignMarginTop := 15
+            :nAlignMarginRight := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :nAlignment := taRIGHT
+            :lAutoSize := .F.
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 111, 98, 19 )
+            :cText := "NUEVO folio"
+            :nAlign := alTOP
+            :nAlignMarginTop := 12
+            :nAlignMarginRight := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :nClrText := 0x0000CA
+            :nAlignment := taRIGHT
+            :lAutoSize := .F.
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 105, 5, 171, 169 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 2
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 3
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_FechaFactura := TDatePicker():New( ::oBevel3 )
+            :SetBounds( 5, 5, 166, 26 )
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :Create()
+         END
+
+         WITH OBJECT ::oNE_TimeFactura := TTimePicker():New( ::oBevel3 )
+            :SetBounds( 5, 38, 166, 28 )
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 7
+            :nAlignMarginBottom := 2
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :cTime := "05:49:44"
+            :Create()
+         END
+
+         WITH OBJECT ::oNE_FolioActual := TEditMod():New( ::oBevel3 )
+            :SetBounds( 5, 73, 166, 26 )
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :nClrText := 0x585858
+            :Create()
+         END
+
+         WITH OBJECT ::oED_NuevoFolio := TEditMod():New( ::oBevel3 )
+            :SetBounds( 5, 104, 166, 26 )
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+            :nClrText := 0xD70000
+            :nClrTextFocus := 0xD70000
+            :nAlignment := taRIGHT
+            :nMaxLength := 9
+            :cPicture := "999999999"
+            :OnExit := "ED_NuevoFolioExit"
+            :Create()
+         END
+
+         WITH OBJECT ::oChkNuevoFolio := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 5, 135, 166, 18 )
+            :cText := "Activar nuevo folio"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+            :OnChange := "ChkNuevoFolioChange"
+            :Create()
+         END
+
+RETURN Self

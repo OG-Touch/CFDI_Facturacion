@@ -1,0 +1,60 @@
+METHOD CreateForm( lCreate ) CLASS TFormNotas
+
+   IF lCreate
+      ::SetBounds( 415, 197, 784, 263 )
+      ::SetClientSize( 768, 224 )
+      ::oFont := TFont():Create( "Tahoma", 9, 0, 400 )
+      ::cText := "Anotaciones...."
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 171, 768, 53 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x54BDEB
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 534, 7, 92, 36 )
+         :cText := "Grabar"
+         :nModalResult := mrOK
+         :oBitmaps := "Save_24"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 638, 7, 92, 36 )
+         :cText := "Cancelar"
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :OnClick := "BtnBmp2Click"
+         :Create()
+      END
+
+   WITH OBJECT ::oNotas := TMemo():New( Self )
+      :SetBounds( 2, 2, 764, 167 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 2
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 2
+      :nAlignMarginBottom := 2
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+      :Value := ""
+      :lAutoSelect := asSELECTNONE
+      :lAutoVScroll := .F.
+      :lWantTab := .T.
+      :Create()
+   END
+
+RETURN Self

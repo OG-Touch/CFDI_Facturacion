@@ -1,0 +1,428 @@
+METHOD CreateForm( lCreate ) CLASS TFormCaculator
+
+   IF lCreate
+      ::SetBounds( 642, 195, 526, 576 )
+      ::SetClientSize( 510, 537 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Calculadora de Impuestos"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel88 := TBevel():New( Self )
+      :SetBounds( 0, 0, 510, 24 )
+      :nAlign := alTOP
+      :nClrPane := 0x7194A6
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xE3EBEE
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel88 )
+         :SetBounds( 0, 0, 442, 24 )
+         :cText := "Calculadora de honorarios"
+         :nAlign := alLEFT
+         :nClrText := clBlack
+         :nAlignment := taCENTER
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 484, 510, 53 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xD0DBE1
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xD0DBE1
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 375, 5, 100, 43 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 35
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :lMultiLine := .T.
+         :oBitmaps := "CancelRed_32x32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnSave := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 270, 5, 100, 43 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :nModalResult := mrOK
+         :lMultiLine := .T.
+         :oBitmaps := { "OkBlue_32", "OkBlue_32", "OkBlue_32", "SaveGray_24" }
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 10, 34, 490, 243 )
+      :cText := "Elige una opción para el Cálculo "
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel89 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 5, 20, 480, 115 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 20
+         :nAlignMarginRight := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oRadioMenu1 := TRadioMenu():New( ::oBevel89 )
+            :SetBounds( 0, 0, 143, 115 )
+            :nAlign := alLEFT
+            :nClrText := clBlue
+            :aItems := { "Importe <Bruto>", "Importe <Neto>", "1.25 isr PM" }
+            :nSpacing := 0
+            :nMargin := 10
+            :OnChange := "RadioMenu1Change"
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel99 := TBevel():New( ::oBevel89 )
+            :SetBounds( 143, 0, 2, 115 )
+            :nAlign := alLEFT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel89 )
+            :SetBounds( 150, 10, 330, 35 )
+            :cText := "De la cantidad ingresada se partirá para el cálculo de impuestos"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 10
+            :lMultiLine := .T.
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel89 )
+            :SetBounds( 150, 50, 330, 52 )
+            :cText := e"Importe total a pagar con impuestos incluidos (desglose de impuestos)\r\nEste Importe es lo que quiere <Cobrar>"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :lMultiLine := .T.
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel100 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 5, 137, 480, 30 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :nClrPane := 0xE3EBEE
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oRadioMenu3 := TRadioMenu():New( ::oBevel100 )
+            :SetBounds( 0, 0, 261, 30 )
+            :nAlign := alLEFT
+            :nClrText := clBlue
+            :aItems := { "Persona Moral", "Persona Física" }
+            :nSpacing := 20
+            :nMargin := 10
+            :nOrientation := orHORIZONTAL
+            :OnChange := "RadioMenu1Change"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel90 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 5, 174, 480, 64 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 2
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :nClrPane := 0xE3EBEE
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel4 := TLabel():New( ::oBevel90 )
+            :SetBounds( 5, 5, 475, 18 )
+            :cText := "Ingresa la cantidad *"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 5
+            :lMultiLine := .T.
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel91 := TBevel():New( ::oBevel90 )
+            :SetBounds( 5, 23, 276, 41 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oMaskEdit1 := TMaskEdit():New( ::oBevel91 )
+               :SetBounds( 5, 6, 266, 29 )
+               :nAlign := alCLIENT
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 6
+               :nAlignMarginRight := 5
+               :nAlignMarginBottom := 6
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+               :nAlignment := taRIGHT
+               :nMaxLength := 14
+               :cPicture := "999,999,999.99"
+               :Create()
+            END
+
+         WITH OBJECT ::oGlassBtn1 := TGlassBtn():New( ::oBevel90 )
+            :SetBounds( 281, 23, 120, 36 )
+            :cText := "Calcular"
+            :nAlign := alLEFT
+            :nAlignMarginBottom := 5
+            :nClrPane := 0x7194A6
+            :nClrText := clBlack
+            :oBitmaps := "Calculator_32"
+            :nClrGlow := clYellow
+            :nClrOuterBorder := 0xE3EBEE
+            :nClrInnerBorder := 0x7194A6
+            :OnClick := "GlassBtn1Click"
+            :Create()
+         END
+
+   WITH OBJECT ::oBevel92 := TBevel():New( Self )
+      :SetBounds( 10, 287, 241, 192 )
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 5
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel5 := TLabel():New( ::oBevel92 )
+         :SetBounds( 0, 6, 236, 18 )
+         :cText := "Importe Honorarios"
+         :nAlign := alTOP
+         :nAlignMarginTop := 6
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel6 := TLabel():New( ::oBevel92 )
+         :SetBounds( 0, 30, 236, 18 )
+         :cText := "IVA"
+         :nAlign := alTOP
+         :nAlignMarginTop := 6
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel7 := TLabel():New( ::oBevel92 )
+         :SetBounds( 0, 56, 236, 18 )
+         :cText := "Subtotal"
+         :nAlign := alTOP
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel8 := TLabel():New( ::oBevel92 )
+         :SetBounds( 0, 82, 236, 18 )
+         :cText := "IVA (-) 2/3 partes del IVA tasa 0.106666"
+         :nAlign := alTOP
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel9 := TLabel():New( ::oBevel92 )
+         :SetBounds( 0, 110, 236, 18 )
+         :cText := "Retención ISR (-) 10% tasa 0.100000"
+         :nAlign := alTOP
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel10 := TLabel():New( ::oBevel92 )
+         :SetBounds( 0, 136, 236, 18 )
+         :cText := "TOTAL"
+         :nAlign := alTOP
+         :nAlignMarginTop := 8
+         :nAlignMarginRight := 5
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :Create()
+      END
+
+   WITH OBJECT ::oMaskEdit2 := TMaskEdit():New( Self )
+      :SetBounds( 261, 287, 159, 24 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 90
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :lBorder := .F.
+      :nAlignment := taRIGHT
+      :nMaxLength := 14
+      :cPicture := "@Z 99,999,999.999"
+      :Value := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel93 := TBevel():New( Self )
+      :SetBounds( 261, 311, 219, 2 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 30
+      :Create()
+   END
+
+   WITH OBJECT ::oMaskEdit3 := TMaskEdit():New( Self )
+      :SetBounds( 261, 313, 159, 24 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 90
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :lBorder := .F.
+      :nAlignment := taRIGHT
+      :nMaxLength := 14
+      :cPicture := "@Z 99,999,999.999"
+      :Value := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel94 := TBevel():New( Self )
+      :SetBounds( 261, 337, 219, 2 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 30
+      :Create()
+   END
+
+   WITH OBJECT ::oMaskEdit4 := TMaskEdit():New( Self )
+      :SetBounds( 261, 339, 159, 24 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 90
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :lBorder := .F.
+      :nAlignment := taRIGHT
+      :nMaxLength := 14
+      :cPicture := "@Z 99,999,999.999"
+      :Value := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel95 := TBevel():New( Self )
+      :SetBounds( 261, 363, 219, 2 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 30
+      :Create()
+   END
+
+   WITH OBJECT ::oMaskEdit5 := TMaskEdit():New( Self )
+      :SetBounds( 261, 365, 159, 24 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 90
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :lBorder := .F.
+      :nAlignment := taRIGHT
+      :nMaxLength := 14
+      :cPicture := "@Z 99,999,999.999"
+      :Value := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel96 := TBevel():New( Self )
+      :SetBounds( 261, 389, 219, 2 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 30
+      :Create()
+   END
+
+   WITH OBJECT ::oMaskEdit6 := TMaskEdit():New( Self )
+      :SetBounds( 261, 391, 159, 24 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 90
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :lBorder := .F.
+      :nAlignment := taRIGHT
+      :nMaxLength := 14
+      :cPicture := "@Z 99,999,999.999"
+      :Value := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel97 := TBevel():New( Self )
+      :SetBounds( 261, 415, 219, 2 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 30
+      :Create()
+   END
+
+   WITH OBJECT ::oMaskEdit7 := TMaskEdit():New( Self )
+      :SetBounds( 261, 417, 159, 24 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 90
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :lBorder := .F.
+      :nAlignment := taRIGHT
+      :nMaxLength := 14
+      :cPicture := "@Z 99,999,999.999"
+      :Value := 0
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel98 := TBevel():New( Self )
+      :SetBounds( 261, 441, 219, 2 )
+      :nAlign := alTOP
+      :nAlignMarginRight := 30
+      :Create()
+   END
+
+   WITH OBJECT ::oRadioMenu2 := TRadioMenu():New( Self )
+      :SetBounds( 261, 443, 244, 41 )
+      :nAlign := alLEFT
+      :nClrText := clBlue
+      :aItems := { "2 Decimales", "3 Decimales" }
+      :nMargin := 10
+      :nOrientation := orHORIZONTAL
+      :OnChange := "RadioMenu2Change"
+      :Create()
+   END
+
+RETURN Self

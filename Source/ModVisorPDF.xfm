@@ -1,0 +1,29 @@
+METHOD CreateForm( lCreate ) CLASS TFormViewPDF
+
+   IF lCreate
+      ::SetBounds( 343, 79, 975, 662 )
+      ::SetClientSize( 959, 621 )
+      ::cText := "Visor de PDF"
+      ::lParentIcon := .F.
+      ::oIcon := "Pdf"
+      ::lModal := .T.
+      ::lCentered := .T.
+      ::lMinimizeBox := .F.
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSumatraViewer := TSumatraViewer():New( Self )
+      :SetBounds( 5, 5, 949, 611 )
+      :cText := "Visor de PDF CFDI 3.3"
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 5
+      :nAlignMarginBottom := 5
+      :nInitialZoom := izPercent100
+      :Create()
+   END
+
+RETURN Self

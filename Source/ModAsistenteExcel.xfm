@@ -1,0 +1,274 @@
+METHOD CreateForm( lCreate ) CLASS TFormImportarExcel
+
+   IF lCreate
+      ::SetBounds( 365, 128, 628, 528 )
+      ::SetClientSize( 612, 489 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "IMPORTAR DE EXCEL"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lAutoScroll := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oFileOpenDlg := TFileOpenDlg():New( Self )
+      :cFilter := "Hoja de Excel (*.xls)|*.xlsx"
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 427, 612, 62 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x95EAD7
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x95EAD7
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 474, 13, 110, 36 )
+         :cText := "Cancelar"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Bitstream Vera Sans", 10, 0, 400 )
+         :nModalResult := mrABORT
+         :OnClick := "BtnCancelClick"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 424, 612, 3 )
+      :nAlign := alBOTTOM
+      :nClrPane := clWhite
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x808040
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel3 := TBevel():New( Self )
+      :SetBounds( 0, 0, 135, 424 )
+      :nAlign := alLEFT
+      :nClrPane := 0x95EAD7
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := clWhite
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel6 := TLabel():New( ::oBevel3 )
+         :SetBounds( 9, 85, 116, 44 )
+         :cText := "Generación de Facturas Electrónicas en Formatos PDF y XML"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+         :nAlignment := taCENTER
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel20 := TLabel():New( ::oBevel3 )
+         :SetBounds( 3, 341, 119, 83 )
+         :cText := "Derechos Reservados. Asistencia en Sistemas de Información. TPV-SoftAdmin y Oregano Software. Son marcas registradas."
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 8, 0, 400 )
+         :nAlignment := taCENTER
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel22 := TLabel():New( ::oBevel3 )
+         :SetBounds( 8, 5, 116, 78 )
+         :cText := "CFDI Facturación Electróinica"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI", 14, 0, 400 )
+         :nClrText := 0xC08000
+         :nAlignment := taCENTER
+         :lAutoSize := .F.
+         :lMultiLine := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oImage1 := TImage():New( ::oBevel3 )
+         :SetBounds( 4, 129, 128, 206 )
+         :nBorderStyle := bvETCHED
+         :lAutoScroll := .F.
+         :oPicture := "excel-logo"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel4 := TBevel():New( Self )
+      :SetBounds( 135, 0, 3, 424 )
+      :nAlign := alLEFT
+      :nClrPane := clWhite
+      :nGradient := grHORIZONTAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x808040
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel5 := TBevel():New( Self )
+      :SetBounds( 138, 0, 474, 35 )
+      :nAlign := alTOP
+      :nClrPane := clWhite
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel5 )
+         :SetBounds( 8, 7, 384, 24 )
+         :cText := "Importar Información de Archivo de Excel"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Droid Sans", 14, 0, 700 )
+         :nClrText := 0x82683E
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel6 := TBevel():New( Self )
+      :SetBounds( 138, 35, 474, 3 )
+      :nAlign := alTOP
+      :nClrPane := clWhite
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x808040
+      :Create()
+   END
+
+   WITH OBJECT ::oPagesInicio := TPages():New( Self )
+      :SetBounds( 132, 37, 480, 382 )
+      :nClrPane := clWhite
+      :nIndex := 1
+      WITH OBJECT ::oPagePath := TPage():New( ::oPagesInicio )
+         :lAutoScroll := .F.
+         :Create()
+      END
+
+      :Create()
+   END
+
+         WITH OBJECT ::oLabel15 := TLabel():New( ::oPagePath )
+            :SetBounds( 12, 12, 444, 47 )
+            :cText := "A continuación seleccione la ruta o carpeta donde se encuentra el archivo de Excel"
+            :lAutoSize := .F.
+            :lMultiLine := .T.
+            :Create()
+         END
+
+         WITH OBJECT ::oPath := TEditBtn():New( ::oPagePath )
+            :SetBounds( 11, 59, 448, 24 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Droid Sans", 10, 0, 400 )
+            :cBalloon := "Presione el botón de la lupa para buscar lel archivo de Excel que tiene la informacion de la toma de Inventarios"
+            :cTooltipTitle := "Carpeta del Lector"
+            :nTooltipIcon := tiINFO
+            :oBitmap := "help_16"
+            :OnBtnClick := "PathBtnClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnRun := TBtnBmp():New( ::oPagePath )
+            :SetBounds( 344, 304, 110, 36 )
+            :cText := "Ejecutar"
+            :nModalResult := mrOK
+            :oBitmaps := { "Run_22", "Run_22", "Run_22", "RunGray_22" }
+            :OnClick := "BtnRunClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oGroupBox1 := TGroupBox():New( ::oPagePath )
+            :SetBounds( 13, 91, 445, 150 )
+            :cText := "Filas y Columnas"
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel23 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 10, 30, 61, 14 )
+               :cText := "Primera Fila"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel24 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 10, 52, 95, 14 )
+               :cText := "Columna Cantidad"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel25 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 10, 74, 98, 14 )
+               :cText := "Columna Concepto"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel26 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 10, 96, 124, 14 )
+               :cText := "Columna Precio Unitario"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel27 := TLabel():New( ::oGroupBox1 )
+               :SetBounds( 10, 120, 90, 14 )
+               :cText := "Columna Importe"
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :Create()
+            END
+
+            WITH OBJECT ::oMaskEdit1 := TMaskEdit():New( ::oGroupBox1 )
+               :SetBounds( 136, 26, 50, 20 )
+               :Create()
+            END
+
+            WITH OBJECT ::oMaskEdit2 := TMaskEdit():New( ::oGroupBox1 )
+               :SetBounds( 136, 49, 50, 20 )
+               :Create()
+            END
+
+            WITH OBJECT ::oMaskEdit3 := TMaskEdit():New( ::oGroupBox1 )
+               :SetBounds( 136, 72, 50, 20 )
+               :Create()
+            END
+
+            WITH OBJECT ::oMaskEdit4 := TMaskEdit():New( ::oGroupBox1 )
+               :SetBounds( 136, 95, 50, 20 )
+               :Create()
+            END
+
+            WITH OBJECT ::oMaskEdit5 := TMaskEdit():New( ::oGroupBox1 )
+               :SetBounds( 136, 118, 50, 20 )
+               :Create()
+            END
+
+            WITH OBJECT ::oGroupBox2 := TGroupBox():New( ::oGroupBox1 )
+               :SetBounds( 199, 37, 223, 100 )
+               :cText := "Tipo de IVA para Precio Unitario"
+               :Create()
+            END
+
+               WITH OBJECT ::oRM_TipoDeIVA := TRadioMenu():New( ::oGroupBox2 )
+                  :SetBounds( 10, 32, 160, 54 )
+                  :aItems := { "Precio IVA Incluido", "Precio Más IVA", "Precio Sin IVA" }
+                  :Create()
+               END
+
+         WITH OBJECT ::oGroupBox3 := TGroupBox():New( ::oPagePath )
+            :SetBounds( 15, 243, 440, 52 )
+            :cText := "Progreso"
+            :Create()
+         END
+
+            WITH OBJECT ::oProgressBar := TProgressBar():New( ::oGroupBox3 )
+               :SetBounds( 9, 24, 421, 18 )
+               :Create()
+            END
+
+RETURN Self

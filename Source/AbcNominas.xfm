@@ -1,0 +1,179 @@
+METHOD CreateForm( lCreate ) CLASS TFormAbcNominas
+
+   IF lCreate
+      ::SetBounds( 403, 227, 572, 345 )
+      ::SetClientSize( 556, 307 )
+      ::cText := "Datos de la Nómina"
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::nClrPane := clWhite
+      ::lAutoScroll := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 8, 9, 535, 78 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 10, 16, 72, 18 )
+         :cText := "_ID_Nómina"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel2 := TLabel():New( ::oGroupBox1 )
+         :SetBounds( 10, 42, 70, 18 )
+         :cText := "Descripción"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBEdit1 := TDBEdit():New( ::oGroupBox1 )
+         :SetBounds( 87, 15, 175, 22 )
+         :oDataField := "ID_NOMINA"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBEdit2 := TDBEdit():New( ::oGroupBox1 )
+         :SetBounds( 86, 40, 440, 22 )
+         :oDataField := "DESCRIP_NOMINA"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox2 := TGroupBox():New( Self )
+      :SetBounds( 8, 92, 535, 156 )
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel3 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 10, 12, 64, 18 )
+         :cText := "Periocidad"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel4 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 10, 39, 74, 18 )
+         :cText := "Fecha Inicial"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel5 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 11, 65, 94, 18 )
+         :cText := "Forma de Pago"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel6 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 10, 94, 103, 18 )
+         :cText := "Método de Pago"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel7 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 10, 122, 101, 18 )
+         :cText := "No Cuenta Pago"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel8 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 254, 39, 68, 18 )
+         :cText := "Fecha Final"
+         :Create()
+      END
+
+      WITH OBJECT ::oLabel9 := TLabel():New( ::oGroupBox2 )
+         :SetBounds( 326, 12, 71, 18 )
+         :cText := "Fecha Pago"
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxTipoNomina := TDBComboBox():New( ::oGroupBox2 )
+         :SetBounds( 120, 8, 193, 23 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+         :nStyle := csDROPDOWNLIST
+         :oDataField := "PERIOCIDAD"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBDateEdit3 := TDBDateEdit():New( ::oGroupBox2 )
+         :SetBounds( 404, 8, 115, 22 )
+         :oDataField := "FECHA_PAGO"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBDateEdit1 := TDBDateEdit():New( ::oGroupBox2 )
+         :SetBounds( 120, 36, 115, 22 )
+         :oDataField := "FECHA_INICIAL"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBDateEdit2 := TDBDateEdit():New( ::oGroupBox2 )
+         :SetBounds( 332, 36, 115, 22 )
+         :oDataField := "FECHA_FINAL"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxFormaPago := TDBComboBox():New( ::oGroupBox2 )
+         :SetBounds( 120, 63, 322, 23 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+         :nStyle := csDROPDOWNLIST
+         :oDataField := "FORMA_PAGO"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oCbxMetodoPago := TDBComboBox():New( ::oGroupBox2 )
+         :SetBounds( 120, 91, 322, 23 )
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+         :nStyle := csDROPDOWNLIST
+         :oDataField := "METODO_PAGO"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+      WITH OBJECT ::oDBEdit3 := TDBEdit():New( ::oGroupBox2 )
+         :SetBounds( 120, 119, 191, 22 )
+         :oDataField := "CUENTA_PAGO"
+         :OnCreate := "CreateDS"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 258, 556, 49 )
+      :nAlign := alBOTTOM
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC4BDB4
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnBmpSave := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 330, 10, 90, 30 )
+         :cText := "Grabar"
+         :nModalResult := mrOK
+         :oBitmaps := "Save_22"
+         :lFlat := .T.
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpCancel := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 424, 10, 90, 30 )
+         :cText := "Cancelar"
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :lFlat := .T.
+         :Create()
+      END
+
+RETURN Self

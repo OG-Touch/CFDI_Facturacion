@@ -1,0 +1,41 @@
+METHOD CreateForm( lCreate ) CLASS TFormMsgWait
+
+   IF lCreate
+      ::SetBounds( 390, 312, 628, 78 )
+      ::SetClientSize( 614, 64 )
+      ::cText := "MsgWait"
+      ::oFont := TFont():Create( "MS Sans Serif", 8, 0, 400 )
+      ::nClrPane := 0xC08080
+      ::nGradient := grVERTICAL
+      ::nBorderStyle := bsSPLASH
+      ::nClrPaneEnd := 0xF7EEEE
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::lSysMenu := .F.
+      ::lMinimizeBox := .F.
+      ::lMaximizeBox := .F.
+      ::Create()
+   ENDIF
+   Super:CreateForm( .F. )
+
+   WITH OBJECT ::oImgWait := TImage():New( Self )
+      :SetBounds( 6, 4, 46, 56 )
+      :lTabStop := .F.
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :lAutoScroll := .F.
+      :oPicture := "Printer_48"
+      :lAutoFit := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oTextWait := TLabel():New( Self )
+      :SetBounds( 54, 9, 534, 41 )
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Arial", 11, 0, 400 )
+      :nAlignment := taCENTER
+      :Create()
+   END
+
+RETURN Self

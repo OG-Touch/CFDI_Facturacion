@@ -1,0 +1,2080 @@
+--- a/BrwFacturasBudget.prg
++++ b/BrwFacturasBudget.prg
+@@ -1607,35 +1607,26 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasBudget
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cFileResponse,cParams,cRespuesta,nPosFecha,dAcuseRecibo
++  LOCAL cAcuse
+ 
+-  IF At("-",::oSQLFacturas:uuid)>0
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLFacturas:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySQLMain:Query( cSQLQuery )
+-     oSQLEmpresa:Open()
+-     cFileResponse:= "CANCEL_" + ::oSQLFacturas:uuid + ".TXT"
+-
+-     cParams:= "RFC=" + AllTrim(oSQLEmpresa:NIF) +;
+-               ";UUIDS="+ ::oSQLFacturas:uuid + ;
+-               ";ArchivoRespuesta=" + cFileResponse
+-
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-        Wait_On("CANCELANDO UUID " +::oSQLFacturas:uuid )
+-        cfdi_cancelar(0, 1, cParams)
+-        Wait_Off()
+-        ::oSQLFacturas:Edit()
+-        ::oSQLFacturas:acuse_sat:= cFileResponse
+-        ::oSQLFacturas:estatus:= "X"
+-        ::oSQLFacturas:Update()
+-        cRespuesta:= AllTrim(MemoRead( cFileResponse ) )
+-        IF At( "EstatusUUID>201", cRespuesta ) > 0
+-           nPosFecha:= At( "Fecha=", cRespuesta )
+-           dAcuseRecibo:= SubStr( cRespuesta, nPosFecha+7, 19 )
+-           MsgStop( "CANCELACION EXITOSA!")
+-        ENDIF
+-     ENDIF
+-   ENDIF
++  // Cancelacion ante el SAT con el mismo procedimiento que BrwFacturasSIA
++  // (OreganoCancelar.prg). Solo se marca cancelada si el SAT lo confirma.
++  IF ValType( ::oSQLFacturas:uuid ) != "C" .OR. At( "-", ::oSQLFacturas:uuid ) == 0
++     RETURN NIL
++  ENDIF
++
++  cAcuse := CancelarCFDI_SAT( Self, ;
++                              AllTrim( ::oSQLFacturas:uuid ), ;
++                              AllTrim( ::oSQLFacturas:folio_factura ), ;
++                              AllTrim( ::oSQLFacturas:rfc_cliente ), ;
++                              ::oSQLFacturas:total )
++
++  IF !Empty( cAcuse )
++     ::oSQLFacturas:Edit()
++     ::oSQLFacturas:acuse_sat:= cAcuse
++     ::oSQLFacturas:estatus:= "X"
++     ::oSQLFacturas:Update()
++  ENDIF
+ 
+ RETURN NIL
+ 
+--- a/BrwFacturasFyV.prg
++++ b/BrwFacturasFyV.prg
+@@ -476,6 +476,7 @@
+    METHOD Timbrar_CFDI()
+    METHOD Timbrar_vs40()
+    METHOD Timbrar_XML()
++   METHOD TimbrarConPAC()
+    METHOD ED_FormaDePagoBtnClick( oSender, Value )
+    METHOD ED_FormaDePagoExit( oSender, oNextCtl )
+    METHOD ED_MetodoDePagoBtnClick( oSender, Value )
+@@ -1872,7 +1873,7 @@
+              oSQLRecno:nCursorType:= adOpenDynamic
+              oSQLRecno:nLockType:= adLockOptimistic
+              oSQLRecno:Open()
+-             lTimbrado:= CrearCfdi40( oSQLRecno )
++             lTimbrado:= ::TimbrarConPAC()
+              Wait_Off()
+              IF lTimbrado
+                 Wait_On( "Generando PDF...")
+@@ -1923,7 +1924,7 @@
+              oSQLRecno:nCursorType:= adOpenDynamic
+              oSQLRecno:nLockType:= adLockOptimistic
+              oSQLRecno:Open()
+-             lTimbrado:= CrearCfdi40( oSQLRecno )
++             lTimbrado:= ::TimbrarConPAC()
+              Wait_Off()
+              IF lTimbrado
+                 Wait_On( "Generando PDF...")
+@@ -1956,6 +1957,61 @@
+ RETURN NIL
+ 
+ //------------------------------------------------------------------------------
++// Timbra la factura seleccionada con el PAC configurado en cat_empresas.proveedor_pac,
++// con el mismo procedimiento que BrwFacturasOG (Mod_Cfdi40.prg + TOreganoXML.prg).
++// Sustituye a CrearCfdi40(), que dependia de la libreria facturista.
++//
++//    proveedor_pac = "sw-sapiens@produccion"  -> SW Sapiens, produccion
++//    proveedor_pac = "sw-sapiens@pruebas"     -> SW Sapiens, pruebas
++//------------------------------------------------------------------------------
++METHOD TimbrarConPAC() CLASS TFormFacturasFyV
++   LOCAL cSQLQuery,cUserXML_PAC,cUserDemo,nPos
++   LOCAL lTimbrado := .F.
++
++   // Detalle de la factura que se va a timbrar (misma consulta que BrwFacturasChange)
++   cSQLQuery := "SELECT detalle.*,items.nombre_item " + ;
++                "FROM facturas_detalle AS detalle " + ;
++                "LEFT JOIN cat_articulos AS items ON detalle.id_item = items.id_item " + ;
++                "WHERE "+;
++                "detalle.id_empresa='"    + ::oSQLHistorico:id_empresa + "' AND " + ;
++                "detalle.folio_factura='" + ::oSQLHistorico:folio_factura + "' AND "+;
++                "detalle.fecha_factura='" + DToS(::oSQLHistorico:fecha_factura) + "'"
++   WITH OBJECT ::oSQLDetalleMain
++      :oDataSource := AppData:oMySQLMain
++      :cSelect := cSQLQuery
++      :Close()
++      :lOpen := .T.
++      IF !:lOpen
++         :Close()
++         Wait_Off()
++         MsgStop( "No se puede abrir el detalle de la factura." )
++         RETURN .F.
++      ENDIF
++   END WITH
++
++   cUserXML_PAC:= AllTrim( ::oSQLEmpresas:proveedor_pac )
++   nPos:= At( "@", cUserXML_PAC )
++   cUserDemo:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++   cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
++
++   IF cUserXML_PAC=="sw-sapiens"
++      IF cUserDemo=="produccion"
++         lTimbrado:= SW_Sapiens_Cfdi40( Self, .F. ) // timbrado de produccion
++      ELSE
++         lTimbrado:= SW_Sapiens_Cfdi40( Self, .T. ) // timbrado de pruebas
++      ENDIF
++   ELSE
++      Wait_Off()
++      MsgStop( "El proveedor de timbrado configurado es '" + AllTrim( ::oSQLEmpresas:proveedor_pac ) + "'." + CRLF + ;
++               "Esta version timbra con SW Sapiens." + CRLF + CRLF + ;
++               "Configure en la empresa el proveedor PAC como:" + CRLF + ;
++               "   sw-sapiens@produccion   o   sw-sapiens@pruebas", ;
++               "Timbrado CFDI 4.0" )
++   ENDIF
++
++RETURN lTimbrado
++
++//------------------------------------------------------------------------------
+ METHOD VerArchivoXML( oSender ) CLASS TFormFacturasFyV
+   LOCAL cDirXML,cFileXML,cCommand,cMes_Anio
+ 
+@@ -2221,175 +2277,30 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasFyV
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cFileResponse,cParams,cRespuesta,nPosFecha,dAcuseRecibo
+-  LOCAL cCommand,oWSh,cNameDir_TMP,cRFC_Emisor,cDir_TMP,lRetorno,xRetorno,cString,Handle,cFolioVenta
+-  LOCAL cPassword,cKeyWord,oSQLClaves,cMotivo,lCancelar,cCer,cKey,cPass,cRFC,cFileCONF,cFechaVenta
+-
+-  cMotivo:= ""
+-  lCancelar:= .F.
+-  WITH OBJECT TFormCancelarCFDI():New(Self)
+-       :ShowModal()
+-       IF :nModalResult == mrOK
+-          cMotivo:= :oBrwMotivos:aGridData[ :oBrwMotivos:nIndex, 1 ]
+-          lCancelar:= .T.
+-       ENDIF
+-  END WITH
+-  IF !lCancelar
+-     RETURN .F.
+-  ENDIF
+-
+-  cRFC_Emisor:= ::oSQLEmpresas:NIF
+-  cCer:= AllTrim( ::oSQLEmpresas:file_cer )
+-  cKey:= AllTrim( ::oSQLEmpresas:file_key )
+-  cPass:= AllTrim( ::oSQLEmpresas:password_cer )
+-  cRFC:= AllTrim( ::oSQLEmpresas:NIF )
+-  Wait_Off()
+-
+-  cNameDir_TMP:= Application:cDirectory + "EMPRESAS"
+-  cNameDir_TMP:= cNameDir_TMP + "\" + AllTrim( cRFC_Emisor )
+-
+-  cDir_TMP:= cNameDir_TMP + "\CANCELACIONES"
+-  IF !hb_DirExists( cDir_TMP )
+-     MAKEDIR( cDir_TMP )
+-  ENDIF
+-
+-  TEXT INTO cString
+-
+-   # Archivo de configuracion
+-   # Un # al principio de la linea, hace que se considere como un comentario
+-   # Las llaves pueden tener hijos si se encierran entre { }
+-   # Las llaves pueden tener valores asignados si se les pone el simbolo =
+-
+-   # Lista de PACs
+-   PAC
+-      {
+-      # Este valor hace que se ignore el PAC con el que se envia a timbrar desde su programa
+-      Obligado
+-         {
+-         # Si pone el valor PAC=facturista.com;
+-         # se usara nuestro PAC de respaldo
+-
+-         CadenaTimbrado=PAC=facturista.com13;
+-         CadenaEstadoCuenta=PAC=facturista.com13;
+-         CadenaCancelacion=PAC=facturista.com13;
+-         CadenaRecuperacion=PAC=facturista.com13;
+-         }
+-      }
+-
+-   # Aqui configuramos si se ejecuta el archivo de procesamiento postimbrado ( libfacturista_postim.bat )
+-   # cuando haya un timbrado exitoso
+-   Postimbrado
+-      {
+-      #Activo=true
+-
+-      # Asincrono indica que no esperaremos a que termine la ejecucion de libfacturista_postim.bat
+-      #Asincrono=true
+-
+-      # Visible indica que se vera la consola o ventana negra cuando se ejecutan programas en segundo plano desde libfacturista_postim.bat
+-      #Visible=true
+-      }
+-
+-   CSD
+-      {
+-      # Aqui van los RFCs emisores, con la ruta de su llave privada, contrasena y la ruta del certificado
+-      # Esto sirve para las cancelaciones, ya que la mayoria de los PAC requieren que se envie el CSD
+-      # No es necesario ponerlos si usted envia esos parametros en la cadena que le pasa a cfdi_cancelar()
+-
+-      AAA010101AAA
+-            {
+-            ArchivoLlavePrivada=aaa010101aaa__csd_01.key
+-            Contrasena=12345678a
+-            ArchivoCertificado=aaa010101aaa__csd_01.cer
+-            }
+-
+-      AAD990814BP7
+-         {
+-           ArchivoLlavePrivada=aad990814bp7_1210261233s.key
+-           Contrasena=12345678a
+-           ArchivoCertificado=aad990814bp7_1210261233s.cer
+-         }
+-
+-     $1
+-         {
+-           ArchivoCertificado=$2
+-           ArchivoLlavePrivada=$3
+-           Contrasena=$4
+-         }
+-   }
+-
+-  ENDTEXT
+-  cFileCONF:= Application:cDirectory + "facturista.conf"
+-  IF !hb_FileExists(cFileCONF)
+-      Handle := hb_FCreate(cFileCONF, FC_NORMAL, FO_DENYNONE + FO_READWRITE )
+-      IF Handle == F_ERROR
+-      ENDIF
+-      cString:= Expand( cString, cRFC, cCer, cKey, cPass )
+-      cString:= StrTran( cString, "'", "" )
+-      FWrite( Handle,cString,Len(cString) )
+-      FClose( Handle )
+-  ELSE
+-      cFileResponse:= MemoRead( Application:cDirectory + "facturista.conf" )
++  LOCAL cAcuse, cUUID, cSQLQuery
+ 
+-      Handle := hb_FCreate(cFileCONF, FC_NORMAL, FO_DENYNONE + FO_READWRITE )
+-      IF Handle == F_ERROR
+-         MsgStop("ERRRO")
+-      ENDIF
+-      IF At( AllTrim( ::oSQLEmpresas:NIF ), cFileResponse ) == 0
+-        IF At( "@#@", cFileResponse )>0
+-           TEXT INTO cString
+-           $1
+-               {
+-                 ArchivoCertificado=$2
+-                 ArchivoLlavePrivada=$3
+-                 Contrasena=$4
+-               }
+-           ENDTEXT
+-           cString:= Expand( cString, cRFC, cCer, cKey, cPass )
+-           cString:= StrTran( cString, "'", "" )
+-           cFileResponse:= StrTran( cFileResponse, "@#@", cString )
+-           FWrite( Handle,cFileResponse,Len(cFileResponse) )
+-        ENDIF
+-      ENDIF
+-      FClose( Handle )
++  // Cancelacion ante el SAT con VirtualXML, igual que BrwFacturasSIA (OreganoCancelar.prg).
++  // Solo se marca cancelada si el SAT confirma (202). Si queda pendiente de aceptacion
++  // del receptor (201), la factura sigue vigente y se puede volver a cancelar despues.
++  IF ValType( ::oSQLHistorico:uuid ) != "C" .OR. At( "-", ::oSQLHistorico:uuid ) == 0
++     RETURN NIL
++  ENDIF
++  cUUID := AllTrim( ::oSQLHistorico:uuid )
++
++  cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
++                              AllTrim( ::oSQLHistorico:folio_factura ), ;
++                              AllTrim( ::oSQLHistorico:rfc_cliente ), ;
++                              ::oSQLHistorico:total )
++
++  IF !Empty( cAcuse )
++     cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
++                     "UPDATE facturas_historico SET acuse_sat=?,vigente='X' " + ;
++                     "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
++     AppData:oMySqlMain:Execute( cSQLQuery )
++     MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
++     ::oSQLHistorico:RefreshCurrent()
++     ::oDBBrowse2:Refresh()
+   ENDIF
+-  IF At("-",::oSQLHistorico:uuid)>0
+-     cUUID:= AllTrim(::oSQLHistorico:uuid)
+-     cFileResponse:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".XML"
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLHistorico:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySqlMain:Query( cSQLQuery )
+-     oSQLEmpresa:Open()
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-        Wait_On("Cancelando.. " +cUUID+CRLF+cFileResponse )
+-        cCommand:= Application:cDirectory + 'facturista --cancelar '+ ;
+-                   'RFC=' + AllTrim(oSQLEmpresa:NIF) + ;
+-                   ';UUID='+ cUUID +;
+-                   ';ArchivoLlavePrivada='+cKey+;
+-                   ';Contrasena='+cPass+;
+-                   ';ArchivoCertificado='+cCer+;
+-                   ';Motivo=' + cMotivo + " 2>"+cFileResponse
+-        OpenCommandMsDos(cCommand)
+-        IF hb_FileExists( cFileResponse )
+-           cFileResponse:= MemoRead( AllTrim(cFileResponse) )
+-           IF At( "EstatusUUID>201", cFileResponse ) > 0
+-              cSQLQuery:= "UPDATE facturas_historico SET "+;
+-                          "acuse_sat='" + cFileResponse + "'," + ;
+-                          "vigente='X' WHERE "+;
+-                          "uuid='" + cUUID + "' AND "+ ;
+-                          "id_empresa='" + AppData:cIDCompany + "'"
+-              AppData:oMySqlMain:Execute(cSQLQuery)
+-              Wait_Off()
+-              MsgAlert( "CANCELACION EXITOSA!")
+-              ::oSQLHistorico:RefreshCurrent()
+-              ::oDBBrowse2:Refresh()
+-           ELSE
+-              MsgMemo("No fué posible realizar la cancelación:"+CRLF+;
+-                      cFileResponse, "ERROR! de CANCELACIÓN", .F.)
+-           ENDIF
+-        ENDIF
+-     ENDIF
+-   ENDIF
+-   Wait_Off()
+ 
+ RETURN NIL
+ 
+--- a/BrwFacturasGeneral.prg
++++ b/BrwFacturasGeneral.prg
+@@ -2571,167 +2571,30 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaGeneral
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cParams,cRespuesta,nPosFecha,dAcuseRecibo,cFileIni,cFileLog
+-  LOCAL cCommand,oWSh,cNameDir_TMP,cRFC_Emisor,cDir_TMP,lRetorno,xRetorno,cString,Handle,cFolioVenta
+-  LOCAL cPassword,cKeyWord,oSQLClaves,cMotivo,lCancelar,cCer,cKey,cPass,cRFC,cFileCONF,cFechaVenta,nResult
+-  LOCAL cUserXML_PAC,nPos,cUserDemo,cAcuseXML
+-
+-  cMotivo:= ""
+-  lCancelar:= .F.
+-  WITH OBJECT TFormCancelarCFDI():New(Self)
+-       :ShowModal()
+-       IF :nModalResult == mrOK
+-          cMotivo:= :oBrwMotivos:aGridData[ :oBrwMotivos:nIndex, 1 ]
+-          lCancelar:= .T.
+-       ENDIF
+-  END WITH
+-  IF !lCancelar
+-     RETURN .F.
+-  ENDIF
++  LOCAL cAcuse, cUUID, cSQLQuery
+ 
+-  cRFC_Emisor:= ::oSQLEmpresas:NIF
+-  cCer:= AllTrim( ::oSQLEmpresas:file_cer )
+-  cKey:= AllTrim( ::oSQLEmpresas:file_key )
+-  cPass:= AllTrim( ::oSQLEmpresas:password_cer )
+-  cRFC:= AllTrim( ::oSQLEmpresas:NIF )
+-
+-  Wait_Off()
+-
+-  cNameDir_TMP:= Application:cDirectory + "EMPRESAS"
+-  cNameDir_TMP:= cNameDir_TMP + "\" + AllTrim( cRFC_Emisor )
+-
+-  cDir_TMP:= cNameDir_TMP + "\CANCELACIONES"
+-  IF !hb_DirExists( cDir_TMP )
+-     MAKEDIR( cDir_TMP )
++  // Cancelacion ante el SAT con VirtualXML, igual que BrwFacturasSIA (OreganoCancelar.prg).
++  // Solo se marca cancelada si el SAT confirma (202). Si queda pendiente de aceptacion
++  // del receptor (201), la factura sigue vigente y se puede volver a cancelar despues.
++  IF ValType( ::oSQLHistorico:uuid ) != "C" .OR. At( "-", ::oSQLHistorico:uuid ) == 0
++     RETURN NIL
+   ENDIF
+-  /*
+---cancelar "param1=xx;param2=yy;...;paramN=zz"
+-        Cancela el CFDI cuyos datos se pasan en los parametros, Ej.:
+-        facturista --cancelar
+-        "RFC=AAA010101AAA;TransaccionID=456;UUID=E4C5CF3-D4D5C4;
+-        Servidor=pruebas.ecodex.com.mx;Puerto=2044"
+-  */
++  cUUID := AllTrim( ::oSQLHistorico:uuid )
+ 
+-  IF At("-",::oSQLHistorico:uuid)==0
+-      RETURN NIL
++  cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
++                              AllTrim( ::oSQLHistorico:folio_factura ), ;
++                              AllTrim( ::oSQLHistorico:rfc_cliente ), ;
++                              ::oSQLHistorico:total )
++
++  IF !Empty( cAcuse )
++     cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
++                     "UPDATE facturas_historico SET acuse_sat=?,estatus='X',vigente='X' " + ;
++                     "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
++     AppData:oMySqlMain:Execute( cSQLQuery )
++     MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
++     ::oSQLHistorico:RefreshCurrent()
++     ::oBrwFacturasMod:Refresh()
+   ENDIF
+-     cUUID:= AllTrim(::oSQLHistorico:uuid)
+-
+-     cFileLog:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".LOG"
+-     cFileIni:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".INI"
+-     cAcuseXML:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".XML"
+-
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLHistorico:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySqlMain:Query( cSQLQuery )
+-     oSQLEmpresa:nCursorLocation:= adUseClient
+-     oSQLEmpresa:nCursorType:= adOpenDynamic
+-     oSQLEmpresa:nLockType:= adLockOptimistic
+-     oSQLEmpresa:Open()
+-
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-        Wait_On("Cancelando.. " +cUUID )
+-
+-        cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+-        nPos:= At("@", cUserXML_PAC )
+-        cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-        cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
+-
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-        ENDCASE
+-        /*
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-        ENDCASE
+-        nResult:= VXML_ConsultaEstadoCFDI(cRFC_Emisor,;
+-                                                AllTrim(::oSQLHistorico:rfc_cliente),;
+-                                                AllTrim(Str(::oSQLHistorico:total)),;
+-                                                AllTrim(::oSQLHistorico:uuid),cFileLog )
+-        MsgStop( nResult )
+-        */
+-
+-        Wait_Off()
+-
+-        // IF nResult==-2
+-           nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cAcuseXML,cFileLog)
+-           MsgStop( nResult )
+-
+-           IF nResult== 201 .OR. nResult== 202
+-                // MsgInfo("Se ha recuperado el acuse exitosamente", "Oregano-Software")
+-                cSQLQuery:= "UPDATE facturas_historico SET "+;
+-                            "acuse_sat='" + cAcuseXML + "',estatus='X',vigente='X' WHERE "+;
+-                            "uuid='" + cUUID + "' AND "+ ;
+-                            "id_empresa='" + AppData:cIDCompany + "'"
+-                AppData:oMySqlMain:Execute(cSQLQuery)
+-                MsgBoxOG( "Factura", ; // cTexto
+-                          "La Cancelación del CFDI "+cUUID+CRLF+cAcuseXML,"CANCELACIÓN EXITOSA!",,,.F.)
+-                ::oSQLHistorico:RefreshCurrent()
+-                ::oBrwFacturasMod:Refresh()
+-           ENDIF
+-           // AppData:oMySqlMain:Execute(cSQLQuery)
+-           // ::oParent:oSQLMovtos:RefreshCurrent()
+-        // ENDIF
+-
+-     ENDIF
+ 
+ RETURN NIL
+ 
+--- a/BrwFacturasHonorarios.prg
++++ b/BrwFacturasHonorarios.prg
+@@ -901,35 +901,26 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaHonorarios
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cFileResponse,cParams,cRespuesta,nPosFecha,dAcuseRecibo
++  LOCAL cAcuse
+ 
+-  IF At("-",::oSQLFacturas:uuid)>0
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLFacturas:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySQLMain:Query( cSQLQuery )
+-     oSQLEmpresa:Open()
+-     cFileResponse:= "CANCEL_" + ::oSQLFacturas:uuid + ".TXT"
+-
+-     cParams:= "RFC=" + AllTrim(oSQLEmpresa:NIF) +;
+-               ";UUIDS="+ ::oSQLFacturas:uuid + ;
+-               ";ArchivoRespuesta=" + cFileResponse
+-
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-        Wait_On("CANCELANDO UUID " +::oSQLFacturas:uuid )
+-        cfdi_cancelar(0, 1, cParams)
+-        Wait_Off()
+-        ::oSQLFacturas:Edit()
+-        ::oSQLFacturas:acuse_sat:= cFileResponse
+-        ::oSQLFacturas:estatus:= "X"
+-        ::oSQLFacturas:Update()
+-        cRespuesta:= AllTrim(MemoRead( cFileResponse ) )
+-        IF At( "EstatusUUID>201", cRespuesta ) > 0
+-           nPosFecha:= At( "Fecha=", cRespuesta )
+-           dAcuseRecibo:= SubStr( cRespuesta, nPosFecha+7, 19 )
+-           MsgStop( "CANCELACION EXITOSA!")
+-        ENDIF
+-     ENDIF
+-   ENDIF
++  // Cancelacion ante el SAT con el mismo procedimiento que BrwFacturasSIA
++  // (OreganoCancelar.prg). Solo se marca cancelada si el SAT lo confirma.
++  IF ValType( ::oSQLFacturas:uuid ) != "C" .OR. At( "-", ::oSQLFacturas:uuid ) == 0
++     RETURN NIL
++  ENDIF
++
++  cAcuse := CancelarCFDI_SAT( Self, ;
++                              AllTrim( ::oSQLFacturas:uuid ), ;
++                              AllTrim( ::oSQLFacturas:folio_factura ), ;
++                              AllTrim( ::oSQLFacturas:rfc_cliente ), ;
++                              ::oSQLFacturas:total )
++
++  IF !Empty( cAcuse )
++     ::oSQLFacturas:Edit()
++     ::oSQLFacturas:acuse_sat:= cAcuse
++     ::oSQLFacturas:estatus:= "X"
++     ::oSQLFacturas:Update()
++  ENDIF
+ 
+ RETURN NIL
+ 
+--- a/BrwFacturasOG.prg
++++ b/BrwFacturasOG.prg
+@@ -3438,174 +3438,30 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasOG
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cParams,cRespuesta,nPosFecha,dAcuseRecibo,cFileIni,cFileLog
+-  LOCAL cCommand,oWSh,cNameDir_TMP,cRFC_Emisor,cDir_TMP,lRetorno,xRetorno,cString,Handle,cFolioVenta
+-  LOCAL cPassword,cKeyWord,oSQLClaves,cMotivo,lCancelar,cCer,cKey,cPass,cRFC,cFileCONF,cFechaVenta,nResult
+-  LOCAL cUserXML_PAC,nPos,cUserDemo,cAcuseXML,cBitacora
+-
+-  cMotivo:= ""
+-  lCancelar:= .F.
+-  WITH OBJECT TFormCancelarCFDI():New(Self)
+-       :ShowModal()
+-       IF :nModalResult == mrOK
+-          cMotivo:= :oBrwMotivos:aGridData[ :oBrwMotivos:nIndex, 1 ]
+-          lCancelar:= .T.
+-       ENDIF
+-  END WITH
+-  IF !lCancelar
+-     RETURN .F.
+-  ENDIF
++  LOCAL cAcuse, cUUID, cSQLQuery
+ 
+-  cRFC_Emisor:= ::oSQLEmpresas:NIF
+-  cCer:= AllTrim( ::oSQLEmpresas:file_cer )
+-  cKey:= AllTrim( ::oSQLEmpresas:file_key )
+-  cPass:= AllTrim( ::oSQLEmpresas:password_cer )
+-  cRFC:= AllTrim( ::oSQLEmpresas:NIF )
+-
+-  cNameDir_TMP:= Application:cDirectory + "EMPRESAS"
+-  cNameDir_TMP:= cNameDir_TMP + "\" + AllTrim( cRFC_Emisor )
+-
+-  cDir_TMP:= cNameDir_TMP + "\CANCELACIONES"
+-  IF !hb_DirExists( cDir_TMP )
+-     MAKEDIR( cDir_TMP )
++  // Cancelacion ante el SAT con VirtualXML, igual que BrwFacturasSIA (OreganoCancelar.prg).
++  // Solo se marca cancelada si el SAT confirma (202). Si queda pendiente de aceptacion
++  // del receptor (201), la factura sigue vigente y se puede volver a cancelar despues.
++  IF ValType( ::oSQLHistorico:uuid ) != "C" .OR. At( "-", ::oSQLHistorico:uuid ) == 0
++     RETURN NIL
+   ENDIF
+-  /*
+---cancelar "param1=xx;param2=yy;...;paramN=zz"
+-        Cancela el CFDI cuyos datos se pasan en los parametros, Ej.:
+-        facturista --cancelar
+-        "RFC=AAA010101AAA;TransaccionID=456;UUID=E4C5CF3-D4D5C4;
+-        Servidor=pruebas.ecodex.com.mx;Puerto=2044"
+-  */
++  cUUID := AllTrim( ::oSQLHistorico:uuid )
+ 
+-  IF At("-",::oSQLHistorico:uuid)==0
+-      RETURN NIL
++  cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
++                              AllTrim( ::oSQLHistorico:folio_factura ), ;
++                              AllTrim( ::oSQLHistorico:rfc_cliente ), ;
++                              ::oSQLHistorico:total )
++
++  IF !Empty( cAcuse )
++     cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
++                     "UPDATE facturas_historico SET acuse_sat=?,estatus='X',vigente='X' " + ;
++                     "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
++     AppData:oMySqlMain:Execute( cSQLQuery )
++     MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
++     ::oSQLHistorico:RefreshCurrent()
++     ::oBrwFacturasMod:Refresh()
+   ENDIF
+-     cUUID:= AllTrim(::oSQLHistorico:uuid)
+-
+-     cFileLog:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".LOG"
+-     cFileIni:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".INI"
+-     cAcuseXML:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".XML"
+-
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLHistorico:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySqlMain:Query( cSQLQuery )
+-     oSQLEmpresa:nCursorLocation:= adUseClient
+-     oSQLEmpresa:nCursorType:= adOpenDynamic
+-     oSQLEmpresa:nLockType:= adLockOptimistic
+-     oSQLEmpresa:Open()
+-
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-        Wait_On("Cancelando.. " +cUUID )
+-
+-        cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+-        nPos:= At("@", cUserXML_PAC )
+-        cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-        cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
+-
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-           case nResult== -1
+-                MsgInfo("El CFDI ya se encuentra con estado Cancelado", "Oregano-Software",5)
+-           case nResult== -2
+-                MsgInfo("El CFDI No se encuentra en los registros del SAT", "Oregano-Software",5)
+-           case nResult== -3
+-                MsgInfo("Error de comunicaciones o error en el servicio de cancelación del SAT, para mas detalles de este error"+CRLF+;
+-                        "se revisará el archivo de bitácora", "Oregano-Software",5)
+-                cBitacora:= MemoRead(Application:cDirectory+"Empresas\"+AllTrim(::oSQLEmpresas:nif)+"\cancelaciones\"+cUUID+".xml")
+-                MsgMemo(cBitacora,"Contenido del xml de la Bitacora de cancelaciones del SAT")
+-
+-        ENDCASE
+-        /*
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-        ENDCASE
+-        nResult:= VXML_ConsultaEstadoCFDI(cRFC_Emisor,;
+-                                                AllTrim(::oSQLHistorico:rfc_cliente),;
+-                                                AllTrim(Str(::oSQLHistorico:total)),;
+-                                                AllTrim(::oSQLHistorico:uuid),cFileLog )
+-        MsgStop( nResult )
+-        */
+-        Wait_Off()
+-
+-        // IF nResult==-2
+-           nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cAcuseXML,cFileLog)
+-
+-           IF nResult== 201 .OR. nResult== 202
+-                // MsgInfo("Se ha recuperado el acuse exitosamente", "Oregano-Software")
+-                cSQLQuery:= "UPDATE facturas_historico SET "+;
+-                            "acuse_sat='" + cAcuseXML + "',estatus='X',vigente='X' WHERE "+;
+-                            "uuid='" + cUUID + "' AND "+ ;
+-                            "id_empresa='" + AppData:cIDCompany + "'"
+-                AppData:oMySqlMain:Execute(cSQLQuery)
+-                MsgBoxOG( "Factura", ; // cTexto
+-                          "La Cancelación del CFDI "+cUUID+CRLF+cAcuseXML,"CANCELACIÓN EXITOSA!",,,.F.)
+-                ::oSQLHistorico:RefreshCurrent()
+-                ::oBrwFacturasMod:Refresh()
+-           ENDIF
+-           // AppData:oMySqlMain:Execute(cSQLQuery)
+-           // ::oParent:oSQLMovtos:RefreshCurrent()
+-        // ENDIF
+-
+-     ENDIF
+-   Wait_Off()
+ 
+ RETURN NIL
+ 
+--- a/BrwFacturasRozep.prg
++++ b/BrwFacturasRozep.prg
+@@ -2389,166 +2389,30 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaRozep
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cParams,cRespuesta,nPosFecha,dAcuseRecibo,cFileIni,cFileLog
+-  LOCAL cCommand,oWSh,cNameDir_TMP,cRFC_Emisor,cDir_TMP,lRetorno,xRetorno,cString,Handle,cFolioVenta
+-  LOCAL cPassword,cKeyWord,oSQLClaves,cMotivo,lCancelar,cCer,cKey,cPass,cRFC,cFileCONF,cFechaVenta,nResult
+-  LOCAL cUserXML_PAC,nPos,cUserDemo,cAcuseXML
+-
+-  cMotivo:= ""
+-  lCancelar:= .F.
+-  WITH OBJECT TFormCancelarCFDI():New(Self)
+-       :ShowModal()
+-       IF :nModalResult == mrOK
+-          cMotivo:= :oBrwMotivos:aGridData[ :oBrwMotivos:nIndex, 1 ]
+-          lCancelar:= .T.
+-       ENDIF
+-  END WITH
+-  IF !lCancelar
+-     RETURN .F.
+-  ENDIF
++  LOCAL cAcuse, cUUID, cSQLQuery
+ 
+-  cRFC_Emisor:= ::oSQLEmpresas:NIF
+-  cCer:= AllTrim( ::oSQLEmpresas:file_cer )
+-  cKey:= AllTrim( ::oSQLEmpresas:file_key )
+-  cPass:= AllTrim( ::oSQLEmpresas:password_cer )
+-  cRFC:= AllTrim( ::oSQLEmpresas:NIF )
+-
+-  Wait_Off()
+-
+-  cNameDir_TMP:= Application:cDirectory + "EMPRESAS"
+-  cNameDir_TMP:= cNameDir_TMP + "\" + AllTrim( cRFC_Emisor )
+-
+-  cDir_TMP:= cNameDir_TMP + "\CANCELACIONES"
+-  IF !hb_DirExists( cDir_TMP )
+-     MAKEDIR( cDir_TMP )
++  // Cancelacion ante el SAT con VirtualXML, igual que BrwFacturasSIA (OreganoCancelar.prg).
++  // Solo se marca cancelada si el SAT confirma (202). Si queda pendiente de aceptacion
++  // del receptor (201), la factura sigue vigente y se puede volver a cancelar despues.
++  IF ValType( ::oSQLHistorico:uuid ) != "C" .OR. At( "-", ::oSQLHistorico:uuid ) == 0
++     RETURN NIL
+   ENDIF
+-  /*
+---cancelar "param1=xx;param2=yy;...;paramN=zz"
+-        Cancela el CFDI cuyos datos se pasan en los parametros, Ej.:
+-        facturista --cancelar
+-        "RFC=AAA010101AAA;TransaccionID=456;UUID=E4C5CF3-D4D5C4;
+-        Servidor=pruebas.ecodex.com.mx;Puerto=2044"
+-  */
++  cUUID := AllTrim( ::oSQLHistorico:uuid )
+ 
+-  IF At("-",::oSQLHistorico:uuid)==0
+-      RETURN NIL
++  cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
++                              AllTrim( ::oSQLHistorico:folio_factura ), ;
++                              AllTrim( ::oSQLHistorico:rfc_cliente ), ;
++                              ::oSQLHistorico:total )
++
++  IF !Empty( cAcuse )
++     cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
++                     "UPDATE facturas_historico SET acuse_sat=?,estatus='X',vigente='X' " + ;
++                     "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
++     AppData:oMySqlMain:Execute( cSQLQuery )
++     MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
++     ::oSQLHistorico:RefreshCurrent()
++     ::oBrwFacturasMod:Refresh()
+   ENDIF
+-     cUUID:= AllTrim(::oSQLHistorico:uuid)
+-
+-     cFileLog:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".LOG"
+-     cFileIni:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".INI"
+-     cAcuseXML:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".XML"
+-
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLHistorico:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySqlMain:Query( cSQLQuery )
+-     oSQLEmpresa:nCursorLocation:= adUseClient
+-     oSQLEmpresa:nCursorType:= adOpenDynamic
+-     oSQLEmpresa:nLockType:= adLockOptimistic
+-     oSQLEmpresa:Open()
+-
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-        Wait_On("Cancelando.. " +cUUID )
+-
+-        cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+-        nPos:= At("@", cUserXML_PAC )
+-        cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-        cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
+-
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-        ENDCASE
+-        /*
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-        ENDCASE
+-        nResult:= VXML_ConsultaEstadoCFDI(cRFC_Emisor,;
+-                                                AllTrim(::oSQLHistorico:rfc_cliente),;
+-                                                AllTrim(Str(::oSQLHistorico:total)),;
+-                                                AllTrim(::oSQLHistorico:uuid),cFileLog )
+-        MsgStop( nResult )
+-        */
+-
+-        Wait_Off()
+-
+-        // IF nResult==-2
+-           nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cAcuseXML,cFileLog)
+-
+-           IF nResult== 201 .OR. nResult== 202
+-                // MsgInfo("Se ha recuperado el acuse exitosamente", "Oregano-Software")
+-                cSQLQuery:= "UPDATE facturas_historico SET "+;
+-                            "acuse_sat='" + cAcuseXML + "',estatus='X',vigente='X' WHERE "+;
+-                            "uuid='" + cUUID + "' AND "+ ;
+-                            "id_empresa='" + AppData:cIDCompany + "'"
+-                AppData:oMySqlMain:Execute(cSQLQuery)
+-                MsgBoxOG( "Factura", ; // cTexto
+-                          "La Cancelación del CFDI "+cUUID+CRLF+cAcuseXML,"CANCELACIÓN EXITOSA!",,,.F.)
+-                ::oSQLHistorico:RefreshCurrent()
+-                ::oBrwFacturasMod:Refresh()
+-           ENDIF
+-           // AppData:oMySqlMain:Execute(cSQLQuery)
+-           // ::oParent:oSQLMovtos:RefreshCurrent()
+-        // ENDIF
+-
+-     ENDIF
+ 
+ RETURN NIL
+ 
+--- a/BrwFacturasSIA.prg
++++ b/BrwFacturasSIA.prg
+@@ -2789,8 +2789,9 @@
+ 
+         cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+         nPos:= At("@", cUserXML_PAC )
+-        cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-        cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
++        // Primero el ambiente (despues de la @) y luego el usuario
++        cUserDemo:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++        cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
+ 
+         nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+ 
+@@ -9158,13 +9159,14 @@
+        /* credenciales de timbrado */
+        cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+        nPos:= At("@", cUserXML_PAC )
+-       cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-       cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
++       // Primero el ambiente (despues de la @) y luego el usuario, igual que en BrwFacturasOG
++       cUserDemo:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++       cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
+        IF cUserXML_PAC=="sw-sapiens"
+           IF cUserDemo=="produccion"
+-             // SW_Sapiens_Cfdi40(Self,SW_URL_PROD) // timbrado de produccion
++             lTimbrado:= SW_Sapiens_Cfdi40(Self,.F.) // timbrado de produccion
+           ELSE
+-             lTimbrado:= SW_Sapiens_Cfdi40(Self) // timbrado de pruebas
++             lTimbrado:= SW_Sapiens_Cfdi40(Self,.T.) // timbrado de pruebas
+           ENDIF
+        ELSE
+           lTimbrado:= VXML_CFDI( Self )
+@@ -9958,7 +9960,7 @@
+   HH:= 0
+ 
+   hXML:= cfdi_xml_cargar( HH, cFileXML )
+-  if ! hb_isPointer( hXML )
++  if ! cfdi_xml_valido( hXML )
+      // MsgStop( "ERROR! No es posible cargar el archivo XML" + CRLF + cFileXML )
+      RETURN .F.
+   ENDIF
+--- a/BrwFacturasSOS.prg
++++ b/BrwFacturasSOS.prg
+@@ -2718,173 +2718,32 @@
+ 
+ //------------------------------------------------------------------------------
+ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSOS
+-  LOCAL cUUID,cSQLQuery,oSQLEmpresa,cParams,cRespuesta,nPosFecha,dAcuseRecibo,cFileIni,cFileLog
+-  LOCAL cCommand,oWSh,cNameDir_TMP,cRFC_Emisor,cDir_TMP,lRetorno,xRetorno,cString,Handle,cFolioVenta
+-  LOCAL cPassword,cKeyWord,oSQLClaves,cMotivo,lCancelar,cCer,cKey,cPass,cRFC,cFileCONF,cFechaVenta,nResult
+-  LOCAL cUserXML_PAC,nPos,cUserDemo,cAcuseXML,cBitacora
+-
+-  cMotivo:= ""
+-  lCancelar:= .F.
+-  WITH OBJECT TFormCancelarCFDI():New(Self)
+-       :ShowModal()
+-       IF :nModalResult == mrOK
+-          cMotivo:= :oBrwMotivos:aGridData[ :oBrwMotivos:nIndex, 1 ]
+-          lCancelar:= .T.
+-       ENDIF
+-  END WITH
+-  IF !lCancelar
+-     RETURN .F.
+-  ENDIF
+-
+-  cRFC_Emisor:= ::oSQLEmpresas:NIF
+-  cCer:= AllTrim( ::oSQLEmpresas:file_cer )
+-  cKey:= AllTrim( ::oSQLEmpresas:file_key )
+-  cPass:= AllTrim( ::oSQLEmpresas:password_cer )
+-  cRFC:= AllTrim( ::oSQLEmpresas:NIF )
+-
+-  Wait_Off()
+-
+-  cNameDir_TMP:= Application:cDirectory + "EMPRESAS"
+-  cNameDir_TMP:= cNameDir_TMP + "\" + AllTrim( cRFC_Emisor )
++  LOCAL cAcuse, cUUID, cSQLQuery
+ 
+-  cDir_TMP:= cNameDir_TMP + "\CANCELACIONES"
+-  IF !hb_DirExists( cDir_TMP )
+-     MAKEDIR( cDir_TMP )
+-  ENDIF
+-  /*
+---cancelar "param1=xx;param2=yy;...;paramN=zz"
+-        Cancela el CFDI cuyos datos se pasan en los parametros, Ej.:
+-        facturista --cancelar
+-        "RFC=AAA010101AAA;TransaccionID=456;UUID=E4C5CF3-D4D5C4;
+-        Servidor=pruebas.ecodex.com.mx;Puerto=2044"
+-  */
+-
+-  IF At("-",::oSQLHistorico:uuid)==0
+-      RETURN NIL
++  // Cancelacion ante el SAT con VirtualXML, igual que BrwFacturasSIA (OreganoCancelar.prg).
++  // Solo se marca cancelada si el SAT confirma (202). Si queda pendiente de aceptacion
++  // del receptor (201), la factura sigue vigente y se puede volver a cancelar despues.
++  IF ValType( ::oSQLHistorico:uuid ) != "C" .OR. At( "-", ::oSQLHistorico:uuid ) == 0
++     RETURN NIL
++  ENDIF
++  cUUID := AllTrim( ::oSQLHistorico:uuid )
++
++  cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
++                              AllTrim( ::oSQLHistorico:folio_factura ), ;
++                              AllTrim( ::oSQLHistorico:rfc_cliente ), ;
++                              ::oSQLHistorico:total )
++  ::Enable()
++  ::SetFocus( .T. )
++
++  IF !Empty( cAcuse )
++     cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
++                     "UPDATE facturas_historico SET acuse_sat=?,estatus='X',vigente='X' " + ;
++                     "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
++     AppData:oMySqlMain:Execute( cSQLQuery )
++     MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
++     ::oSQLHistorico:RefreshCurrent()
++     ::oBrwFacturasMod:Refresh()
+   ENDIF
+-     cUUID:= AllTrim(::oSQLHistorico:uuid)
+-
+-     cFileLog:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".LOG"
+-     cFileIni:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".INI"
+-     cAcuseXML:= cDir_TMP + "\"+cUUID+"_Folio_"+::oSQLHistorico:FOLIO_FACTURA+".XML"
+-
+-     cSQLQuery:= "SELECT * FROM cat_empresas "+ ;
+-                 "WHERE id_empresa='" + AllTrim(::oSQLHistorico:id_empresa) + "'"
+-     oSQLEmpresa:= AppData:oMySqlMain:Query( cSQLQuery )
+-     oSQLEmpresa:nCursorLocation:= adUseClient
+-     oSQLEmpresa:nCursorType:= adOpenDynamic
+-     oSQLEmpresa:nLockType:= adLockOptimistic
+-     oSQLEmpresa:Open()
+-
+-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+-
+-        Wait_On("Cancelando..  " +cUUID )
+-
+-        cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+-        nPos:= At("@", cUserXML_PAC )
+-        cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-        cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
+-
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido"+CRLF+cCer+CRLF+cKey, "Oregano-Software "+cUserDemo,5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-           case nResult== -1
+-                MsgInfo("El CFDI ya se encuentra con estado Cancelado", "Oregano-Software",5)
+-           case nResult== -2
+-                MsgInfo("El CFDI No se encuentra en los registros del SAT", "Oregano-Software",5)
+-           case nResult== -3
+-                MsgInfo("Error de comunicaciones o error en el servicio de cancelación del SAT, para mas detalles de este error"+CRLF+;
+-                        "se revisará el archivo de bitácora", "Oregano-Software",5)
+-                cBitacora:= MemoRead(Application:cDirectory+"Empresas\"+AllTrim(::oSQLEmpresas:nif)+"\cancelaciones\"+cUUID+".xml")
+-                MsgMemo(cBitacora,"Contenido del xml de la Bitacora de cancelaciones del SAT")
+-        ENDCASE
+-        /*
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cFileIni,cFileLog)
+-
+-        DO CASE
+-           case nResult == 201
+-                MsgInfo("Se ha solicitado la cancelación al receptor", "Oregano-Software",5)
+-           case nResult== 202
+-                MsgInfo("CFDI Cancelado anteriormente", "Oregano-Software",5)
+-           case nResult== 203
+-                MsgInfo("UUID no encontrado o no corresponde al emisor , revise el archivo Resultado.INI para mas inforamción", "Oregano-Software",5)
+-           case nResult== 204
+-                MsgInfo("UUID no aplicable para cancelación", "Oregano-Software",5)
+-           case nResult== 205
+-                MsgInfo("UUID no existe", "Oregano-Software",5)
+-           case nResult== 206
+-                MsgInfo("UUID no corresponde a un CFDI del sector primario", "Oregano-Software",5)
+-           case nResult== 301
+-                MsgInfo("XML Mal formado", "Oregano-Software",5)
+-           case nResult== 302
+-                MsgInfo("Sello mal formado o inválido", "Oregano-Software",5)
+-           case nResult== 303
+-                MsgInfo("Sello no corresponde al emisor", "Oregano-Software",5)
+-           case nResult== 304
+-                MsgInfo("Certificado revocado o caduco", "Oregano-Software",5)
+-           case nResult== 305
+-                MsgInfo("Certificado inválido", "Oregano-Software",5)
+-           case nResult== 310
+-                MsgInfo("Uso de certificado de E.Firma inválido", "Oregano-Software",5)
+-           case nResult== 311
+-                MsgInfo("Clave de motivo de cancelación no válida", "Oregano-Software",5)
+-           case nResult== 312
+-                MsgInfo("UUID no relacionado de acuerdo a la clave de motivo de cancelación", "Oregano-Software",5)
+-        ENDCASE
+-        nResult:= VXML_ConsultaEstadoCFDI(cRFC_Emisor,;
+-                                                AllTrim(::oSQLHistorico:rfc_cliente),;
+-                                                AllTrim(Str(::oSQLHistorico:total)),;
+-                                                AllTrim(::oSQLHistorico:uuid),cFileLog )
+-        MsgStop( nResult )
+-        */
+-
+-        Wait_Off()
+-        ::Enable()
+-        ::SetFocus(.T.)
+-        nResult:= VXML_CancelaCFDI2022(cUserXML_PAC,cRFC_Emisor,cMotivo,cUUID,"",cCer,cKey,cPass,cUserDemo,cAcuseXML,cFileLog)
+-
+-        IF nResult== 201 .OR. nResult== 202
+-             // MsgInfo("Se ha recuperado el acuse exitosamente", "Oregano-Software")
+-             cSQLQuery:= "UPDATE facturas_historico SET "+;
+-                         "acuse_sat='" + cAcuseXML + "',estatus='X',vigente='X' WHERE "+;
+-                         "uuid='" + cUUID + "' AND "+ ;
+-                         "id_empresa='" + AppData:cIDCompany + "'"
+-             AppData:oMySqlMain:Execute(cSQLQuery)
+-             MsgBoxOG( "Factura", ; // cTexto
+-                       "La Cancelación del CFDI "+cUUID+CRLF+cAcuseXML,"CANCELACIÓN EXITOSA!",,,.F.)
+-             ::oSQLHistorico:RefreshCurrent()
+-             ::oBrwFacturasMod:Refresh()
+-        ENDIF
+-
+-     ENDIF
+ 
+ RETURN NIL
+ 
+@@ -9060,7 +8919,7 @@
+   HH:= 0
+ 
+   hXML:= cfdi_xml_cargar( HH, cFileXML )
+-  if ! hb_isPointer( hXML )
++  if ! cfdi_xml_valido( hXML )
+      // MsgStop( "ERROR! No es posible cargar el archivo XML" + CRLF + cFileXML )
+      RETURN .F.
+   ENDIF
+--- a/Messages.prg
++++ b/Messages.prg
+@@ -1835,3 +1835,26 @@
+ #pragma ENDDUMP
+ 
+ //------------------------------------------------------------------------------
++
++//------------------------------------------------------------------------------
++// FlashWindow( hWnd, nVeces ): hace parpadear la ventana nVeces (usada por TForm:FlashForm).
++// Antes la proveia una libreria externa; se define aqui para no depender de ella.
++#pragma BEGINDUMP
++
++#include <windows.h>
++#include <xailer.h>
++
++HB_FUNC( FLASHWINDOW )
++{
++  FLASHWINFO fi;
++
++  fi.cbSize    = sizeof( FLASHWINFO );
++  fi.hwnd      = ( HWND ) ( HB_PTRUINT ) hb_parnint( 1 );
++  fi.dwFlags   = FLASHW_ALL;
++  fi.uCount    = HB_ISNUM( 2 ) ? ( UINT ) hb_parni( 2 ) : 1;
++  fi.dwTimeout = 0;
++
++  hb_retl( FlashWindowEx( &fi ) );
++}
++
++#pragma ENDDUMP
+--- a/ModXml2SQLPDF.prg
++++ b/ModXml2SQLPDF.prg
+@@ -47,7 +47,7 @@
+    //--------------------------------------------------------------------------
+    hXML := cfdi_xml_cargar( 0, cFileXML )
+ 
+-   IF ! hb_isPointer( hXML )
++   IF ! cfdi_xml_valido( hXML )
+       RETURN .F.
+    ENDIF
+ 
+@@ -529,7 +529,7 @@
+      RETURN .F.
+   ENDIF
+   hXML:= cfdi_xml_cargar( HH, cFileXML )
+-  if ! hb_isPointer( hXML )
++  if ! cfdi_xml_valido( hXML )
+      // MsgStop( "ERROR! No es posible cargar el archivo XML" + CRLF + cFileXML )
+      RETURN .F.
+   ENDIF
+@@ -987,11 +987,11 @@
+   oSQLDetalle:Open()
+ 
+   hNode:= xml_node( hXML,"cfdi:Conceptos")
+-  IF hb_isPointer( hNode )
++  IF cfdi_xml_valido( hNode )
+      nLenDetalle:= xml_node_children_number(hNode)
+      FOR nn=1 to nLenDetalle
+          hIndex:= xml_node_by_index(hNode,nn)
+-         if hb_isPointer(hIndex)
++         if cfdi_xml_valido( hIndex )
+             IF !Empty(xml_node_attribute(hIndex,"Descripcion"))
+                cID_ClaveSAT := xml_node_attribute(hIndex,"ClaveProdServ")
+                cID_UnidadSAT:= xml_node_attribute(hIndex,"ClaveUnidad")
+--- a/Mod_Cfdi40.prg
++++ b/Mod_Cfdi40.prg
+@@ -327,14 +327,14 @@
+ 
+   /* Token SW exclusivo de la empresa activa; sin credenciales generales. */
+   cSQLToken := AppData:oMySQLMain:BuildSQLSt( ;
+-     "SELECT nif, token_sw FROM cat_empresas WHERE id_empresa=?", ;
++     "SELECT nif, sw_token FROM cat_empresas WHERE id_empresa=?", ;
+      AppData:cIDCompany )
+   aTokenSW := AppData:oMySQLMain:QueryArrayHash( cSQLToken )
+ 
+   cToken := ""
+   cTokenRFC := ""
+   IF HB_ISARRAY( aTokenSW ) .AND. Len( aTokenSW ) == 1
+-     cToken := hb_HGetDef( aTokenSW[ 1 ], "token_sw", "" )
++     cToken := hb_HGetDef( aTokenSW[ 1 ], "sw_token", "" )
+      cTokenRFC := hb_HGetDef( aTokenSW[ 1 ], "nif", "" )
+   ENDIF
+   IF !HB_ISCHAR( cToken )
+@@ -349,7 +349,7 @@
+   IF Empty( cToken )
+      Wait_Off()
+      MsgStop( "La empresa no tiene configurado el token de SW-Sapiens." + ;
+-              CRLF + "Registre el token en cat_empresas.token_sw." + ;
++              CRLF + "Registre el token en cat_empresas.sw_token." + ;
+               CRLF + "RFC: " + cRFCEmisor, "Timbrado SW-Sapiens" )
+      RETURN .F.
+   ENDIF
+--- a/Mod_PDF_Basico.prg
++++ b/Mod_PDF_Basico.prg
+@@ -188,12 +188,12 @@
+   nLinea:= ::nLinea
+ 
+   hNode:= xml_node( ::hXML,"cfdi:Conceptos")
+-  IF hb_isPointer( hNode )
++  IF cfdi_xml_valido( hNode )
+      nLenDetalle:= xml_node_children_number(hNode)
+      nReglon:= 0
+      FOR nn=1 to nLenDetalle
+          hIndex:= xml_node_by_index(hNode,nn)
+-         IF hb_isPointer(hIndex)
++         IF cfdi_xml_valido( hIndex )
+             IF !Empty(xml_node_attribute(hIndex,"Descripcion"))
+                ++nReglon
+             ENDIF
+@@ -206,7 +206,7 @@
+      nPagina:= 0
+      FOR nn=1 to nLenDetalle
+          hIndex:= xml_node_by_index(hNode,nn)
+-         if hb_isPointer(hIndex)
++         if cfdi_xml_valido( hIndex )
+             IF !Empty(xml_node_attribute(hIndex,"Descripcion"))
+                IF lPrimeraHoja
+                   lPrimeraHoja:= .F.
+@@ -461,11 +461,11 @@
+         nLinea += 0.35
+         UTILPDF ::oUtil nLinea, 3.50 SAY "UUIDs Relacionados: " FONT ::aFonts[2] SIZE 7
+         hNode:= xml_node( ::hXML,"cfdi:CfdiRelacionados")
+-        IF hb_isPointer( hNode )
++        IF cfdi_xml_valido( hNode )
+            nLenDetalle:= xml_node_children_number(hNode)
+            FOR nn=1 to nLenDetalle
+                hIndex:= xml_node_by_index(hNode,nn)
+-               if hb_isPointer(hIndex)
++               if cfdi_xml_valido( hIndex )
+                   cID_Clave:= xml_node_attribute(hIndex,"UUID")
+                   UTILPDF ::oUtil nLinea, 7.00 SAY cID_Clave FONT ::aFonts[2] SIZE 7
+                   nLinea += 0.25
+@@ -1619,12 +1619,12 @@
+   ::nLinea:= 6.8
+   nLinea:= ::nLinea
+   hNode:= xml_node( ::hXML,"cfdi:Conceptos")
+-  IF hb_isPointer( hNode )
++  IF cfdi_xml_valido( hNode )
+      nLenDetalle:= xml_node_children_number(hNode)
+      nReglon:= 0
+      FOR nn=1 to nLenDetalle
+          hIndex:= xml_node_by_index(hNode,nn)
+-         IF hb_isPointer(hIndex)
++         IF cfdi_xml_valido( hIndex )
+             IF !Empty(xml_node_attribute(hIndex,"Descripcion"))
+                ++nReglon
+             ENDIF
+@@ -1637,7 +1637,7 @@
+      nPagina:= 0
+      FOR nn=1 to nLenDetalle
+          hIndex:= xml_node_by_index(hNode,nn)
+-         if hb_isPointer(hIndex)
++         if cfdi_xml_valido( hIndex )
+             IF !Empty(xml_node_attribute(hIndex,"Descripcion"))
+                IF lPrimeraHoja
+                   lPrimeraHoja:= .F.
+@@ -1937,11 +1937,11 @@
+         nLinea += 0.35
+         UTILPDF ::oUtil nLinea, 3.50 SAY "UUIDs Relacionados: " FONT ::aFonts[2] SIZE 7
+         hNode:= xml_node( ::hXML,"cfdi:CfdiRelacionados")
+-        IF hb_isPointer( hNode )
++        IF cfdi_xml_valido( hNode )
+            nLenDetalle:= xml_node_children_number(hNode)
+            FOR nn=1 to nLenDetalle
+                hIndex:= xml_node_by_index(hNode,nn)
+-               if hb_isPointer(hIndex)
++               if cfdi_xml_valido( hIndex )
+                   cID_Clave:= xml_node_attribute(hIndex,"UUID")
+                   UTILPDF ::oUtil nLinea, 7.00 SAY cID_Clave FONT ::aFonts[2] SIZE 7
+                   nLinea += 0.25
+@@ -1973,11 +1973,11 @@
+   ENDIF
+ 
+   ::hXML:= cfdi_xml_cargar( hH, ::cFileXML )
+-  if ! hb_isPointer( ::hXML )
++  if ! cfdi_xml_valido( ::hXML )
+      MsgStop( "ERROR! No es posible abrir el archivo XML" + CRLF + ::cFileXML )
+      RETURN .F.
+   ENDIF
+-  if ! hb_isPointer( ::hXML )
++  if ! cfdi_xml_valido( ::hXML )
+      MsgStop( "ERROR! No es posible abrir el archivo XML" + CRLF + ::cFileXML )
+      RETURN .F.
+   ENDIF
+--- a/Mod_VirtualXML_CFDI.prg
++++ b/Mod_VirtualXML_CFDI.prg
+@@ -159,8 +159,9 @@
+ 
+   cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+   nPos:= At("@", cUserXML_PAC )
+-  cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-  cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
++  // Primero el ambiente (despues de la @) y luego el usuario
++  cUserDemo:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++  cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
+ 
+   LogFile( cUserXML_PAC + "-" + cUserDemo )
+ 
+--- a/Mod_VirtualXML_OG.prg
++++ b/Mod_VirtualXML_OG.prg
+@@ -129,8 +129,9 @@
+   /* credenciales de timbrado */
+   cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+   nPos:= At("@", cUserXML_PAC )
+-  cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-  cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
++  // Primero el ambiente (despues de la @) y luego el usuario
++  cUserDemo:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++  cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
+ 
+   VXML_SetUserInfo(hPtrXML,cUserXML_PAC,cUserDemo)
+ 
+--- a/Mod_VirtualXML_Rentas.prg
++++ b/Mod_VirtualXML_Rentas.prg
+@@ -92,8 +92,9 @@
+ 
+   cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+   nPos:= At("@", cUserXML_PAC )
+-  cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-  cUserDEMO:= SubStr( cUserXML_PAC, nPos+1 )
++  // Primero el ambiente (despues de la @) y luego el usuario
++  cUserDEMO:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++  cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
+ 
+   VXml_SetUserInfo(hPtrXML,cUserXML_PAC,cUserDEMO)
+ 
+@@ -454,8 +455,9 @@
+ 
+   cUserXML_PAC:= AllTrim(::oSQLEmpresas:proveedor_pac)
+   nPos:= At("@", cUserXML_PAC )
+-  cUserXML_PAC:= SubStr( cUserXML_PAC, 1, nPos-1 )
+-  cUserDemo:= SubStr( cUserXML_PAC, nPos+1 )
++  // Primero el ambiente (despues de la @) y luego el usuario
++  cUserDemo:= IF( nPos > 0, SubStr( cUserXML_PAC, nPos+1 ), "" )
++  cUserXML_PAC:= IF( nPos > 0, Left( cUserXML_PAC, nPos-1 ), cUserXML_PAC )
+ 
+   VXml_SetUserInfo(hPtrXML,cUserXML_PAC,cUserDemo)
+ 
+### NUEVO: OreganoCancelar.prg
+--- a/TOreganoXML.prg
++++ b/TOreganoXML.prg
+@@ -5,6 +5,9 @@
+ #include "Xailer.ch"
+ #include "Fileio.ch"
+ 
++// Ultimo error de timbrado (cfdi_timbrar / cfdi_error)
++STATIC s_cErrorCFDI := ""
++
+ /*-----------------------------------------------------------------------------------------------*/
+ FUNCTION OXML_Crear()
+    RETURN { "#document", {}, {}, "" }
+@@ -195,3 +198,599 @@
+       ENDIF
+    NEXT
+    RETURN .F.
++
++/*===============================================================================================
++   LECTURA DE XML: reemplazo en Harbour de las funciones de lectura de LibFacturista.
++
++   Conservan el mismo nombre y los mismos parametros, asi los formularios no cambian:
++
++      cfdi_xml_cargar( nReservado, cArchivo )      -> documento leido, o NIL si no se pudo leer
++      cfdi_xml_valido( hXML )                      -> .T. si es un documento o nodo valido
++                                                      (sustituye a hb_isPointer( hXML ))
++      cfdi_xml_atributo( hXML, cRuta, cAtributo )  -> valor del atributo, o "" si no existe
++      cfdi_cadena_original_sat( hXML )             -> cadena original del Timbre Fiscal Digital
++      cfdi_cadena_original( hXML )                 -> "" (ver nota)
++      cfdi_destruir( hXML )                        -> libera el documento
++
++   Las rutas son como en LibFacturista: "cfdi:Comprobante/cfdi:Complemento/tfd:TimbreFiscalDigital".
++   Nombres de nodos y atributos sin distinguir mayusculas ("fecha" encuentra "Fecha").
++   Los valores se entregan en la pagina de codigos de Windows (ESWIN), igual que el resto del sistema.
++
++   Nota: la cadena original del Comprobante requiere la transformacion XSLT del SAT.
++   El timbrado con SW Sapiens (Mod_Cfdi40.prg) ya la registra vacia; aqui se mantiene igual.
++
++   IMPORTANTE: con estas funciones ya no debe enlazarse la libreria facturista en el proyecto,
++   porque tendria funciones con los mismos nombres.
++===============================================================================================*/
++
++FUNCTION cfdi_xml_cargar( nReservado, cArchivo )
++   LOCAL cXml
++
++   HB_SYMBOL_UNUSED( nReservado )
++
++   IF !HB_ISCHAR( cArchivo ) .OR. !hb_FileExists( cArchivo )
++      RETURN NIL
++   ENDIF
++
++   cXml := hb_MemoRead( cArchivo )
++   IF Empty( cXml )
++      RETURN NIL
++   ENDIF
++
++   RETURN OXML_Parsear( cXml )
++
++/*-----------------------------------------------------------------------------------------------*/
++// Acepta un documento leido con cfdi_xml_cargar() o cualquiera de sus nodos.
++FUNCTION cfdi_xml_valido( hXML )
++   IF !HB_ISARRAY( hXML ) .OR. Len( hXML ) != 4
++      RETURN .F.
++   ENDIF
++   IF !HB_ISCHAR( hXML[ 1 ] ) .OR. !HB_ISARRAY( hXML[ 2 ] ) .OR. !HB_ISARRAY( hXML[ 3 ] )
++      RETURN .F.
++   ENDIF
++   IF hXML[ 1 ] == "#document" .AND. Len( hXML[ 3 ] ) == 0
++      RETURN .F.
++   ENDIF
++   RETURN .T.
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_destruir( hXML )
++   HB_SYMBOL_UNUSED( hXML )
++   RETURN NIL
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_xml_atributo( hXML, cRuta, cAtributo )
++   LOCAL aNodo
++
++   IF !cfdi_xml_valido( hXML ) .OR. !HB_ISCHAR( cAtributo )
++      RETURN ""
++   ENDIF
++
++   aNodo := OXML_Buscar( hXML, cRuta )
++   IF aNodo == NIL
++      RETURN ""
++   ENDIF
++
++   RETURN OXML_ValorAtributo( aNodo, cAtributo )
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_cadena_original( hXML )
++   HB_SYMBOL_UNUSED( hXML )
++   RETURN ""
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_cadena_original_sat( hXML )
++   LOCAL aTFD, cCadena, cValor, cAtributo
++
++   IF !cfdi_xml_valido( hXML )
++      RETURN ""
++   ENDIF
++
++   aTFD := OXML_Buscar( hXML, "cfdi:Comprobante/cfdi:Complemento/tfd:TimbreFiscalDigital" )
++   IF aTFD == NIL
++      RETURN ""
++   ENDIF
++
++   // Orden de cadenaoriginal_TFD_1_1.xslt del SAT. Leyenda es opcional.
++   // Resultado: ||Version|UUID|FechaTimbrado|RfcProvCertif|SelloCFD|NoCertificadoSAT||
++   cCadena := "|"
++   FOR EACH cAtributo IN { "Version", "UUID", "FechaTimbrado", "RfcProvCertif", ;
++                           "Leyenda", "SelloCFD", "NoCertificadoSAT" }
++      cValor := OXML_ValorAtributo( aTFD, cAtributo )
++      IF cAtributo == "Leyenda" .AND. Empty( cValor )
++         LOOP
++      ENDIF
++      cCadena += "|" + OXML_NormalizarEspacios( cValor )
++   NEXT
++
++   RETURN cCadena + "||"
++
++/*-----------------------------------------------------------------------------------------------*/
++// Convierte el texto XML en la misma estructura de nodos que usa OXML_Nodo():
++// { nombre, { {atributo, valor}, ... }, { hijos }, texto }
++STATIC FUNCTION OXML_Parsear( cXml )
++   LOCAL aDocumento := { "#document", {}, {}, "" }
++   LOCAL aPila := { aDocumento }
++   LOCAL aPadre, aNodo
++   LOCAL nPos := 1, nLen, nIni, nFin
++   LOCAL cEtiqueta, cTexto, lCierra
++
++   // Marca de orden de bytes UTF-8
++   IF Left( cXml, 3 ) == Chr( 239 ) + Chr( 187 ) + Chr( 191 )
++      cXml := SubStr( cXml, 4 )
++   ENDIF
++
++   nLen := Len( cXml )
++
++   DO WHILE nPos <= nLen
++
++      nIni := hb_At( "<", cXml, nPos )
++      IF nIni == 0
++         EXIT
++      ENDIF
++
++      // Texto entre etiquetas
++      IF nIni > nPos
++         cTexto := AllTrim( SubStr( cXml, nPos, nIni - nPos ) )
++         IF !Empty( cTexto )
++            aPadre := ATail( aPila )
++            aPadre[ 4 ] += OXML_Texto( cTexto )
++         ENDIF
++      ENDIF
++
++      DO CASE
++      CASE SubStr( cXml, nIni, 4 ) == "<!--"
++         nFin := hb_At( "-->", cXml, nIni + 4 )
++         IF nFin == 0
++            RETURN NIL
++         ENDIF
++         nPos := nFin + 3
++
++      CASE SubStr( cXml, nIni, 9 ) == "<![CDATA["
++         nFin := hb_At( "]]>", cXml, nIni + 9 )
++         IF nFin == 0
++            RETURN NIL
++         ENDIF
++         aPadre := ATail( aPila )
++         aPadre[ 4 ] += hb_UTF8ToStr( SubStr( cXml, nIni + 9, nFin - nIni - 9 ), "ESWIN" )
++         nPos := nFin + 3
++
++      CASE SubStr( cXml, nIni, 2 ) == "<?"
++         nFin := hb_At( "?>", cXml, nIni + 2 )
++         IF nFin == 0
++            RETURN NIL
++         ENDIF
++         nPos := nFin + 2
++
++      CASE SubStr( cXml, nIni, 2 ) == "<!"
++         nFin := hb_At( ">", cXml, nIni + 2 )
++         IF nFin == 0
++            RETURN NIL
++         ENDIF
++         nPos := nFin + 1
++
++      CASE SubStr( cXml, nIni, 2 ) == "</"
++         nFin := hb_At( ">", cXml, nIni + 2 )
++         IF nFin == 0
++            RETURN NIL
++         ENDIF
++         IF Len( aPila ) > 1
++            ASize( aPila, Len( aPila ) - 1 )
++         ENDIF
++         nPos := nFin + 1
++
++      OTHERWISE
++         nFin := OXML_FinEtiqueta( cXml, nIni + 1 )
++         IF nFin == 0
++            RETURN NIL
++         ENDIF
++         cEtiqueta := SubStr( cXml, nIni + 1, nFin - nIni - 1 )
++         lCierra := ( Right( cEtiqueta, 1 ) == "/" )
++         IF lCierra
++            cEtiqueta := Left( cEtiqueta, Len( cEtiqueta ) - 1 )
++         ENDIF
++         aNodo := OXML_LeerEtiqueta( cEtiqueta )
++         aPadre := ATail( aPila )
++         AAdd( aPadre[ 3 ], aNodo )
++         IF !lCierra
++            AAdd( aPila, aNodo )
++         ENDIF
++         nPos := nFin + 1
++
++      ENDCASE
++
++   ENDDO
++
++   IF Len( aDocumento[ 3 ] ) == 0
++      RETURN NIL
++   ENDIF
++
++   RETURN aDocumento
++
++/*-----------------------------------------------------------------------------------------------*/
++// Posicion del ">" que cierra la etiqueta, ignorando los que esten dentro de comillas.
++STATIC FUNCTION OXML_FinEtiqueta( cXml, nDesde )
++   LOCAL n, c
++   LOCAL cComilla := ""
++
++   FOR n := nDesde TO Len( cXml )
++      c := SubStr( cXml, n, 1 )
++      IF cComilla == ""
++         IF c == '"' .OR. c == "'"
++            cComilla := c
++         ELSEIF c == ">"
++            RETURN n
++         ENDIF
++      ELSEIF c == cComilla
++         cComilla := ""
++      ENDIF
++   NEXT
++
++   RETURN 0
++
++/*-----------------------------------------------------------------------------------------------*/
++// Recibe el contenido de una etiqueta de apertura (sin "<" ni ">") y devuelve el nodo.
++STATIC FUNCTION OXML_LeerEtiqueta( cEtiqueta )
++   LOCAL aNodo, nPos, nLen, nIgual, nFin
++   LOCAL cAtributo, cComilla
++
++   // Los saltos de linea dentro de una etiqueta equivalen a espacios
++   cEtiqueta := StrTran( cEtiqueta, Chr( 13 ), " " )
++   cEtiqueta := StrTran( cEtiqueta, Chr( 10 ), " " )
++   cEtiqueta := AllTrim( StrTran( cEtiqueta, Chr( 9 ), " " ) )
++
++   nPos := At( " ", cEtiqueta )
++   IF nPos == 0
++      RETURN { cEtiqueta, {}, {}, "" }
++   ENDIF
++
++   aNodo := { Left( cEtiqueta, nPos - 1 ), {}, {}, "" }
++   nLen  := Len( cEtiqueta )
++
++   DO WHILE nPos <= nLen
++
++      DO WHILE nPos <= nLen .AND. SubStr( cEtiqueta, nPos, 1 ) == " "
++         nPos++
++      ENDDO
++      IF nPos > nLen
++         EXIT
++      ENDIF
++
++      nIgual := hb_At( "=", cEtiqueta, nPos )
++      IF nIgual == 0
++         EXIT
++      ENDIF
++      cAtributo := AllTrim( SubStr( cEtiqueta, nPos, nIgual - nPos ) )
++
++      nPos := nIgual + 1
++      DO WHILE nPos <= nLen .AND. SubStr( cEtiqueta, nPos, 1 ) == " "
++         nPos++
++      ENDDO
++
++      cComilla := SubStr( cEtiqueta, nPos, 1 )
++      IF !( cComilla == '"' .OR. cComilla == "'" )
++         EXIT
++      ENDIF
++
++      nFin := hb_At( cComilla, cEtiqueta, nPos + 1 )
++      IF nFin == 0
++         EXIT
++      ENDIF
++
++      AAdd( aNodo[ 2 ], { cAtributo, OXML_Texto( SubStr( cEtiqueta, nPos + 1, nFin - nPos - 1 ) ) } )
++      nPos := nFin + 1
++
++   ENDDO
++
++   RETURN aNodo
++
++/*-----------------------------------------------------------------------------------------------*/
++// Decodifica entidades XML y convierte de UTF-8 a la pagina de codigos de Windows.
++STATIC FUNCTION OXML_Texto( cValor )
++   LOCAL nIni, nFin, cEntidad, cCaracter
++
++   nIni := At( "&", cValor )
++   DO WHILE nIni > 0
++
++      nFin := hb_At( ";", cValor, nIni + 1 )
++      IF nFin == 0
++         EXIT
++      ENDIF
++
++      cEntidad  := SubStr( cValor, nIni + 1, nFin - nIni - 1 )
++      cCaracter := NIL
++
++      DO CASE
++      CASE cEntidad == "amp"
++         cCaracter := "&"
++      CASE cEntidad == "lt"
++         cCaracter := "<"
++      CASE cEntidad == "gt"
++         cCaracter := ">"
++      CASE cEntidad == "quot"
++         cCaracter := '"'
++      CASE cEntidad == "apos"
++         cCaracter := "'"
++      CASE Upper( Left( cEntidad, 2 ) ) == "#X"
++         cCaracter := hb_UTF8Chr( hb_HexToNum( SubStr( cEntidad, 3 ) ) )
++      CASE Left( cEntidad, 1 ) == "#"
++         cCaracter := hb_UTF8Chr( Val( SubStr( cEntidad, 2 ) ) )
++      ENDCASE
++
++      IF cCaracter == NIL
++         nIni := hb_At( "&", cValor, nIni + 1 )
++      ELSE
++         cValor := Left( cValor, nIni - 1 ) + cCaracter + SubStr( cValor, nFin + 1 )
++         nIni := hb_At( "&", cValor, nIni + Len( cCaracter ) )
++      ENDIF
++
++   ENDDO
++
++   RETURN hb_UTF8ToStr( cValor, "ESWIN" )
++
++/*-----------------------------------------------------------------------------------------------*/
++// Localiza un nodo por ruta "nodo/nodo/nodo" a partir del documento.
++STATIC FUNCTION OXML_Buscar( aDocumento, cRuta )
++   LOCAL aActual := aDocumento
++   LOCAL aHijo, cParte, cNombre
++   LOCAL lEncontrado
++   LOCAL lAvanzo := .F.
++
++   IF !HB_ISCHAR( cRuta )
++      RETURN NIL
++   ENDIF
++
++   FOR EACH cParte IN hb_ATokens( cRuta, "/" )
++      cNombre := Upper( AllTrim( cParte ) )
++      IF Empty( cNombre )
++         LOOP
++      ENDIF
++      lEncontrado := .F.
++      FOR EACH aHijo IN aActual[ 3 ]
++         IF Upper( aHijo[ 1 ] ) == cNombre
++            aActual     := aHijo
++            lEncontrado := .T.
++            EXIT
++         ENDIF
++      NEXT
++      IF !lEncontrado
++         RETURN NIL
++      ENDIF
++      lAvanzo := .T.
++   NEXT
++
++   RETURN IIF( lAvanzo, aActual, NIL )
++
++/*-----------------------------------------------------------------------------------------------*/
++STATIC FUNCTION OXML_ValorAtributo( aNodo, cNombre )
++   LOCAL aAtributo
++
++   cNombre := Upper( AllTrim( cNombre ) )
++   FOR EACH aAtributo IN aNodo[ 2 ]
++      IF Upper( aAtributo[ 1 ] ) == cNombre
++         RETURN aAtributo[ 2 ]
++      ENDIF
++   NEXT
++
++   RETURN ""
++
++/*-----------------------------------------------------------------------------------------------*/
++STATIC FUNCTION OXML_NormalizarEspacios( cValor )
++
++   cValor := StrTran( cValor, Chr( 13 ), " " )
++   cValor := StrTran( cValor, Chr( 10 ), " " )
++   cValor := AllTrim( StrTran( cValor, Chr( 9 ), " " ) )
++   DO WHILE "  " $ cValor
++      cValor := StrTran( cValor, "  ", " " )
++   ENDDO
++
++   RETURN cValor
++
++/*===============================================================================================
++   NAVEGACION POR NODOS (Mod_PDF_Basico.prg, ModXml2SQLPDF.prg)
++
++      xml_node( hXML, cRuta )                  -> nodo, o NIL si no existe.
++                                                  Con un documento, la ruta puede empezar en
++                                                  "cfdi:Comprobante/..." o directamente en sus hijos
++                                                  ("cfdi:Conceptos"), como en LibFacturista.
++      xml_node_children_number( hNodo )        -> cuantos hijos tiene el nodo
++      xml_node_by_index( hNodo, nIndice )      -> hijo numero nIndice (1, 2, 3...), o NIL
++      xml_node_attribute( hNodo, cAtributo )   -> valor del atributo, o ""
++===============================================================================================*/
++
++FUNCTION xml_node( hXML, cRuta )
++   LOCAL aNodo
++
++   IF !cfdi_xml_valido( hXML )
++      RETURN NIL
++   ENDIF
++
++   aNodo := OXML_Buscar( hXML, cRuta )
++
++   // Ruta relativa al elemento raiz (cfdi:Comprobante)
++   IF aNodo == NIL .AND. hXML[ 1 ] == "#document" .AND. Len( hXML[ 3 ] ) > 0
++      aNodo := OXML_Buscar( hXML[ 3 ][ 1 ], cRuta )
++   ENDIF
++
++   RETURN aNodo
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION xml_node_children_number( hNodo )
++   IF !cfdi_xml_valido( hNodo )
++      RETURN 0
++   ENDIF
++   RETURN Len( hNodo[ 3 ] )
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION xml_node_by_index( hNodo, nIndice )
++   IF !cfdi_xml_valido( hNodo ) .OR. !HB_ISNUMERIC( nIndice )
++      RETURN NIL
++   ENDIF
++   IF nIndice < 1 .OR. nIndice > Len( hNodo[ 3 ] )
++      RETURN NIL
++   ENDIF
++   RETURN hNodo[ 3 ][ nIndice ]
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION xml_node_attribute( hNodo, cAtributo )
++   IF !cfdi_xml_valido( hNodo ) .OR. !HB_ISCHAR( cAtributo )
++      RETURN ""
++   ENDIF
++   RETURN OXML_ValorAtributo( hNodo, cAtributo )
++
++/*===============================================================================================
++   CONSTRUCCION Y TIMBRADO (BrwFacturasBudget.prg, BrwFacturasHonorarios.prg)
++
++   Mismas llamadas que LibFacturista, pero el timbrado se hace con SW Sapiens, igual que
++   SW_Sapiens_Cfdi40() en Mod_Cfdi40.prg:
++
++      cfdi_crear()                                   -> documento nuevo (OXML_Crear)
++      xml_node_create( hBase, cRuta, cAtrib, cTexto) -> crea un nodo (OXML_Nodo)
++      cfdi_xml_guardar( hXML, cArchivo, nOpciones )  -> graba el XML (OXML_Guardar)
++      cfdi_sellar_pkcs8( hXML, cKey, cPass, cCer, cArchivoSalida, nOpciones )
++            -> graba el XML listo para SW. SW Sapiens lo sella con el CSD que la empresa tiene
++               cargado en su cuenta, por eso aqui no se usa la llave. Devuelve 1 si se grabo.
++      cfdi_timbrar( hXML, cArchivoSellado, cArchivoXML, xNoUsado, cParametros )
++            -> envia el XML a SW Sapiens (Issue), graba el CFDI timbrado en cArchivoXML y deja
++               hXML con el contenido timbrado. Devuelve .T. / .F.
++               Usa cat_empresas.proveedor_pac (sw-sapiens@produccion o @pruebas) y sw_token.
++      cfdi_error( hXML )                             -> texto del ultimo error
++===============================================================================================*/
++
++FUNCTION cfdi_crear()
++   s_cErrorCFDI := ""
++   RETURN OXML_Crear()
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION xml_node_create( hBase, cRuta, cAtributos, cTexto )
++   RETURN OXML_Nodo( hBase, cRuta, cAtributos, cTexto )
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_xml_guardar( hXML, cArchivo, nOpciones )
++   IF !OXML_Guardar( hXML, cArchivo, nOpciones )
++      s_cErrorCFDI := "No fue posible grabar el XML: " + IIF( HB_ISCHAR( cArchivo ), cArchivo, "" )
++      RETURN .F.
++   ENDIF
++   RETURN .T.
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_sellar_pkcs8( hXML, cArchivoKey, cPassword, cArchivoCer, cArchivoSalida, nOpciones )
++
++   HB_SYMBOL_UNUSED( cArchivoKey )
++   HB_SYMBOL_UNUSED( cPassword )
++   HB_SYMBOL_UNUSED( cArchivoCer )
++
++   s_cErrorCFDI := ""
++
++   IF !OXML_Guardar( hXML, cArchivoSalida, nOpciones )
++      s_cErrorCFDI := "No fue posible grabar el XML para timbrar: " + ;
++                      IIF( HB_ISCHAR( cArchivoSalida ), cArchivoSalida, "" )
++      RETURN 0
++   ENDIF
++
++   RETURN 1
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_timbrar( hXML, cArchivoSellado, cArchivoXML, xNoUsado, cParametros )
++   LOCAL aEmpresa, aTimbrado
++   LOCAL cRFC, cPAC, cAmbiente, cToken, cXml, cResponse, cDetalle
++   LOCAL nPos, lPruebas, oClient
++
++   HB_SYMBOL_UNUSED( xNoUsado )
++   HB_SYMBOL_UNUSED( cParametros )
++
++   s_cErrorCFDI := ""
++
++   IF !HB_ISCHAR( cArchivoSellado ) .OR. !hb_FileExists( cArchivoSellado )
++      s_cErrorCFDI := "No existe el XML a timbrar: " + IIF( HB_ISCHAR( cArchivoSellado ), cArchivoSellado, "" )
++      RETURN .F.
++   ENDIF
++
++   // Datos de timbrado de la empresa
++   aEmpresa := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
++                  "SELECT nif, proveedor_pac, sw_token FROM cat_empresas WHERE id_empresa=?", ;
++                  AppData:cIDCompany ) )
++
++   IF !HB_ISARRAY( aEmpresa ) .OR. Len( aEmpresa ) != 1
++      s_cErrorCFDI := "No se encontraron los datos de timbrado de la empresa " + AppData:cIDCompany + "."
++      RETURN .F.
++   ENDIF
++
++   cRFC   := OXML_Cadena( HB_HGetDef( aEmpresa[ 1 ], "nif", "" ) )
++   cPAC   := OXML_Cadena( HB_HGetDef( aEmpresa[ 1 ], "proveedor_pac", "" ) )
++   cToken := OXML_Cadena( HB_HGetDef( aEmpresa[ 1 ], "sw_token", "" ) )
++
++   nPos      := At( "@", cPAC )
++   cAmbiente := IIF( nPos > 0, SubStr( cPAC, nPos + 1 ), "" )
++   cPAC      := IIF( nPos > 0, Left( cPAC, nPos - 1 ), cPAC )
++
++   IF !( cPAC == "sw-sapiens" )
++      s_cErrorCFDI := "El proveedor de timbrado configurado es '" + cPAC + "'." + CRLF + ;
++                      "Configure en la empresa el proveedor PAC como:" + CRLF + ;
++                      "   sw-sapiens@produccion   o   sw-sapiens@pruebas"
++      RETURN .F.
++   ENDIF
++
++   IF Empty( cToken )
++      s_cErrorCFDI := "La empresa no tiene configurado el token de SW Sapiens (cat_empresas.sw_token)."
++      RETURN .F.
++   ENDIF
++
++   lPruebas := !( cAmbiente == "produccion" )
++
++   cXml := hb_MemoRead( cArchivoSellado )
++
++   oClient := swsapien_New( "", "", cRFC, lPruebas, .F. )
++   oClient:cToken     := cToken
++   oClient:lSslVerify := .T.
++   oClient:lDebug     := .F.
++
++   cResponse := oClient:Issue( cXml )
++
++   IF !HB_ISCHAR( cResponse ) .OR. ;
++      At( "<cfdi:Comprobante", cResponse ) == 0 .OR. ;
++      At( "TimbreFiscalDigital", cResponse ) == 0
++
++      cDetalle := OXML_Cadena( oClient:cLastErrorMsg )
++      IF Empty( cDetalle )
++         cDetalle := OXML_Cadena( oClient:cLastResponse )
++      ENDIF
++      s_cErrorCFDI := "SW Sapiens no entrego el CFDI timbrado." + CRLF + cDetalle
++      oClient:Destroy()
++      RETURN .F.
++   ENDIF
++
++   oClient:Destroy()
++   oClient := NIL
++
++   // Conservar los bytes del XML tal como los entrega SW, sin EOF DOS
++   DO WHILE Len( cResponse ) > 0 .AND. Right( cResponse, 1 ) == Chr( 26 )
++      cResponse := Left( cResponse, Len( cResponse ) - 1 )
++   ENDDO
++
++   IF !OXML_EscribirBinario( cArchivoXML, cResponse )
++      s_cErrorCFDI := "SW timbro el CFDI, pero no se pudo grabar el XML en:" + CRLF + ;
++                      IIF( HB_ISCHAR( cArchivoXML ), cArchivoXML, "" ) + CRLF + ;
++                      "NO vuelva a timbrar esta factura."
++      RETURN .F.
++   ENDIF
++
++   // hXML queda con el CFDI timbrado (para cfdi_cadena_original_sat( hXML ))
++   aTimbrado := OXML_Parsear( cResponse )
++   IF HB_ISARRAY( hXML ) .AND. Len( hXML ) == 4 .AND. HB_ISARRAY( aTimbrado )
++      hXML[ 3 ] := aTimbrado[ 3 ]
++   ENDIF
++
++   RETURN .T.
++
++/*-----------------------------------------------------------------------------------------------*/
++FUNCTION cfdi_error( hXML )
++   HB_SYMBOL_UNUSED( hXML )
++   RETURN s_cErrorCFDI
++
++/*-----------------------------------------------------------------------------------------------*/
++STATIC FUNCTION OXML_Cadena( xValor )
++   IF HB_ISCHAR( xValor )
++      RETURN AllTrim( xValor )
++   ENDIF
++   RETURN ""
+### NUEVO: CFDI_OREGANO.xpj

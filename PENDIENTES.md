@@ -1,0 +1,290 @@
+# Pendientes — CFDI_OREGANO
+
+Actualizado: 2026-12-08. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
+
+## 0d. MOEL 2026-12-07 — pago mal registrado, cancelar y devolución de remisiones
+- **Pago CxC No. 30** (CTE01622, 12,524.69, REP B00047507 SIN timbrar). **Eliminar pago no timbrado** (2544dff):
+  en el detalle del pago, botón "Eliminar pago (REP sin timbrar)" en COMPLEMENTO GENERADO; AutorizarOperacion
+  ELIMINAR_PAGO_SIN_TIMBRAR; CancelarPagoCxC( ..., lSinTimbrar ) cancela abonos, recalcula facturas, pago CANCELADO
+  y REP a 'C'. Falta: probarlo en copia y eliminar el pago 30 desde el sistema (el script 25 queda de respaldo);
+  la contadora vuelve a capturar el pago. No reactivar B00047507 en SIA.
+- **Cancelar remisión** (a34c0ae): botón de la pantalla nueva, motivo, sustituta, AutorizarOperacion, bitácora en
+  bitacora_autorizaciones; no deja si está facturada, con NC o con abonos. Falta: pruebas en copia. Primer caso B00030705.
+- **Devolución / ajuste de remisión** (771cd9c, compiló): no fiscal, en "Más" en lugar de "Nueva nota de crédito"
+  (N C toma el cliente del panel y en la lista llega vacío; su NC nunca se aplica). Abono DEVOLUCION_REMISION con el
+  folio de la remisión e id_fila_relacionada al cargo, sin pago; folio del punto de venta obligatorio y único por remisión.
+  Falta: pruebas en copia. Primer caso B00030100 (pago 3,134.20 del 12/11 por CxC → Abonos, devolución 133.37 nota FA 4660).
+- **Cancelar devolución** (a30610f): Más > Cancelar devolución; abono CANCELADO, clave DEVREMX|id (se puede recapturar
+  el folio PV), saldo recalculado = cargo − abonos activos. Falta: pruebas en copia.
+- **Aplicar a CxC al guardar** (254111f): al guardar una remisión a crédito pregunta si se aplica; sigue el botón manual;
+  no duplica. Sin cargo generado (días de crédito 0) ya no se marca APLICADA.
+- **Ventana grande** (09a4188): AvisoGrande / InfoGrande / PreguntaGrande en ModConfirmarAccion; todos los mensajes de
+  Remisiones. Otras pantallas siguen con Msg*: cambiar una a la vez si el usuario lo pide.
+- **Columna CxC y filtro "Sin aplicar a CxC"** (4d3e0d7, 67fff11): SIN APLICAR / saldo en gris / LIQUIDADA / REVISAR,
+  desde el cargo real. Falta: pruebas en copia y revisar ancho en 1024x768; consulta de diagnóstico de remisiones a
+  crédito sin cargo o con marca distinta (en la conversación del 2026-12-07).
+- **CxC: remisiones identificadas** (27ac13a, a4135c5): Estado de cuenta sin amarillo por la nota del corte de saldos
+  (y el renglón seleccionado ya no queda blanco sobre amarillo); clientes con cargos de remisión en azul en el maestro;
+  columna "Tipo" REMISION/FACTURA en el detalle (Fecha, Folio y Tipo en azul para remisiones). Falta: pruebas en copia.
+- **NC: Importar artículos desde folio SIA** (pedido de la contadora 2026-12-08). Paso 1 hecho (790fdda): botón en la
+  barra de conceptos, caja + folio, reemplaza las partidas de la NC no timbrada (rfc_alumno='SIANC',
+  matricula_alumno = folio SIA); no marca nada en SIA. Paso 2 hecho (b8f8c68): borrar artículos importados,
+  AjustarAplicadoNC (una factura: aplicado = total; varias: aviso; aviso si pasa del saldo CxC) y Documentos relacionados ya no
+  regenera las partidas importadas. Varios folios (c74d56e): si la NC ya tiene artículos de SIA pregunta Sumar folio /
+  Reemplazar (no suma el mismo folio dos veces); ventana del folio con foco en el folio, caja A y sin folio vacío.
+  Paso 3: pruebas en ambiente de pruebas.
+  Falta un folio de devolución real de MOEL para confirmar que las devoluciones están en SIAMVENT/SIADVENT.
+- Revisión 2026-12-08 (script 16 en vista previa): nada que aplicar. NC B00047466 (16,590.73 → B00047219) en estatus P,
+  falta timbrarla; luego cancelar B00047123 (motivo 02, sin abono). Preguntar si B00047492 duplica a B00047391 (B00046131).
+- **Liga remisión–factura por ticket** (018f86f, ModRemisionFactura.prg): al timbrar una factura de ingreso, las
+  remisiones de sus tickets (matricula_alumno) quedan FACTURADAS; cargo REMISION sin abonos se cierra con bitácora
+  (cxc_bitacora_ajustes, origen FACTURA DE REMISION); con abonos solo aviso. Al cancelar la factura se revierte y se
+  vuelve a ligar a la sustituta. Script 26 (diagnóstico) en producción 2026-12-08: 36 remisiones con cargo, 0 con ticket
+  facturado (sin doble cargo). Script 27 (carga inicial, 6d38802) aplicado en producción 2026-12-08, lote
+  REM27-20261208-140647: 40 remisiones sin cargo quedaron FACTURADAS (544,373.13). Quedan 22 para la contadora:
+  cliente distinto (7 de Edgar Magdiel → Clara Luz Pérez Méndez, etc.), solo facturas P viejas (¿eliminarlas?),
+  B00029157/B00029160/B00029161 comparten tickets (B00029160 parece duplicada).
+  Falta: pruebas en pruebas (cerrar cargo, cancelar factura, remisión con abono).
+- **Reporte de ventas de Remisiones** (2026-12-08): ya no suma canceladas; NC de remisión restan; facturas solo timbradas
+  (4e972c9). Sección opcional de remisiones canceladas en PDF y Excel + filtro sin bloqueo (c24b252). Noviembre MOEL:
+  remisiones 2,744,165.94 → 2,566,451.70; facturas 7,036,592.41 → 6,229,822.78 (script 28). Falta: copiar
+  Reportes\RepMensualRemisiones.fr3 a MOEL con el exe; revisar B00030095 (cancelada con estatus_cxc PENDIENTE).
+- **Facturas no timbradas** (pedido MOEL 2026-12-08): descartar (estado DESCARTADA, no borrar) con autorización,
+  motivo y bitácora; validar sin UUID/XML/PAC/CxC; aviso si el ticket SIA quedó marcado. Hecho: script 29 (diagnóstico),
+  paso 25 (columnas descarte_*), script 30 aplicado (lote CXC30-20261208-200120: cargos 29 B00046521 y 34 B00046527
+  cancelados). Pantalla ModFacturasNoTimbradas (paso 2, 2fc0f30: clic derecho en Facturas SIA). Paso 3 (0a99803):
+  Últimas facturas y Facturas filtradas ocultan estatus D (en filtradas sí salen buscando por folio); Timbrar y
+  Editar avisan y no hacen nada con D. Faltan pruebas en ambiente de pruebas (descartar, vista Descartadas, ticket SIA).
+- **Antigüedad de saldos** (Etapa 1, para el 18-dic; ModAntiguedadSaldos.prg, botón en Cobranza PPD). Hecho: paso 1
+  resumen por cliente con filtros y totales (3ecbc90), paso 2 detalle por cliente (2067538), filtros más grandes y
+  botones de Cobranza PPD en dos renglones (e9ca799), paso 3 Excel resumen/detalle y PDF resumen (2f86b6d). Estado de cuenta del cliente (d59c9c8). Sigue: pruebas; recomendado para el 18-dic:
+  filtro por situación con colores. Después: ir a Cobranza PPD filtrado y ordenar por columna.
+- Correcciones 2026-12-08: fuentes de ventanas y folio grande (2f12b52), Aceptar relee el encabezado (2f12b52),
+  Editar/doble click en Facturas filtradas (32389e5), búsqueda rápida al editar desde Facturas filtradas (c74d56e). Ventana de Facturas SIA y Remisiones "se desajusta"
+  al cambiar de programa: se vuelve a maximizar al activarse (feb08b0); falta confirmar en MOEL.
+- **NC mismo concepto** (2026-12-09, 53f3c01): BrwDetalleDR deja repetir concepto en la misma factura; solo pregunta si
+  el renglón es idéntico. REP B00047578 revisado con script 31: correcto (criterio b, insolutos 0, cargos liquidados).
+- **Remisiones: ocultar resumen** (pedido MOEL 2026-12-09), por pasos: 1) parámetro por empresa
+  ocultar_resumen_remisiones (MOEL=SI) y tarjetas ocultas; 2) botón "Ver resumen" con AutorizarOperacion, se oculta al
+  cerrar o tras 10 min sin uso; 3) importe oculto en la línea "Del … al … · N remisiones"; 4) Reporte de ventas pide
+  AutorizarOperacion (todas sus variantes); 5) consulta de la lista preparada para filtrar por vendedor.
+  Hecho: pasos 1-4 (b4a0f74, 7ef4b53, feb08b0); paso 27 deja el resumen oculto por omisión en todas las empresas;
+  además botón Aplicar en Del/Al, lista sin congelarse (LEFT JOIN agrupado) y orden ascendente por fecha. Sigue: paso 5.
+  Etapa 2 (no ahora): con PIN/roles el encargado ve el resumen sin contraseña y el vendedor nunca; el vendedor solo ve
+  sus remisiones en lista y reportes; encargado y contadora ven todas.
+- Pendiente detectado: editar una remisión ya aplicada y cambiar el total no actualiza el cargo en CxC.
+
+## 0. Instalar el exe nuevo en MOEL
+**Servidor hecho** (exe copiado por el usuario; paso 22 aplicado en WINSERVER el 2026-12-05 05:58).
+**2026-12-07:** exe nuevo en el servidor, paso 24 aplicado, `ruta_actualizacion` = `\\Winserver\cfdi_moel950228rs9`,
+modo de crédito AVISO con 0 días de tolerancia.
+Revisión del 2026-12-06, todo OK:
+- `rep_saldo_anterior` = `MENOS_NC`.
+- Script 02 con COMMIT: cargo 439 (B00047374, $10,160.37) CANCELADO, saldo 0. Consulta C vacía.
+- Consulta B: sin diferencias reales (B00047123 cuadra: 15,055.12 − desc. 752.76 + IVA 2,288.37 = 16,590.73).
+- Consulta A: partidas huérfanas `47448` (NC B00047448 a medias, sin timbrar; se rehízo como B00047452
+  timbrada por 5,432.96) y dos con folio `0` de 2025 → DELETE de las 3 con COMMIT (confirmado 2026-12-07).
+Falta:
+- Ver si las PC tienen copia propia del exe (los pasos 20 y 21 los aplicó la PC "CAJA"): revisar "Destino"
+  del ícono; si es `C:\...`, reemplazar el exe en cada PC el lunes temprano.
+- (Ya resuelto el 2026-12-07) El exe anterior no llevaba: concurrencia Remisiones (de2c3dc) y Facturas (1d21190), actualización
+  automática (15fb426, paso 23), avisos de espera (ab0e273) ni control de crédito (paso 24, 6571c8a, 34669ea).
+- **Paso 24 en MariaDB 5.5 copia facturas_historico (ALTER lento):** abrir el exe nuevo primero en el servidor,
+  fuera de horario, y hasta después dejarlo en la carpeta compartida.
+- Actualización automática: después del paso 23,
+  `UPDATE cat_empresas SET ruta_actualizacion='\\\\Winserver\\cfdi_moel950228rs9';` (diagonales dobles).
+  Cada PC necesita UNA copia manual del exe nuevo; desde ahí se actualiza sola.
+Recordar: los scripts de auditoría dejan la transacción ABIERTA; `COMMIT` en la misma pestaña de HeidiSQL.
+
+## 0c. Control de crédito — MOEL (fecha 18-dic) — Etapa 1 con commit, faltan pruebas
+Paso 24 (913f866), ModAutorizaciones.prg (ca82f61, 5feb259, 6571c8a), Remisiones (34669ea).
+- `cat_empresas.modo_control_credito` APAGADO | AVISO | BLOQUEO (MOEL arranca en AVISO) y
+  `dias_tolerancia_vencido`. Límite = `cat_clientes.limite` (0 = sin límite); `bloqueado`='SI' siempre.
+- Facturas SIA: Ingreso PPD al Aceptar; antes de timbrar solo en BLOQUEO.
+- Remisiones: a crédito al Aceptar; en Aplicar Remisión solo en BLOQUEO.
+- Autorizar = contraseña de CxC → `autorizado_por`='CxC' (ya no vuelve a pedir) y `bitacora_autorizaciones`.
+Falta: probar en copia AVISO / BLOQUEO / APAGADO; Etapa 2 (usuarios con PIN y rol, capturado_por, vendedor).
+
+## 0b. Abono de 289,738.93 de CARLOS GUTEMBERG MORENO (MOEC900220Q87) — contadora
+La NC B00047123 (25/11, 16,590.73, devolución) se timbró SIN relación y antes que la factura B00047219
+(27/11), por eso no resta. Pasos que se le mandaron: NC nueva por 16,590.73 relacionada con B00047219
+(03 devolución), timbrar → saldo 53,681.34; cancelar B00047123 motivo 02; aplicar el abono; timbrar REP.
+Hallazgos para revisar con MOEL: B00046901 y B00046904 (116,299.11 c/u) y B00046903 (232,598.22 = suma,
+sin ticket) ¿duplicadas?; NC repetidas sobre las mismas facturas (B00046707/712, B00046222/233/235,
+B00044082/084/120/122, B00044126/127/128): verificar estatus en el SAT.
+
+## 1. NC sin abono en CxC — MOEL
+Hecho: 1a58112 (la NC timbrada crea su abono), d0429f6 (al cancelar la NC se revierte su abono),
+8dbf526 (saldo anterior del REP por empresa, paso 20; MOEL en MENOS_NC), 59313fc (scripts 16).
+- **Script 16 ya corrió en producción** (2026-12-04, con COMMIT): B00046730 quedó en saldo 0 con el abono
+  de la NC B00047390 (372.73); B00046131 con la NC B00047391 (138.60).
+- **REP B00047392**: se sustituye con relación 04 (sección 1c). No tocarlo hasta tener el sustituto.
+
+**Pruebas del usuario**:
+1. NC con relación 01/03 a una factura con cargo: baja el saldo.
+2. Cancelar esa NC: el saldo regresa.
+3. REP en MOEL: el saldo anterior ya trae restada la NC.
+4. REP en otra empresa: el saldo anterior es el total.
+5. Después de una NC, "Pagos sin complemento" no sube.
+6. El abono de la NC no cuenta como parcialidad ni entra a `det_complemento_pagos`.
+7. NC a una factura sin cargo: se timbra normal y avisa "no afecta CxC".
+
+- **Futuro**: NC sustituta (motivo 01) después de cancelar la original, limitada al saldo.
+
+## 1b. Cancelar factura no cancelaba su cargo en CxC — MOEL (595c403)
+La observación "cancelación" (con acento) hacía fallar el UPDATE del cargo: desde el 18-nov toda factura PPD
+con cargo cancelada ante el SAT dejaba el cargo vivo. Caso único: B00047374 (id_fila 439, $10,160.37), que era
+toda la diferencia entre Cobranza PPD y el diagnóstico 13. Ahora las observaciones de CxC se graban sin acentos.
+- Falta: probar en pruebas la cancelación de una PPD con cargo sin abonos (cargo CANCELADO, saldo 0).
+- Falta: instalar y correr el script 02 (sección 0).
+- Remisiones con cargo REMISION: 36 (2-4 nov, saldo $265,455.28), ninguna con ticket facturado (no hay
+  doble cargo). Revisar con MOEL posibles duplicados entre cajas: B00030105/B00030106 y B00030123/B00030125.
+
+## 1c. REP sustituto con relación 04 — MOEL (B00047392, Catalina Gálvez, factura B00046730)
+Mismo pago y mismos abonos de CxC (no se crea otro pago); saldo anterior 7,081.82, insoluto 0.00;
+después cancelar B00047392 con motivo 01 y el UUID del nuevo.
+1. Paso 22 de ModEstructuraBD: `facturas_historico.cfdi_sustituye` — hecho (ff35c40).
+2. Generar el sustituto desde "Crear complemento" del detalle del pago (pago TIMBRADO). **En espera** de la
+   respuesta de la contadora sobre B00047395 (si elige la opción B cambia el diseño).
+3. XML con CfdiRelacionados 04 (VirtualXML y SW).
+4. Al timbrar: el pago pasa al UUID nuevo; motivo 01 encuentra el sustituto por `cfdi_sustituye`.
+5. Pruebas en el ambiente de pruebas.
+
+**REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — ESPERANDO A LA CONTADORA:
+el pago 11 (01/12, 3,499.45 = total de B00046224) se aplicó 3,454.22 a B00046475 y 45.23 a B00046224.
+El REP refleja bien ese reparto; el reparto parece equivocado (registrado con el "Registrar abono" anterior
+a c3bddf8). Preguntas: ¿el depósito era solo de B00046224? ¿Opción A (cancelar motivo 02 → se revierte el
+pago → registrar de nuevo solo a B00046224 → REP nuevo sin relación) o B (sustituto 04 que permita
+reaplicar el pago: ~medio día más)?
+- Futuro: un solo nodo Pago por depósito (hoy sale "Pago 1 de 2 / 2 de 2" con un solo pago).
+
+## 1d. NC de SIA: error BASE/1081 y totales en pantalla — MOEL (3e4b7e2, ad9a3c0)
+- BrwDetallePartidas: el folio de la partida siempre como texto (era 47448 en vez de B00047448).
+- BrwFacturasSIA CalculaTotal: en NC la base sin IVA sale de subtotal_coniva (antes conceptos + IVA otra vez).
+- Falta: probar en pruebas una NC con varios conceptos (total correcto en pantalla y captura sin error con
+  el encabezado ya grabado).
+- Falta, en MOEL: consulta A (partidas grabadas con folio sin serie, p. ej. `47448`: borrar con autorización)
+  y consulta B (NC cuyo total no cuadra con sus partidas: CalculaTotal grababa el total inflado; si alguna
+  está timbrada, revisar el XML antes de corregir).
+
+## 2. REP sin RegimenFiscalReceptor (ceec3f2)
+`CompletarReceptorCFDI`: antes de armar el XML completa régimen, CP y nombre. Los toma del catálogo y, en un REP, de la factura relacionada. Si aún falta algo, avisa y no timbra.
+
+- **Caso**: B00047405, DERLI TRUJILLO, cliente 0000000110.
+- **Falta**: reintentar el timbrado en pruebas.
+- **Falta**: confirmar si el régimen se capturó hoy o si se editó el complemento.
+- **Por revisar**: 13 CFDI viejos sin timbrar a los que también les faltan datos del receptor.
+
+## 3. Registrar abono (c3bddf8, 2cbc6f2)
+Ventana ConfirmarAccion (ModConfirmarAccion.prg, d0f6158): una confirmación con el detalle y la casilla
+"Generar y timbrar el complemento al terminar" (si hay PPD y se abrió desde SIA o Cobranza PPD), y una
+ventana de resultado. Antes eran cinco mensajes.
+- Falta probar en pruebas: con la casilla, sin la casilla, "Regresar", y abono desde la pantalla de CxC.
+- Siguen pendientes de pasar a ConfirmarAccion: Timbrar complemento, Cancelar CFDI (irreversible) y Liquidar sin complemento.
+
+Las validaciones se hacen antes de "¿Desea continuar?".
+
+- **Con una sola factura**: Aplicar = MIN(recibido, saldo).
+- **Barra espaciadora**: reparte en el orden en que se marcan las facturas. Las marcadas se ven en verde y la última parcial en naranja.
+
+**Falta probar**:
+- espacio sobre la columna Aplicar, porque podría abrir la edición;
+- color del cursor sobre una fila marcada.
+
+## 4. Corte de saldos CxC — MOEL (commit 63dbb24)
+Los saldos se calculan desde la BD; los contadores no llenan el Excel (scripts 23/24).
+Scripts en `Scripts/Auditoria_CxC/` (ver `LEEME.txt`).
+
+**Prueba en la COPIA** (en cada script: `SET @rfc := 'XIA190128J61';`):
+1. Entrar al sistema con el exe nuevo para que se aplique el **paso 19** de `ModEstructuraBD`
+   (tablas `cxc_bitacora_ajustes` y `cxc_historico_sin_rep`).
+2. Correr `13_DIAGNOSTICO_SALDOS` y `15_DIAGNOSTICO_NEGATIVOS`, guardar resultados "antes".
+3. Correr `14_APLICAR_SALDOS` con `@aplicar = 0` y `@fecha_corte = '2026-09-01'` (vista previa).
+   Esperado aprox.: 494 facturas, $2.32 M, 121 clientes.
+4. Correr el 14 con `@aplicar = 1` → revisar → `COMMIT` (o `ROLLBACK`).
+5. Volver a correr el 13 y comparar.
+6. Si hace falta: `14_REVERSA_SALDOS` con `@lote`.
+
+**Decisiones abiertas**
+- `@fecha_corte`: la confirma la contadora (propuesta 1-sep-2026).
+- `@usar_insoluto_rep = 1` (por omisión): si el último REP vigente tiene insoluto 0, saldo 0
+  (descuento por pronto pago). Si no: total − REP vigentes − NC con importe.
+- Revisar con la contadora los 121 saldos negativos (15) y las 241 NC sin importe.
+
+**Producción**: fuera de horario, con respaldo y después de revisar el diagnóstico de la copia.
+Ojo: en producción ya corrió el 16; las NC aplicadas por el 16 no deben restarse otra vez en el 14.
+
+## 5. Código CxC (después del corte, un cambio a la vez)
+- **Agregar a Cuentas por Cobrar** (1c664b8): saldo = total − REP vigentes − NC vigentes, desglose
+  en la confirmación, abono REP_PREVIO con la parcialidad correcta y, con saldo 0, no crea el cargo.
+  Falta: probar en pruebas (con REP, con NC, saldo 0).
+- **Liquidar sin complemento**: ABONO tipo `LIQUIDACION_SIN_REP` sin REP.
+  Requiere la contraseña (`CxCOperacionPermitida`), fecha y forma de pago, observación obligatoria,
+  registro en `cxc_bitacora_ajustes` y reversa con la misma contraseña.
+
+## 6. Remisiones — MOEL (ef2a369, 58f25f4, 4f6facf, 734fe3d, e0abbb1, 81508d4)
+Hecho: vigencia = días de crédito, Tab/foco, vendedor (`'NO'` = sin vendedor), folio de ticket SIA,
+Nuevo limpia la remisión anterior.
+- Falta: pruebas del usuario en la copia.
+- Falta: probar la búsqueda de folio en Factura después de reindexar.
+- Velocidad (29770c5): menos consultas al moverse entre remisiones y al abrir.
+  Falta: probar que el detalle y los datos del cliente salgan bien.
+- **Nueva pantalla** (b40819d, f57a9d4, 48fc5d4, fd6f788, 9b36a4e, ee96e1d, 9d3d8b3, 2012316), pasos 1-4 hechos:
+  una lista con filtros (periodo, estado, vendedor, búsqueda) y tarjetas por estado (mismo criterio que el filtro).
+  Estado después de Folio, divisor e importe del periodo.
+  Botones: Nueva (F2), Abrir (Enter), Aplicar a CxC, Imprimir, Reportes (incluye ventas por vendedor),
+  menú "Más »" (también con clic derecho: PDF, correo, nueva nota de crédito, bloquear cliente) y Salir.
+  FastReport ya no se abre desde la pantalla.
+  Facturar deshabilitado; Cancelar remisión activo (a34c0ae). Al aceptar la captura queda seleccionada la remisión.
+  Panel derecho solo con artículos (sin totales). Paso 21 de ModEstructuraBD (folio/uuid de factura relacionada e índice por fecha).
+  Acomodada para 1024 x 768 (monitores de MOEL): sin la barra de arriba (la empresa sale abajo en la
+  ventana principal), textos y anchos más cortos, lista 70% / artículos 30%; fechas del filtro más anchas.
+  - Falta: pruebas en la copia: filtros, tarjetas, F2/Enter, los botones nuevos, que el menú "Más »" salga pegado al botón,
+    y que quede seleccionada la remisión nueva. En MOEL (1024): que quepan los botones, el resumen y los artículos.
+  - Falta: revisar la pestaña "Crear Remisión" (captura) en 1024 x 768.
+  - "Aplicar nota de crédito" se quitó del menú: llamaba a BtnAplicarNC, que nunca existió (error 1004).
+    La NC de remisión se crea PENDIENTE y no afecta CxC. Por definir con MOEL si hace NC a remisiones
+    sin facturar; si sí, terminar el aplicar (abono en CxC ligado a la remisión) después de la Etapa 2.
+    Si la remisión ya está facturada, la NC va como CFDI de egreso en Facturas SIA.
+  - Opcional: quitar del código la barra de herramientas oculta y ModFiltraFacturas ("Filtrar" viejo).
+  - Etapa 2: Facturar.
+  - Por definir con MOEL: remisiones de CONTADO con vigencia 0 salen VENCIDA; no cambiar todavía.
+- **FACTURADA por ticket** (propuesta, sin implementar; la decide el usuario con MOEL): la única liga
+  remisión-factura es el ticket de SIA (`facturas_historico.folio_venta`, tickets separados por "-", y
+  `clave_caja`). Al timbrar la factura llenar `folio_factura_rel`/`uuid_factura_rel` de las remisiones con
+  esos tickets y vaciarlos si la factura se cancela; llenado inicial con consulta; aviso de ticket ya
+  facturado en `SIA_BuscarTicket`; corregir la búsqueda por texto (`At`) que pierde tickets (796 vs 7962);
+  si la remisión tenía cargo REMISION, abono de traspaso. Falta la consulta nov-dic (facturado vs sin facturar).
+
+## 6b. Facturas SIA: últimos días de crédito y vendedor en el cliente — MOEL (7da9385)
+Al grabar la factura, `cat_clientes.plazo_credito` e `id_vendedor` quedan con los de la factura
+(si la factura va sin vendedor, no se cambia el del cliente; el RFC genérico no se toca). Remisiones sin cambio.
+- Falta: instalar en MOEL y probar: factura con otros días/vendedor → catálogo de clientes → la siguiente factura los trae.
+
+## 6c. Cobranza PPD en 1024 x 768 — MOEL (1e835d4)
+Registrar pago y Generar complemento se centran en la ventana principal (antes sobre la de SIA, salían desfasadas).
+- Falta: no caben en 1024 x 768 (Abonos mide 733 de alto, Complementos 1196 de ancho); hacerlas más chicas.
+
+## 7. SOS a SW Sapiens — producción jueves 2026-12-03
+MariaDB 10.11; pasos 1-17 de `ModEstructuraBD` aplicados el 2026-12-01.
+Falta probar en `sw-sapiens@pruebas`:
+- PUE
+- PPD + REP
+- ISR retenido
+- factura global
+- notas de venta
+- correo
+- cancelación 02
+- cancelación pendiente / consulta de estatus
+
+## 8. Otros
+- **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
+  de todos los fuentes. Falta: abrir ambas pantallas desde OG, Hanasho, Budget y el menú.
+- **NC con varios conceptos (MOEL)**: faltan pruebas del usuario.
+  No tocar claves SAT ni el tipo descuento/devolución hasta que se definan con la contadora.
+- **Control de crédito**: para el 18 de diciembre.
+- **Futuro**:
+  - "Aplicar descuento por pronto pago" con NC automática.
+  - Comprobantes por WhatsApp (feb-2027).
+  - CxC Fase 1: C1 (AplicarNotaCreditoCxC ya hecho, 1a58112) (ver CLAUDE.md).

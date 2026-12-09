@@ -1,0 +1,362 @@
+/*
+ * ModConfirmarAccion.prg
+ * Ventanas de confirmacion y de resultado para acciones importantes (en lugar
+ * de MsgYesNo / MsgInfo, que los usuarios aceptan sin leer).
+ *
+ * ConfirmarAccion( cTitulo, aLineas, cTextoOk, cTextoCancelar, lIrreversible,
+ *                  cOpcion, @lOpcion ) -> lOk
+ *   - Letra grande, titulo en negritas, lineas de detalle.
+ *   - Botones con el verbo de la accion ("Aplicar abono", "Regresar").
+ *   - lIrreversible: el boton de la accion NO es el de Enter (Enter = Regresar)
+ *     y se habilita despues de 1 segundo.
+ *   - cOpcion: casilla opcional (p. ej. "Timbrar el complemento al terminar");
+ *     su valor inicial y final va en lOpcion (por referencia).
+ *
+ * ResultadoAccion( cTitulo, aHecho, aPendiente ) -> NIL
+ *   - Que se hizo y que quedo pendiente, con un solo boton "Aceptar".
+ *
+ * AvisoGrande( xTexto, cTitulo )      -> NIL   (en lugar de MsgStop / MsgAlert)
+ * InfoGrande( xTexto, cTitulo )       -> NIL   (en lugar de MsgInfo)
+ * PreguntaGrande( xTexto, cTitulo, cSi, cNo, lEnterNo ) -> lSi  (MsgYesNo / MsgNoYes)
+ *   - Mismo texto que los Msg*: los CRLF separan renglones; titulo grande.
+ *   - lEnterNo: Enter = No (como MsgNoYes).
+ *
+ * Formato de aLineas / aHecho / aPendiente (cada elemento):
+ *   "texto"                       renglon de texto (se parte si es largo)
+ *   ""                            renglon en blanco
+ *   { "Etiqueta", xValor }        etiqueta a la izquierda y valor a la derecha
+ *                                 (numero -> 999,999,999.99; fecha -> dd/mm/aaaa)
+ *   { "Etiqueta", xValor, .T. }   igual, en negritas (totales)
+ *   { "Etiqueta", xValor, "V" }  solo el valor en negritas (cliente, fecha...)
+ *   La columna de etiquetas se ajusta a la etiqueta mas larga, para dejarle
+ *   mas espacio al valor (nombres largos de clientes).
+ *
+ * Las validaciones van ANTES de llamar a ConfirmarAccion.
+ */
+#include "Xailer.ch"
+
+#define CONF_ANCHO      760
+#define CONF_MARGEN     24
+#define CONF_RENGLON    27
+#define CONF_CARACTERES 62
+
+//------------------------------------------------------------------------------
+FUNCTION ConfirmarAccion( cTitulo, aLineas, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, lOpcion )
+
+   LOCAL lOk
+
+   DEFAULT cTextoOk       TO "Aceptar"
+   DEFAULT cTextoCancelar TO "Regresar"
+   DEFAULT lIrreversible  TO .F.
+   DEFAULT lOpcion        TO .F.
+
+   lOk := ConfVentana( cTitulo, aLineas, NIL, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, @lOpcion )
+
+   RETURN lOk
+
+//------------------------------------------------------------------------------
+FUNCTION ResultadoAccion( cTitulo, aHecho, aPendiente )
+
+   LOCAL aLineas := {}
+
+   IF HB_ISARRAY( aHecho ) .AND. Len( aHecho ) > 0
+      AEval( aHecho, {| x | AAdd( aLineas, x ) } )
+   ENDIF
+
+   ConfVentana( cTitulo, aLineas, aPendiente, "Aceptar", NIL, .F., NIL, NIL )
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
+// Reemplazos de MsgStop / MsgInfo / MsgYesNo con la ventana grande.
+//------------------------------------------------------------------------------
+FUNCTION AvisoGrande( xTexto, cTitulo )
+
+   ConfVentana( IIF( HB_ISCHAR( cTitulo ) .AND. ! Empty( cTitulo ), cTitulo, "Aviso" ), ;
+                ConfLineasTexto( xTexto ), NIL, "Aceptar", NIL, .F., NIL, NIL, RGB( 170, 20, 20 ), .F. )
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
+FUNCTION InfoGrande( xTexto, cTitulo )
+
+   ConfVentana( IIF( HB_ISCHAR( cTitulo ) .AND. ! Empty( cTitulo ), cTitulo, "Información" ), ;
+                ConfLineasTexto( xTexto ), NIL, "Aceptar", NIL, .F., NIL, NIL, NIL, .F. )
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
+FUNCTION PreguntaGrande( xTexto, cTitulo, cSi, cNo, lEnterNo )
+
+   DEFAULT cSi      TO "Sí"
+   DEFAULT cNo      TO "No"
+   DEFAULT lEnterNo TO .F.
+
+   RETURN ConfVentana( IIF( HB_ISCHAR( cTitulo ) .AND. ! Empty( cTitulo ), cTitulo, "Confirmar" ), ;
+                       ConfLineasTexto( xTexto ), NIL, cSi, cNo, .F., NIL, NIL, NIL, lEnterNo )
+
+//------------------------------------------------------------------------------
+// Texto de un Msg* -> renglones (los CRLF separan renglones).
+//------------------------------------------------------------------------------
+STATIC FUNCTION ConfLineasTexto( xTexto )
+
+   LOCAL cTexto := IIF( HB_ISCHAR( xTexto ), xTexto, ConfValor( xTexto ) )
+   LOCAL aLineas
+
+   cTexto  := StrTran( StrTran( cTexto, Chr( 13 ) + Chr( 10 ), Chr( 10 ) ), Chr( 13 ), Chr( 10 ) )
+   aLineas := hb_ATokens( cTexto, Chr( 10 ) )
+   AEval( aLineas, {| c, n | aLineas[ n ] := RTrim( c ) } )
+
+   RETURN aLineas
+//------------------------------------------------------------------------------
+// Arma y muestra la ventana. Con cTextoCancelar NIL solo hay un boton.
+//------------------------------------------------------------------------------
+STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, lOpcion, nClrTitulo, lEnterNo )
+
+   LOCAL oForm, oPanel, oBtnOk, oBtnCancel, oChk, oTimer, oLbl
+   LOCAL oFont, oFontB, oFontTit
+   LOCAL aRenglones := {}, aRen, nY, nAlto, lOk, x
+   LOCAL nAnchoBtnOk, nAnchoBtnCan, nCol
+
+   IF ! HB_ISARRAY( aLineas )
+      aLineas := {}
+   ENDIF
+   // lEnterNo: Enter = boton de cancelar, sin el aviso de accion irreversible.
+   lEnterNo := HB_ISLOGICAL( lEnterNo ) .AND. lEnterNo .AND. HB_ISCHAR( cTextoCancelar )
+
+   // Renglones: { tipo, texto, valor, negrita, color }   tipo: T texto, P par
+   FOR EACH x IN aLineas
+      ConfAgregar( aRenglones, x, NIL )
+   NEXT
+   IF HB_ISARRAY( aPendiente ) .AND. Len( aPendiente ) > 0
+      AAdd( aRenglones, { "T", "", NIL, .F., NIL } )
+      AAdd( aRenglones, { "T", "Queda pendiente:", NIL, .T., RGB( 150, 80, 0 ) } )
+      FOR EACH x IN aPendiente
+         ConfAgregar( aRenglones, x, RGB( 150, 80, 0 ) )
+      NEXT
+   ENDIF
+   IF lIrreversible
+      AAdd( aRenglones, { "T", "", NIL, .F., NIL } )
+      AAdd( aRenglones, { "T", "Esta acción no se puede deshacer.", NIL, .T., RGB( 170, 20, 20 ) } )
+   ENDIF
+
+   oFont      := TFont():Create( "Segoe UI", 12, 0, 400 )
+   oFontB     := TFont():Create( "Segoe UI", 12, 0, 700 )
+   oFontTit   := TFont():Create( "Segoe UI", 15, 0, 700 )
+
+   nAlto := 20 + 40 + 10 + Len( aRenglones ) * CONF_RENGLON + ;
+            IIF( HB_ISCHAR( cOpcion ), 44, 0 ) + 20 + 64
+
+   WITH OBJECT oForm := TForm():New( Application:oMainForm )
+      :SetClientSize( CONF_ANCHO, nAlto )
+      :cText    := IIF( HB_ISCHAR( cTitulo ), cTitulo, "Confirmar" )
+      :lCentered := .T.
+      :Create()
+   END
+
+   // Titulo
+   WITH OBJECT oLbl := TLabel():New( oForm )
+      :SetBounds( CONF_MARGEN, 20, CONF_ANCHO - 2 * CONF_MARGEN, 36 )
+      :cText       := IIF( HB_ISCHAR( cTitulo ), cTitulo, "" )
+      :lParentFont := .F.
+      :oFont       := oFontTit
+      :nClrText    := IIF( HB_ISNUMERIC( nClrTitulo ), nClrTitulo, IIF( lIrreversible, RGB( 150, 20, 20 ), RGB( 20, 50, 100 ) ) )
+      :Create()
+   END
+
+   // Columna de etiquetas: lo que ocupa la mas larga (unos 10 pixeles por
+   // letra), entre 140 y 330; el resto es para el valor.
+   nCol := 0
+   FOR EACH aRen IN aRenglones
+      IF aRen[ 1 ] == "P"
+         nCol := Max( nCol, Len( aRen[ 2 ] ) )
+      ENDIF
+   NEXT
+   nCol := Min( 330, Max( 140, nCol * 10 + 20 ) )
+
+   nY := 20 + 40 + 10
+   FOR EACH aRen IN aRenglones
+      IF aRen[ 1 ] == "P"
+         WITH OBJECT TLabel():New( oForm )
+            :SetBounds( CONF_MARGEN, nY, nCol, CONF_RENGLON )
+            :cText       := aRen[ 2 ]
+            :lParentFont := .F.
+            :oFont       := IIF( aRen[ 4 ], oFontB, oFont )
+            IF aRen[ 5 ] != NIL
+               :nClrText := aRen[ 5 ]
+            ENDIF
+            :Create()
+         END
+         WITH OBJECT TLabel():New( oForm )
+            :SetBounds( CONF_MARGEN + nCol, nY, CONF_ANCHO - 2 * CONF_MARGEN - nCol, CONF_RENGLON )
+            :cText       := aRen[ 3 ]
+            :nAlignment  := taRIGHT
+            :lParentFont := .F.
+            :oFont       := IIF( aRen[ 4 ] .OR. aRen[ 6 ], oFontB, oFont )
+            IF aRen[ 5 ] != NIL
+               :nClrText := aRen[ 5 ]
+            ENDIF
+            :Create()
+         END
+      ELSE
+         WITH OBJECT TLabel():New( oForm )
+            :SetBounds( CONF_MARGEN, nY, CONF_ANCHO - 2 * CONF_MARGEN, CONF_RENGLON )
+            :cText       := aRen[ 2 ]
+            :lParentFont := .F.
+            :oFont       := IIF( aRen[ 4 ], oFontB, oFont )
+            IF aRen[ 5 ] != NIL
+               :nClrText := aRen[ 5 ]
+            ENDIF
+            :Create()
+         END
+      ENDIF
+      nY += CONF_RENGLON
+   NEXT
+
+   // Casilla opcional
+   IF HB_ISCHAR( cOpcion )
+      nY += 8
+      // TCheckBoxMod: casilla mas grande que TCheckbox, mas visible.
+      WITH OBJECT oChk := TCheckBoxMod():New( oForm )
+         :SetBounds( CONF_MARGEN, nY, CONF_ANCHO - 2 * CONF_MARGEN, 32 )
+         :cText       := cOpcion
+         :lParentFont := .F.
+         :oFont       := oFontB
+         :lChecked    := ( lOpcion == .T. )
+         :Create()
+      END
+      nY += 36
+   ENDIF
+
+   // Botones
+   WITH OBJECT oPanel := TPanel():New( oForm )
+      :SetBounds( 0, nAlto - 64, CONF_ANCHO, 64 )
+      :nAlign := alBOTTOM
+      :Create()
+   END
+
+   nAnchoBtnOk  := Max( 160, Len( cTextoOk ) * 10 + 40 )
+   nAnchoBtnCan := IIF( HB_ISCHAR( cTextoCancelar ), Max( 130, Len( cTextoCancelar ) * 10 + 40 ), 0 )
+
+   WITH OBJECT oBtnOk := TButton():New( oPanel )
+      :SetBounds( CONF_ANCHO - CONF_MARGEN - nAnchoBtnOk, 12, nAnchoBtnOk, 40 )
+      :cText        := cTextoOk
+      :lParentFont  := .F.
+      :oFont        := oFontB
+      :nModalResult := mrOK
+      :lDefault     := ( ! lIrreversible .AND. ! lEnterNo ) .OR. ! HB_ISCHAR( cTextoCancelar )
+      :Create()
+   END
+
+   IF HB_ISCHAR( cTextoCancelar )
+      WITH OBJECT oBtnCancel := TButton():New( oPanel )
+         :SetBounds( CONF_ANCHO - CONF_MARGEN - nAnchoBtnOk - 16 - nAnchoBtnCan, 12, nAnchoBtnCan, 40 )
+         :cText        := cTextoCancelar
+         :lParentFont  := .F.
+         :oFont        := oFont
+         :nModalResult := mrCANCEL
+         :lCancel      := .T.
+         :lDefault     := lIrreversible .OR. lEnterNo
+         :Create()
+      END
+   ENDIF
+
+   // Accion irreversible: el boton se habilita despues de 1 segundo.
+   IF lIrreversible .AND. HB_ISCHAR( cTextoCancelar )
+      oBtnOk:lEnabled := .F.
+      WITH OBJECT oTimer := TTimer():New( oForm )
+         :nInterval := 1000
+         :OnTimer   := {|| oTimer:Stop(), oBtnOk:lEnabled := .T. }
+         :Create()
+      END
+      oTimer:Enable()
+      oBtnCancel:SetFocus()
+   ELSEIF HB_ISOBJECT( oBtnCancel ) .AND. ( lIrreversible .OR. lEnterNo )
+      oBtnCancel:SetFocus()
+   ELSE
+      oBtnOk:SetFocus()
+   ENDIF
+
+   oForm:ShowModal()
+   lOk := ( oForm:nModalResult == mrOK )
+   IF HB_ISOBJECT( oChk )
+      lOpcion := oChk:lChecked
+   ENDIF
+   IF HB_ISOBJECT( oTimer )
+      oTimer:Stop()
+   ENDIF
+   oForm:End()
+
+   RETURN lOk
+
+//------------------------------------------------------------------------------
+// Un elemento de aLineas -> uno o mas renglones.
+//------------------------------------------------------------------------------
+STATIC FUNCTION ConfAgregar( aRenglones, x, nColor )
+
+   LOCAL cTexto, cValor, lNegrita, lValorNeg, aPartes, c
+
+   IF HB_ISARRAY( x )
+      cTexto   := IIF( Len( x ) >= 1 .AND. HB_ISCHAR( x[ 1 ] ), x[ 1 ], "" )
+      cValor   := IIF( Len( x ) >= 2, ConfValor( x[ 2 ] ), "" )
+      lNegrita  := Len( x ) >= 3 .AND. HB_ISLOGICAL( x[ 3 ] ) .AND. x[ 3 ]
+      lValorNeg := Len( x ) >= 3 .AND. HB_ISCHAR( x[ 3 ] ) .AND. x[ 3 ] == "V"
+      AAdd( aRenglones, { "P", cTexto, cValor, lNegrita, nColor, lValorNeg } )
+      RETURN NIL
+   ENDIF
+
+   cTexto  := IIF( HB_ISCHAR( x ), x, ConfValor( x ) )
+   aPartes := ConfPartir( cTexto, CONF_CARACTERES )
+   FOR EACH c IN aPartes
+      AAdd( aRenglones, { "T", c, NIL, .F., nColor } )
+   NEXT
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION ConfValor( x )
+   DO CASE
+   CASE x == NIL
+      RETURN ""
+   CASE HB_ISNUMERIC( x )
+      RETURN AllTrim( Transform( x, "999,999,999.99" ) )
+   CASE HB_ISDATE( x )
+      RETURN DToC( x )
+   CASE HB_ISCHAR( x )
+      RETURN x
+   ENDCASE
+   RETURN AllTrim( hb_ValToStr( x ) )
+
+//------------------------------------------------------------------------------
+// Parte un texto en renglones de nMax caracteres como maximo (por espacios).
+//------------------------------------------------------------------------------
+STATIC FUNCTION ConfPartir( cTexto, nMax )
+
+   LOCAL aPartes := {}, cLinea := "", cPalabra, n
+
+   IF Len( cTexto ) <= nMax
+      RETURN { cTexto }
+   ENDIF
+
+   cTexto := StrTran( cTexto, CRLF, " " )
+   DO WHILE ! Empty( cTexto )
+      n := At( " ", cTexto )
+      IF n == 0
+         cPalabra := cTexto
+         cTexto   := ""
+      ELSE
+         cPalabra := Left( cTexto, n - 1 )
+         cTexto   := SubStr( cTexto, n + 1 )
+      ENDIF
+      IF Len( cLinea ) + 1 + Len( cPalabra ) > nMax .AND. ! Empty( cLinea )
+         AAdd( aPartes, cLinea )
+         cLinea := cPalabra
+      ELSE
+         cLinea := IIF( Empty( cLinea ), cPalabra, cLinea + " " + cPalabra )
+      ENDIF
+   ENDDO
+   IF ! Empty( cLinea )
+      AAdd( aPartes, cLinea )
+   ENDIF
+
+   RETURN aPartes

@@ -1,0 +1,133 @@
+METHOD CreateForm( lCreate ) CLASS TFormAcceso
+
+   IF lCreate
+      ::SetBounds( 547, 213, 590, 486 )
+      ::SetClientSize( 576, 472 )
+      ::cText := "Bienvenido al Sistema de Facturación Electrónica"
+      ::nClrPane := 0xDFE6E0
+      ::nBorderStyle := bsNONE
+      ::oBkgnd := "OG-CFDI-Opaco"
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLiteDS := TSQLiteDataSource():New( Self )
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLTable := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel7 := TBevel():New( Self )
+      :SetBounds( 0, 0, 576, 339 )
+      :nAlign := alTOP
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel6 := TBevel():New( Self )
+      :SetBounds( 0, 344, 576, 1 )
+      :nAlign := alTOP
+      :nAlignMarginTop := 5
+      :nClrPane := clOlive
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC29F78
+      :Create()
+   END
+
+   WITH OBJECT ::oLabel2 := TLabel():New( Self )
+      :SetBounds( 10, 345, 556, 23 )
+      :cText := "Seleccione la empresa de trabajo."
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginRight := 10
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+      :nClrText := clBlack
+      :lAutoSize := .F.
+      :lMultiLine := .T.
+      :Create()
+   END
+
+   WITH OBJECT ::oCbxEmpresas := TCombobox():New( Self )
+      :SetBounds( 20, 368, 531, 30 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 20
+      :nAlignMarginRight := 25
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+      :nStyle := csDROPDOWNLIST
+      :OnChange := "CbxEmpresasChange"
+      :OnExit := "CbxEmpresasExit"
+      :Create()
+   END
+
+   WITH OBJECT ::oLB_Host := TLabel():New( Self )
+      :SetBounds( 0, 398, 576, 14 )
+      :cText := "Label8"
+      :nAlign := alTOP
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 8, 0, 700 )
+      :nClrText := 0x9F9F9F
+      :nAlignment := taRIGHT
+      :Create()
+   END
+
+   WITH OBJECT ::oBVBottom := TBevel():New( Self )
+      :SetBounds( 0, 417, 576, 50 )
+      :nAlign := alBOTTOM
+      :nAlignMarginBottom := 5
+      :nClrPane := 0xA6B9AA
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xBECDC1
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnBmp2 := TBtnBmp():New( ::oBVBottom )
+         :SetBounds( 441, 4, 110, 42 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 4
+         :nAlignMarginRight := 25
+         :nAlignMarginBottom := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :lTabStop := .F.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmp1 := TBtnBmp():New( ::oBVBottom )
+         :SetBounds( 326, 4, 110, 42 )
+         :cText := "Siguiente"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 4
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "OkBlue_22"
+         :OnClick := "BtnBmp1Click"
+         :OnDblClick := "BtnBmp1DblClick"
+         :Create()
+      END
+
+RETURN Self

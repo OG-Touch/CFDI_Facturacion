@@ -1,0 +1,4 @@
+OREGANO CXC PREMIUM - ICONOS LINEALES
+Color: #34465E. PNG con transparencia.
+SVG: originales escalables. PNG_256: para editar en Axialis. PNG_32 y PNG_24: para Xailer.
+Los iconos de acciones repetidas pueden reutilizarse entre botones.

@@ -1,0 +1,193 @@
+METHOD CreateForm( lCreate ) CLASS TFormDoctosAbiertos
+
+   IF lCreate
+      ::SetBounds( 683, 336, 704, 375 )
+      ::SetClientSize( 688, 336 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Documentos o Facturas Abiertas"
+      ::nClrPane := clWhite
+      ::lEnabled := .F.
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "edit_page"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLDocumentos := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oShape12 := TShape():New( Self )
+      :SetBounds( 10, 10, 668, 316 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :nClrPane := 0xF2F9F9
+      :nShapeType := stRECTANGLE
+      :nClrLine := 0x9EC7CB
+      :nRadius := 8
+      :lFillShape := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oShape6 := TShape():New( ::oShape12 )
+         :SetBounds( 5, 251, 658, 55 )
+         :nAlign := alBOTTOM
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 10
+         :nClrPane := 0xECF3F4
+         :nShapeType := stRECTANGLE
+         :nClrLine := 0x9EC7CB
+         :nRadius := 5
+         :lFillShape := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnCerrar := TGlassBtn():New( ::oShape6 )
+            :SetBounds( 505, 7, 128, 41 )
+            :cText := "Cerrar"
+            :nAlign := alRIGHT
+            :nAlignMarginLeft := 10
+            :nAlignMarginTop := 7
+            :nAlignMarginRight := 25
+            :nAlignMarginBottom := 7
+            :lCancel := .T.
+            :nModalResult := mrCANCEL
+            :nClrPane := 0x6A8EA4
+            :nClrText := clBlack
+            :nClrInnerBorder := 0x5B8197
+            :nClrShine := 0xBDD1D9
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel1 := TBevel():New( ::oShape6 )
+            :SetBounds( 15, 12, 430, 31 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 15
+            :nAlignMarginTop := 12
+            :nAlignMarginRight := 50
+            :nAlignMarginBottom := 12
+            :lTransparent := .T.
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oLB_TotalDocumentos := TLabel():New( ::oBevel1 )
+               :SetBounds( 0, 0, 196, 31 )
+               :nAlign := alLEFT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oLB_SaldoTotal := TLabel():New( ::oBevel1 )
+               :SetBounds( 234, 0, 196, 31 )
+               :nAlign := alRIGHT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+      WITH OBJECT ::oShape17 := TShape():New( ::oShape12 )
+         :SetBounds( 0, 0, 668, 30 )
+         :nAlign := alTOP
+         :nClrPane := 0xE2EEEF
+         :nShapeType := stRECTANGLE
+         :nClrLine := 0x9EC7CB
+         :nRadius := 3
+         :lFillShape := .T.
+         :Create()
+      END
+
+         WITH OBJECT ::oLB_Titulo := TLabel():New( ::oShape17 )
+            :SetBounds( 10, 0, 158, 30 )
+            :cText := "Documentos abiertos"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 10
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+            :nAlignment := taCENTER
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+      WITH OBJECT ::oBrwDocumentos := TDBBrowse():New( ::oShape12 )
+         :SetBounds( 10, 40, 648, 201 )
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+         :nBorderStyle := bvNONE
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDocumentos )
+            :cHeader := "Folio"
+            :nAlignment := taCENTER
+            :nWidth := 90
+            :oDataField := "folio_factura"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDocumentos )
+            :cHeader := "Fecha"
+            :nAlignment := taCENTER
+            :nWidth := 90
+            :oDataField := "fecha_factura"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDocumentos )
+            :cHeader := "Vencimiento"
+            :nAlignment := taCENTER
+            :nWidth := 90
+            :oDataField := "fecha_vencimiento"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDocumentos )
+            :cHeader := "Días"
+            :cPicture := "9999"
+            :nAlignment := taRIGHT
+            :nWidth := 77
+            :oDataField := "dias_credito"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDocumentos )
+            :cHeader := "Original"
+            :cPicture := "999,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 120
+            :oDataField := "importe_original"
+            :Create()
+         END
+
+         WITH OBJECT TDBBrwColumn():New( ::oBrwDocumentos )
+            :cHeader := "Saldo"
+            :cPicture := "999,999,999.99"
+            :nAlignment := taRIGHT
+            :nWidth := 120
+            :oDataField := "saldo_corte"
+            :Create()
+         END
+
+         TBrwRecSel():Create( ::oBrwDocumentos )
+
+         :nMarqueeStyle := bmHIGHLROWRC
+         :nHeaderHeight := 30
+         :oDataSet := ::oSQLDocumentos
+         :Create()
+      END
+
+RETURN Self

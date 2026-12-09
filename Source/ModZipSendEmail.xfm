@@ -1,0 +1,337 @@
+METHOD CreateForm( lCreate ) CLASS TFormZip
+
+   IF lCreate
+      ::SetBounds( 655, 221, 678, 533 )
+      ::SetClientSize( 662, 494 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Empacar y Enviar por Correo"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "Pdf"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   ::oBrowseForFolderDlg := TBrowseForFolderDlg():Create( Self )
+
+   ::oFileSaveXML := TFileSaveDlg():Create( Self )
+
+   ::oFileSavePDF := TFileSaveDlg():Create( Self )
+
+   WITH OBJECT ::oFileOpenZips := TFileOpenDlg():New( Self )
+      :cInitialDir := e"C:\\Users\\Gabo-HomePC\\Documents\\"
+      :cFilter := "Archivos Zip|*.zíp"
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 662, 85 )
+      :nAlign := alTOP
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oGroupBox1 := TGroupBox():New( ::oBevel1 )
+         :SetBounds( 10, 15, 120, 65 )
+         :cText := "Ejercicio"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 15
+         :nAlignMarginBottom := 5
+         :Create()
+      END
+
+         WITH OBJECT ::oCbxEjercicio := TCombobox():New( ::oGroupBox1 )
+            :SetBounds( 9, 22, 100, 27 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nStyle := csDROPDOWNLIST
+            :OnExit := "CbxEjercicioExit"
+            :Create()
+         END
+
+      WITH OBJECT ::oGroupBox2 := TGroupBox():New( ::oBevel1 )
+         :SetBounds( 135, 15, 130, 65 )
+         :cText := "Mes"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginBottom := 5
+         :Create()
+      END
+
+         WITH OBJECT ::oCbxMeses := TCombobox():New( ::oGroupBox2 )
+            :SetBounds( 6, 22, 120, 27 )
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nStyle := csDROPDOWNLIST
+            :OnExit := "CbxMesesExit"
+            :Create()
+         END
+
+      WITH OBJECT ::oGroupBox6 := TGroupBox():New( ::oBevel1 )
+         :SetBounds( 270, 15, 382, 65 )
+         :cText := "Período"
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 5
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oGroupBox6 )
+            :SetBounds( 0, 15, 44, 45 )
+            :cText := "Desde.."
+            :nAlign := alLEFT
+            :nAlignMarginTop := 15
+            :nAlignMarginBottom := 5
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Desde := TDateEdit():New( ::oGroupBox6 )
+            :SetBounds( 49, 20, 130, 30 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 20
+            :nAlignMarginBottom := 15
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :OnExit := "ED_DesdeExit"
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oGroupBox6 )
+            :SetBounds( 184, 15, 42, 45 )
+            :cText := "Hasta.."
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 15
+            :nAlignMarginBottom := 5
+            :nAlignment := taRIGHT
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Hasta := TDateEdit():New( ::oGroupBox6 )
+            :SetBounds( 231, 20, 130, 30 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :nAlignMarginTop := 20
+            :nAlignMarginBottom := 15
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :OnExit := "ED_HastaExit"
+            :Create()
+         END
+
+   WITH OBJECT ::oGroupBox5 := TGroupBox():New( Self )
+      :SetBounds( 10, 90, 642, 59 )
+      :cText := "Carpeta donde se guardaraán los archivo ZIP"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnFolder := TBtnBmp():New( ::oGroupBox5 )
+         :SetBounds( 605, 18, 32, 29 )
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 18
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 12
+         :oBitmaps := "Folder_24"
+         :OnClick := "BtnFolderClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oED_PathFolder := TEdit():New( ::oGroupBox5 )
+         :SetBounds( 5, 22, 598, 22 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 22
+         :nAlignMarginRight := 2
+         :Value := ""
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox3 := TGroupBox():New( Self )
+      :SetBounds( 10, 154, 642, 123 )
+      :cText := "Archivo zip con XML"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oGroupBox3 )
+         :SetBounds( 5, 15, 632, 45 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginRight := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnXMLzips := TBtnBmp():New( ::oBevel3 )
+            :SetBounds( 601, 0, 31, 45 )
+            :nAlign := alRIGHT
+            :oBitmaps := "FolderXML_22"
+            :OnClick := "BtnXMLzipsClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oED_FileZipXML := TMemo():New( ::oBevel3 )
+            :SetBounds( 0, 0, 596, 45 )
+            :nAlign := alCLIENT
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :lEnabled := .F.
+            :Value := ""
+            :nClrTextDisabled := 0x804000
+            :Create()
+         END
+
+      WITH OBJECT ::oLB_PathXML := TLabelEx():New( ::oGroupBox3 )
+         :SetBounds( 5, 60, 632, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :nClrText := 0x007171
+         :nVAlignment := vaCENTER
+         :lMultiLine := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oPB_XML := TProgressBar():New( ::oGroupBox3 )
+         :SetBounds( 5, 88, 632, 26 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :Create()
+      END
+
+   WITH OBJECT ::oGroupBox4 := TGroupBox():New( Self )
+      :SetBounds( 10, 282, 642, 131 )
+      :cText := "Archivo zip con PDF"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 10
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oGroupBox4 )
+         :SetBounds( 5, 15, 632, 45 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 15
+         :nAlignMarginRight := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnPDFzips := TBtnBmp():New( ::oBevel4 )
+            :SetBounds( 601, 0, 31, 45 )
+            :nAlign := alRIGHT
+            :oBitmaps := "FolderPDF_22"
+            :OnClick := "BtnPDFzipsClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oED_FileZipPDF := TMemo():New( ::oBevel4 )
+            :SetBounds( 0, 0, 596, 45 )
+            :nAlign := alCLIENT
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :lEnabled := .F.
+            :Value := ""
+            :nClrTextDisabled := 0x804000
+            :Create()
+         END
+
+      WITH OBJECT ::oLB_PathPDF := TLabelEx():New( ::oGroupBox4 )
+         :SetBounds( 5, 60, 632, 36 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :nClrText := 0x007171
+         :nVAlignment := vaCENTER
+         :lMultiLine := .F.
+         :Create()
+      END
+
+      WITH OBJECT ::oPB_PDF := TProgressBar():New( ::oGroupBox4 )
+         :SetBounds( 5, 96, 632, 26 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 418, 662, 76 )
+      :nAlign := alCLIENT
+      :nAlignMarginTop := 5
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 526, 10, 111, 56 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 25
+         :nAlignMarginBottom := 10
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_24"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnProcesar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 410, 10, 111, 56 )
+         :cText := "Procesar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 10
+         :oBitmaps := "Run_22"
+         :OnClick := "BtnProcesarClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnSendEmail := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 10, 10, 111, 56 )
+         :cText := "Enviar x correo"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 10
+         :lMultiLine := .T.
+         :oBitmaps := "Email_32"
+         :OnClick := "BtnSendEmailClick"
+         :Create()
+      END
+
+RETURN Self

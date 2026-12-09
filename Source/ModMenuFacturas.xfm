@@ -1,0 +1,150 @@
+METHOD CreateForm( lCreate ) CLASS TFormMenuFacturacion
+
+   IF lCreate
+      ::SetBounds( 446, 204, 1105, 737 )
+      ::SetClientSize( 1089, 698 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "ModMenuFacturas"
+      ::nClrPane := clWhite
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 1089, 32 )
+      :nAlign := alTOP
+      :nClrPane := 0x95EAFF
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel1 )
+         :SetBounds( 18, 4, 258, 21 )
+         :cText := "Seleccione el Modulo de Facturcación"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Scada", 12, 0, 400 )
+         :Create()
+      END
+
+   WITH OBJECT ::oBtnGeneral := TFlatBtn():New( Self )
+      :SetBounds( 32, 48, 250, 120 )
+      :cText := e"Facturación para Empresas\rde Servicios en General"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Scada", 12, 0, 400 )
+      :lMultiLine := .T.
+      :oBitmaps := "GeneralCfdi_48"
+      :nClrPane := 0xEAEAEA
+      :nClrHot := 0x77E3FF
+      :OnClick := "BtnGeneralClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBtnDelivery := TFlatBtn():New( Self )
+      :SetBounds( 294, 49, 250, 120 )
+      :cText := e"Empresas con \r\nServicios de Pedidos"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Scada", 12, 0, 400 )
+      :lMultiLine := .T.
+      :oBitmaps := "Pedidos48x48"
+      :nClrPane := 0xEAEAEA
+      :nClrHot := 0x77E3FF
+      :OnClick := "BtnDeliveryClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBtnHotels := TFlatBtn():New( Self )
+      :SetBounds( 642, 50, 250, 120 )
+      :cText := "Empresas de Servicio Hotelero"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Scada", 12, 0, 400 )
+      :lMultiLine := .T.
+      :oBitmaps := "Hotel48x48"
+      :nClrPane := 0xEAEAEA
+      :nClrHot := 0x77E3FF
+      :OnClick := "BtnHotelsClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBtnBudget := TFlatBtn():New( Self )
+      :SetBounds( 32, 178, 250, 120 )
+      :cText := e"Arrendamiento y\r\nRecibos de Honorarios"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Scada", 12, 0, 400 )
+      :lMultiLine := .T.
+      :oBitmaps := "Budget48x48"
+      :nClrPane := 0xEAEAEA
+      :nClrHot := 0x77E3FF
+      :OnClick := "BtnBudgetClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBtnInterfazSIA := TFlatBtn():New( Self )
+      :SetBounds( 294, 178, 250, 120 )
+      :cText := e"Interfaz con\rSistemas SIA"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Scada", 12, 0, 400 )
+      :lMultiLine := .T.
+      :oBitmaps := "infosia"
+      :nClrPane := 0xEAEAEA
+      :nClrHot := 0x77E3FF
+      :OnClick := "BtnInterfazSIAClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBtnZapaterias := TFlatBtn():New( Self )
+      :SetBounds( 555, 178, 250, 120 )
+      :cText := e"Interfaz con\rSistemas\rTpvSoftAdmin"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Scada", 12, 0, 400 )
+      :lMultiLine := .T.
+      :oBitmaps := "Sport80"
+      :nClrPane := 0xEAEAEA
+      :nClrHot := 0x77E3FF
+      :OnClick := "BtnInterfazSIAClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oBv_Exit := TBevel():New( Self )
+      :SetBounds( 0, 619, 1089, 79 )
+      :nAlign := alBOTTOM
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oImgBack := TImage():New( ::oBv_Exit )
+         :SetBounds( 10, 0, 68, 79 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :lAutoScroll := .F.
+         :oPicture := "Back64x64"
+         :lAutoFit := .T.
+         :OnClick := "ImgBackClick"
+         :Create()
+      END
+
+   WITH OBJECT ::ocImg_Main := TCircularImage():New( Self )
+      :SetBounds( 398, 316, 158, 148 )
+      :oPicture := "Bitmaps\OG-CFDI.jpg"
+      :Create()
+   END
+
+   WITH OBJECT ::oCircularImage1 := TCircularImage():New( Self )
+      :SetBounds( 229, 316, 158, 148 )
+      :oPicture := "Bitmaps\arrendamientos.png"
+      :OnClick := "BtnBudgetClick"
+      :Create()
+   END
+
+   WITH OBJECT ::oCircularImage2 := TCircularImage():New( Self )
+      :SetBounds( 572, 320, 158, 148 )
+      :oPicture := "Bitmaps\Frutas y verduras.png"
+      :OnClick := "BtnDeliveryClick"
+      :Create()
+   END
+
+RETURN Self

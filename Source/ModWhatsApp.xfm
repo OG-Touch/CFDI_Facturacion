@@ -1,0 +1,198 @@
+METHOD CreateForm( lCreate ) CLASS TFormSendWhatsApp
+
+   IF lCreate
+      ::SetBounds( 685, 324, 550, 432 )
+      ::SetClientSize( 534, 393 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "Envío de CFDI"
+      ::nClrPane := 0xE7ECEF
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "WhatsApp"
+      ::lCentered := .T.
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oGroupBoxMod1 := TGroupBoxMod():New( Self )
+      :SetBounds( 5, 10, 524, 100 )
+      :cText := "No. Teléfono"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nLineGap := 15
+      :nFrameEllipseX := 3
+      :nFrameEllipseY := 3
+      :nFrameRect := trALL
+      :nFrameClrPen := 0xA9CAA6
+      :Create()
+   END
+
+      WITH OBJECT ::oED_Empresa := TNoEdit():New( ::oGroupBoxMod1 )
+         :SetBounds( 5, 5, 512, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :nClrText := clBlack
+         :Create()
+      END
+
+      WITH OBJECT ::oBevel1 := TBevel():New( ::oGroupBoxMod1 )
+         :SetBounds( 5, 38, 517, 30 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_Pais := TEditMod():New( ::oBevel1 )
+            :SetBounds( 0, 0, 60, 30 )
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+            :lEnabled := .F.
+            :nClrPaneDisabled := clWhite
+            :nClrTextDisabled := clBlack
+            :nMaxLength := 3
+            :Value := "+52"
+            :nClrColorization := 0xDA8025
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Telefono := TEditMod():New( ::oBevel1 )
+            :SetBounds( 65, 0, 215, 30 )
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+            :nCharCase := ecUPPERCASE
+            :nMaxLength := 10
+            :cPicture := "9999999999"
+            :nClrColorization := 0xDA8025
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel55 := TLabel():New( ::oBevel1 )
+            :SetBounds( 285, 0, 89, 30 )
+            :cText := "Folio Factura"
+            :nAlign := alLEFT
+            :nAlignMarginLeft := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :nVAlignment := vaCENTER
+            :Create()
+         END
+
+         WITH OBJECT ::oED_Factura := TEditMod():New( ::oBevel1 )
+            :SetBounds( 379, 0, 133, 30 )
+            :nAlign := alCLIENT
+            :nAlignMarginLeft := 5
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+            :nClrText := 0x000071
+            :lEnabled := .F.
+            :nClrPaneDisabled := clWhite
+            :nClrTextDisabled := 0x000071
+            :nMaxLength := 10
+            :nClrColorization := 0xDA8025
+            :Create()
+         END
+
+   WITH OBJECT ::oLabel54 := TLabel():New( Self )
+      :SetBounds( 0, 117, 534, 18 )
+      :cText := "Archivos Adjuntos"
+      :nAlign := alTOP
+      :nAlignMarginTop := 7
+      :nAlignMarginBottom := 5
+      :nClrPane := 0xA7CBCF
+      :lTransparent := .F.
+      :nAlignment := taCENTER
+      :nVAlignment := vaCENTER
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 5, 335, 524, 53 )
+      :nAlign := alBOTTOM
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 5
+      :nAlignMarginRight := 5
+      :nAlignMarginBottom := 5
+      :lTransparent := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnSend := TGlassBtn():New( ::oBevel2 )
+         :SetBounds( 10, 5, 311, 39 )
+         :cText := "Enviar CFDI por WhatsApp"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 10
+         :nAlignMarginTop := 5
+         :nAlignMarginBottom := 5
+         :nClrPane := 0x81B5BA
+         :nClrText := clBlack
+         :oBitmaps := "WhatsApp_24"
+         :nClrOuterBorder := 0x56979E
+         :nClrInnerBorder := clWhite
+         :nClrShine := 0x56959C
+         :OnClick := "BtnSendClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancel := TGlassBtn():New( ::oBevel2 )
+         :SetBounds( 326, 5, 184, 39 )
+         :cText := "Cancelar"
+         :nAlign := alCLIENT
+         :nAlignMarginLeft := 5
+         :nAlignMarginTop := 5
+         :nAlignMarginRight := 10
+         :nAlignMarginBottom := 5
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :nClrPane := 0x81B5BA
+         :nClrText := clBlack
+         :oBitmaps := "Cancel_24"
+         :nClrOuterBorder := 0x56979E
+         :nClrInnerBorder := clWhite
+         :nClrShine := 0x56959C
+         :Create()
+      END
+
+   WITH OBJECT ::oLsB_Adjuntos := TListbox():New( Self )
+      :SetBounds( 5, 142, 524, 65 )
+      :nAlign := alTOP
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 2
+      :nAlignMarginRight := 5
+      :nAlignMarginBottom := 2
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+      :nIndex := 0
+      :lIntegralHeight := .F.
+      :Create()
+   END
+
+   WITH OBJECT ::oMEM_Adjuntos := TMemo():New( Self )
+      :SetBounds( 5, 209, 524, 121 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 5
+      :nAlignMarginRight := 5
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+      :Value := ""
+      :nClrTextDisabled := clBlack
+      :Create()
+   END
+
+RETURN Self

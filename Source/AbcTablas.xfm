@@ -1,0 +1,119 @@
+METHOD CreateForm( lCreate ) CLASS TFormAbcTablas
+
+   IF lCreate
+      ::SetBounds( 510, 285, 484, 201 )
+      ::SetClientSize( 468, 162 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::cText := "AbmTablas"
+      ::nClrText := clBlack
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsSINGLE
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBevel2 := TBevel():New( Self )
+      :SetBounds( 0, 108, 468, 52 )
+      :nAlign := alBOTTOM
+      :nAlignMarginBottom := 2
+      :nClrPane := 0xB6C8A8
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xE6ECE1
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 239, 12, 90, 34 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := "OK_24"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel2 )
+         :SetBounds( 336, 12, 90, 34 )
+         :cText := "Cancelar"
+         :nModalResult := mrCANCEL
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 10, 10, 448, 88 )
+      :nAlign := alCLIENT
+      :nAlignMarginLeft := 10
+      :nAlignMarginTop := 10
+      :nAlignMarginRight := 10
+      :nAlignMarginBottom := 10
+      :lTransparent := .T.
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oBevel1 )
+         :SetBounds( 3, 3, 75, 78 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 3
+         :nAlignMarginBottom := 3
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 15, 75, 18 )
+            :cText := "Clave"
+            :nAlign := alTOP
+            :nAlignMarginTop := 15
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+         WITH OBJECT ::oLabel2 := TLabel():New( ::oBevel3 )
+            :SetBounds( 0, 40, 75, 18 )
+            :cText := "Descripción"
+            :nAlign := alTOP
+            :nAlignMarginTop := 7
+            :nAlignment := taRIGHT
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel4 := TBevel():New( ::oBevel1 )
+         :SetBounds( 81, 12, 363, 24 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 12
+         :lTransparent := .T.
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oED_Clave := TDBEdit():New( ::oBevel4 )
+            :SetBounds( 0, 0, 100, 24 )
+            :Cargo := .T.
+            :nAlign := alLEFT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nClrPaneDisabled := 0xE8E8E8
+            :nClrTextDisabled := 0x696969
+            :nCharCase := ecUPPERCASE
+            :oDataField := "id_linea"
+            :OnExit := "ClaveExit"
+            :Create()
+         END
+
+      WITH OBJECT ::oED_Nombre := TDBEdit():New( ::oBevel1 )
+         :SetBounds( 81, 39, 358, 24 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 3
+         :nAlignMarginRight := 5
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :oDataField := "id_linea"
+         :Create()
+      END
+
+RETURN Self

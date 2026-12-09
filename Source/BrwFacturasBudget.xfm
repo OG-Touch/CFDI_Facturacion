@@ -1,0 +1,3061 @@
+METHOD CreateForm( lCreate ) CLASS TFormFacturasBudget
+
+   IF lCreate
+      ::SetBounds( 303, 172, 1101, 842 )
+      ::SetClientSize( 1085, 803 )
+      ::oFont := TFont():Create( "Droid Sans", 11, 0, 400 )
+      ::cText := "Facturación"
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::OnShow := "FormShow"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLFacturas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLDetalleMain := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   ::oSQLiteDS := TSQLiteDataSource():Create( Self )
+
+   WITH OBJECT ::oSQLClientes := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLItems := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLEmpresas := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLReglones := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLDetalle := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oSQLPagos := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oTimerCount := TTimer():New( Self )
+      :nInterval := 500
+      :OnTimer := "TimerCountTimer"
+      :Create()
+   END
+
+   WITH OBJECT ::oPM_TipoCFDI := TPopupMenu():New( Self )
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Recibos CFDIs" )
+      :AddSeparator()
+      :AddItem( "Factura Complemento de Pago" )
+   END
+
+   WITH OBJECT ::oPM_Reportes := TPopupMenu():New( Self )
+      WITH OBJECT :oImageList
+         :nWidth := 16
+         :nHeight := 16
+         :Add( "RepPeriodos_16" )
+         :Add( "RepClientes_16" )
+         :Add( "RepCanceladas_16" )
+      END
+      :Create()
+      :AddItem( "Facturas por Período" )
+      :AddSeparator()
+      :AddItem( "Facturas por Cliente" )
+      :AddSeparator()
+      :AddItem( "Facturas Canceladas" )
+   END
+
+   WITH OBJECT ::oPM_BrowseMain := TPopupMenu():New( Self )
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Editar cliente" )
+      :AddSeparator()
+      :AddItem( "Copiar Folio" )
+      :AddSeparator()
+      :AddItem( "Copiar UUID" )
+      :AddSeparator()
+      :AddItem( "Copiar RFC" )
+      :AddSeparator()
+      :AddItem( "Complemento de pago" )
+      :AddSeparator()
+      :AddItem( "Cambiar Fecha y Hora" )
+   END
+
+   WITH OBJECT ::oSQLDoctosDR := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 0, 1085, 49 )
+      :nAlign := alTOP
+      :nAnchors := akTOPLEFTRIGHT
+      :nClrPane := 0x95EAFF
+      :nGradient := grVERTICAL
+      :nClrPaneEnd := 0xC5DAC2
+      :Create()
+   END
+
+      WITH OBJECT ::oToolBar := TToolBar():New( ::oBevel1 )
+         :SetBounds( 0, 0, 757, 46 )
+         :nAlign := alNONE
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+         :nBtnWidth := 54
+         :nBtnHeight := 44
+         WITH OBJECT :oImageList
+            :nWidth := 24
+            :nHeight := 24
+            :Add( "AddFactura_24" )
+            :Add( "EditFac_24" )
+            :Add( "SelloCancelado_24" )
+            :Add( "Sello_24" )
+            :Add( "EmailFactura_24" )
+            :Add( "Pdf_24" )
+            :Add( "Xml_24" )
+            :Add( "PrintFactura_24" )
+            :Add( "FiltrarFactura_24" )
+            :Add( "Folder_24" )
+            :Add( "Exit_24" )
+            :Add( "nominas_24" )
+         END
+         WITH OBJECT :oImageListHot
+            :nWidth := 24
+            :nHeight := 24
+            :Add( "AddFactura_24" )
+            :Add( "EditFac_24" )
+            :Add( "SelloCancelado_24" )
+            :Add( "Sello_24" )
+            :Add( "EmailFactura_24" )
+            :Add( "Pdf_24" )
+            :Add( "Xml_24" )
+            :Add( "PrintFactura_24" )
+            :Add( "FiltrarFactura_24" )
+            :Add( "Folder_24" )
+            :Add( "Exit_24" )
+            :Add( "nominas_24" )
+         END
+         WITH OBJECT :oImageListDis
+            :nWidth := 24
+            :nHeight := 24
+            :Add( "AddFactura_24", .T. )
+            :Add( "EditFac_24", .T. )
+            :Add( "SelloCancelado_24", .T. )
+            :Add( "Sello_24", .T. )
+            :Add( "EmailFactura_24", .T. )
+            :Add( "Pdf_24", .T. )
+            :Add( "Xml_24", .T. )
+            :Add( "PrintFactura_24", .T. )
+            :Add( "FiltrarFactura_24", .T. )
+            :Add( "Folder_24", .T. )
+            :Add( "Exit_24", .T. )
+            :Add( "nominas_24", .T. )
+         END
+         :AddSeparator( 18 )
+         :AddItem( "Nuevo", 1 ):OnClick := "AddFactura"
+         :AddSeparator( )
+         :AddItem( "Pagos", 12 ):OnClick := "ComplementoDePagos"
+         :AddSeparator( )
+         :AddItem( "Editar", 2 ):OnClick := "EditarFactura"
+         :AddItem( "Cancelar", 3 ):OnClick := "Cancelar_CFDI"
+         :AddSeparator( )
+         :AddItem( "Timbrar", 4 ):OnClick := "Timbrar_XML"
+         :AddSeparator( )
+         :AddItem( "Email", 5 ):OnClick := "SendEmail"
+         :AddSeparator( )
+         :AddItem( "PDF", 6 ):OnClick := "Generar_PDF"
+         :AddItem( "XML", 7 ):OnClick := "VerArchivoXML"
+         :AddSeparator( )
+         :AddItem( "Imprimir", 8 ):OnClick := "ImprimirFactura"
+         :AddSeparator( )
+         :AddItem( "Filtrar", 9 ):OnClick := "ModFiltraFacturas"
+         :AddSeparator( )
+         :AddItem( "Archivos", 10 )
+         :AddSeparator( )
+         :AddItem( "Sallir", 11 ):OnClick := "CerrarFacturas"
+         :AddSeparator( )
+         :AddSeparator( )
+         :Create()
+      END
+
+      WITH OBJECT ::oBevel13 := TBevel():New( ::oBevel1 )
+         :SetBounds( 487, 0, 594, 45 )
+         :nAlign := alRIGHT
+         :nAnchors := akTOPLEFTRIGHT
+         :nClrPane := 0xB9F1FF
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0x95EAFF
+         :Create()
+      END
+
+         WITH OBJECT ::oBV_ImgOG := TBevel():New( ::oBevel13 )
+            :SetBounds( 544, 0, 50, 45 )
+            :nAlign := alRIGHT
+            :nClrPane := clWhite
+            :nBorderStyle := bvNONE
+            :oBkgnd := "Budget48x48"
+            :nBkgndMode := blFIT
+            :Create()
+         END
+
+         WITH OBJECT ::oLB_Sucursal := TLabel():New( ::oBevel13 )
+            :SetBounds( 88, 3, 451, 39 )
+            :nAlign := alRIGHT
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 5
+            :nAlignMarginBottom := 3
+            :nAnchors := akTOPLEFTRIGHT
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Calibri", 10, 0, 700 )
+            :nClrText := clNavy
+            :nVAlignment := vaCENTER
+            :lMultiLine := .T.
+            :Create()
+         END
+
+   WITH OBJECT ::oTabCtrl := TTabsFolder():New( Self )
+      :SetBounds( 0, 49, 1085, 754 )
+      :nAlign := alCLIENT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :lTransparent := .T.
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "FacturaH_24" )
+         :Add( "EditFac_24" )
+      END
+      :nTabsClrPane := 0xDEECED
+      :nTabsClrPaneSel := 0xBEDADC
+      :nTabsClrPaneHot := 0x86B6C1
+      :nTabsClrPen := 0x5698A9
+      :nTabsSize := 30
+      :nIndex := 3
+      :nFrame := tfTABS
+      :lTabCloseButtons := .T.
+      WITH OBJECT ::oFolderPage1 := TTabsFolderPage():New( ::oTabCtrl )
+         :cText := "Recibos CFDI"
+         :nClrPane := 0x95EAFF
+         :nImage := 1
+         :OnClose := "FolderPage1Close"
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage2 := TTabsFolderPage():New( ::oTabCtrl )
+         :cText := "Crear Factura"
+         :nImage := 2
+         :Create()
+      END
+
+      WITH OBJECT ::oFolderPage3 := TTabsFolderPage():New( ::oTabCtrl )
+         :cText := "Complementos de Pago"
+         :Create()
+      END
+
+      :OnChange := "TabCtrlChange"
+      :OnKeyDown := "TabCtrlKeyDown"
+      :Create()
+   END
+
+         WITH OBJECT ::oPanel1 := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 0, 0, 1120, 50 )
+            :nAlign := alTOP
+            :nAnchors := akTOPLEFTRIGHT
+            :nClrPane := 0xDAE7D8
+            :oBkgnd := "brochaheadOriginal"
+            :Create()
+         END
+
+            WITH OBJECT ::oLabel141 := TLabel():New( ::oPanel1 )
+               :SetBounds( 10, 0, 86, 46 )
+               :cText := "Fecha inicio"
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 10
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+               :nClrText := 0xA00000
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oED_FechaUnoFiltro := TDateEdit():New( ::oPanel1 )
+               :SetBounds( 101, 7, 133, 32 )
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 7
+               :nAlignMarginBottom := 7
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+               :oBitmap := "Facturaporfechas_24"
+               :Create()
+            END
+
+            WITH OBJECT ::oLabel314 := TLabel():New( ::oPanel1 )
+               :SetBounds( 244, 0, 78, 46 )
+               :cText := "Fecha final"
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 10
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+               :nClrText := 0xA00000
+               :nVAlignment := vaCENTER
+               :Create()
+            END
+
+            WITH OBJECT ::oED_FechaDosFiltro := TDateEdit():New( ::oPanel1 )
+               :SetBounds( 327, 7, 133, 32 )
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 7
+               :nAlignMarginBottom := 7
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+               :oBitmap := "Facturaporfechas_24"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnEjecutar := TFlatBtn():New( ::oPanel1 )
+               :SetBounds( 470, 4, 140, 38 )
+               :cText := "Ejecutar"
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 10
+               :nAlignMarginTop := 4
+               :nAlignMarginBottom := 4
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :oBitmaps := "Config_24"
+               :nClrPane := 0xA4C59E
+               :nClrHot := 0x8FAF8B
+               :OnClick := "BtnEjecutarClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnDoctos := TGlassBtn():New( ::oPanel1 )
+               :SetBounds( 614, 2, 178, 42 )
+               :cText := "Doctos relacionados"
+               :nAlign := alLEFT
+               :nAlignMarginLeft := 4
+               :nAlignMarginTop := 2
+               :nAlignMarginBottom := 2
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               :cTooltip := "Doctos relacionados"
+               :nClrPane := 0x55AFB7
+               :nClrText := clBlack
+               :oBitmaps := "DR1_32"
+               :nClrGlow := clWhite
+               :nClrOuterBorder := 0xCAE1E3
+               :nClrInnerBorder := 0x367B81
+               :OnClick := "BtnDoctosClick"
+               :Create()
+            END
+
+         WITH OBJECT ::oBV_Browses := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 0, 50, 1120, 657 )
+            :nAlign := alLEFT
+            :nBorderStyle := bvNONE
+            :Create()
+         END
+
+            WITH OBJECT ::oBrwFacturas := TDBBrowse():New( ::oBV_Browses )
+               :SetBounds( 0, 0, 1120, 657 )
+               :nAlign := alCLIENT
+               :nAnchors := akALL
+               :nBorderStyle := bvNONE
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 10, 0, 400 )
+                  :cHeader := "Sta"
+                  :nAlignment := taCENTER
+                  :nWidth := 34
+                  :oDataField := "ESTATUS"
+                  :OnGetData := "BrwFacturasColumn1GetData"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 10, 0, 400 )
+                  :cHeader := "Send"
+                  :nWidth := 39
+                  :oDataField := "send_email"
+                  :OnGetData := "BrwFacturasColumn2GetData"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 10, 0, 400 )
+                  :cHeader := "Folio"
+                  :nWidth := 71
+                  :oDataField := "FOLIO_FACTURA"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 10, 0, 400 )
+                  :cHeader := "Fecha"
+                  :nWidth := 81
+                  :oDataField := "FECHA_FACTURA"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 10, 0, 400 )
+                  :cHeader := "R.F.C."
+                  :nAlignment := taLEFTHEADERCENTER
+                  :nWidth := 122
+                  :oDataField := "rfc_cliente"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 10, 0, 400 )
+                  :cHeader := "Nombre del cliente"
+                  :nWidth := 238
+                  :oDataField := "nom_cliente"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "SubTotal"
+                  :cPicture := "@Z 99,999,999.99"
+                  :nAlignment := taRIGHT
+                  :nWidth := 100
+                  :oDataField := "SUMATORIA"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "I.V.A."
+                  :cPicture := "@Z 99,999,999.99"
+                  :nAlignment := taRIGHT
+                  :nWidth := 87
+                  :oDataField := "iva"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :cHeader := "ISR Retenido"
+                  :cPicture := "@Z 99,999,999.99"
+                  :nWidth := 91
+                  :oDataField := "retener_isr"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :cHeader := "IVA Retenido"
+                  :cPicture := "@Z 99,999,999.99"
+                  :nWidth := 92
+                  :oDataField := "retener_iva"
+                  :Create()
+               END
+
+               WITH OBJECT TDBBrwColumn():New( ::oBrwFacturas )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "TOTAL"
+                  :cPicture := "@Z 999,999,999.99"
+                  :nAlignment := taRIGHTHEADERCENTER
+                  :nWidth := 140
+                  :oDataField := "TOTAL"
+                  :Create()
+               END
+
+               WITH OBJECT :oImageList
+                  :nWidth := 16
+                  :nHeight := 16
+                  :Add( "PorTimbrar_16" )
+                  :Add( "Timbrado_16" )
+                  :Add( "sta_red" )
+                  :Add( "PorEnviar_16" )
+                  :Add( "email_16x16" )
+               END
+               TBrwRecSel():Create( ::oBrwFacturas )
+
+               :nColDividerStyle := blLIGHTGRAY
+               :nMarqueeStyle := bmHIGHLROWRC
+               :nClrAltPane := 0xEBEBEB
+               :nClrSelPane := 0xFFCECE
+               :nClrSelFocusText := clBlack
+               :nClrSelFocusPane := 0xCCC2A4
+               :oDataSet := ::oSQLFacturas
+               :OnDblClick := "BrwFacturasDblClick"
+               :OnRClick := "BrwFacturasRClick"
+               :OnChange := "BrwFacturasChange"
+               :Create()
+            END
+
+         WITH OBJECT ::oBV_UUIDMain := TBevel():New( ::oFolderPage1 )
+            :SetBounds( 1120, 50, 0, 657 )
+            :nAlign := alCLIENT
+            :nClrPane := 0xDAE7D8
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xD1D1D1
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel180 := TBevel():New( ::oBV_UUIDMain )
+               :SetBounds( 0, 0, 0, 428 )
+               :nAlign := alTOP
+               :Create()
+            END
+
+               WITH OBJECT ::oBevel72 := TBevel():New( ::oBevel180 )
+                  :SetBounds( 0, 7, 83, 417 )
+                  :nAlign := alLEFT
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 3
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel131 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 5, 83, 15 )
+                     :cText := "Folio Fiscal"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel132 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 30, 83, 15 )
+                     :cText := "Fecha Emisión"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 10
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel133 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 56, 83, 15 )
+                     :cText := "Fecha Timbrado"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 11
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel139 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 82, 83, 15 )
+                     :cText := "Metodo de Pago"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 11
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel150 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 108, 83, 15 )
+                     :cText := "Forma de Pago"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 11
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel140 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 134, 83, 15 )
+                     :cText := "Cuenta de Pago"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 11
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel357 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 160, 83, 15 )
+                     :cText := "Concepto"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 11
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "", 8, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBevel74 := TBevel():New( ::oBevel72 )
+                     :SetBounds( 0, 175, 83, 78 )
+                     :nAlign := alTOP
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel358 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 253, 83, 22 )
+                     :cText := "Importe"
+                     :nAlign := alTOP
+                     :nClrText := clBlack
+                     :nAlignment := taRIGHT
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel359 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 280, 83, 18 )
+                     :cText := "I v a 16 %"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :nAlignment := taRIGHT
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel360 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 303, 83, 22 )
+                     :cText := "Sub Total"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :nClrText := 0xB90000
+                     :nAlignment := taRIGHT
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel361 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 330, 83, 18 )
+                     :cText := "Ret. ISR 10%"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :nAlignment := taRIGHT
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel362 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 353, 83, 18 )
+                     :cText := "Ret. IVA 2/3%"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :nAlignment := taRIGHT
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel363 := TLabel():New( ::oBevel72 )
+                     :SetBounds( 0, 376, 83, 22 )
+                     :cText := "T o t a l"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :nClrText := 0xB90000
+                     :nAlignment := taRIGHT
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+               WITH OBJECT ::oNE_FolioFiscal := TDBEdit():New( ::oBevel180 )
+                  :SetBounds( 86, 5, 0, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :nClrPane := 0x95EAFF
+                  :lEnabled := .F.
+                  :nClrPaneDisabled := 0xAAEEFF
+                  :nClrTextDisabled := 0x0000BB
+                  :oDataSet := ::oSQLFacturas
+                  :oDataField := "UUID"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel73 := TBevel():New( ::oBevel180 )
+                  :SetBounds( 86, 31, 0, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oNE_FechaEmision := TDBEdit():New( ::oBevel73 )
+                     :SetBounds( 0, 0, 194, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :nClrPane := 0x95EAFF
+                     :lEnabled := .F.
+                     :nClrPaneDisabled := 0xAAEEFF
+                     :nClrTextDisabled := 0xCC0000
+                     :oDataSet := ::oSQLFacturas
+                     :oDataField := "FECHA_FACTURA"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oDBEdit2 := TDBEdit():New( ::oBevel73 )
+                     :SetBounds( 194, 0, 0, 24 )
+                     :nAlign := alCLIENT
+                     :nAlignMarginRight := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :nClrPane := 0x95EAFF
+                     :lEnabled := .F.
+                     :nClrPaneDisabled := 0xAAEEFF
+                     :nClrTextDisabled := 0xCC0000
+                     :oDataSet := ::oSQLFacturas
+                     :oDataField := "hora_factura"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oNE_FechaTimbrado := TDBEdit():New( ::oBevel180 )
+                  :SetBounds( 86, 57, 0, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :nClrPane := 0x95EAFF
+                  :lEnabled := .F.
+                  :nClrPaneDisabled := 0xAAEEFF
+                  :nClrTextDisabled := 0xCC0000
+                  :oDataSet := ::oSQLFacturas
+                  :oDataField := "FECHA_TIMBRADO"
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_MetodoPago := TDBEdit():New( ::oBevel180 )
+                  :SetBounds( 86, 83, 0, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :nClrPane := 0x95EAFF
+                  :lEnabled := .F.
+                  :nClrPaneDisabled := 0xAAEEFF
+                  :nClrTextDisabled := 0xCC0000
+                  :oDataSet := ::oSQLFacturas
+                  :oDataField := "METODO_PAGO"
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_CuentaPago := TDBEdit():New( ::oBevel180 )
+                  :SetBounds( 86, 109, 0, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :nClrPane := 0x95EAFF
+                  :lEnabled := .F.
+                  :nClrPaneDisabled := 0xAAEEFF
+                  :nClrTextDisabled := 0xCC0000
+                  :oDataSet := ::oSQLFacturas
+                  :oDataField := "CUENTA_PAGO"
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_FormaPago := TDBEdit():New( ::oBevel180 )
+                  :SetBounds( 86, 135, 0, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :nClrPane := 0x95EAFF
+                  :lEnabled := .F.
+                  :nClrPaneDisabled := 0xAAEEFF
+                  :nClrTextDisabled := 0xCC0000
+                  :oDataSet := ::oSQLFacturas
+                  :oDataField := "METODO_PAGO"
+                  :Create()
+               END
+
+               WITH OBJECT ::oDBEdit3 := TDBEdit():New( ::oBevel180 )
+                  :SetBounds( 86, 161, 0, 85 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :nClrPane := 0x95EAFF
+                  :lEnabled := .F.
+                  :nClrPaneDisabled := 0xAAEEFF
+                  :nClrTextDisabled := 0xCC0000
+                  :oDataSet := ::oSQLFacturas
+                  :oDataField := "CUENTA_PAGO"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel75 := TBevel():New( ::oBevel180 )
+                  :SetBounds( 91, 254, 168, 170 )
+                  :nAlign := alLEFT
+                  :nAlignMarginLeft := 5
+                  :nAlignMarginTop := 8
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oNE_Sumatoria := TNoEdit():New( ::oBevel75 )
+                     :SetBounds( 0, 2, 168, 25 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                     :nClrText := 0xA00000
+                     :nClrPane := clWhite
+                     :nAlignment := taRIGHT
+                     :cPicture := "999,999,999.99"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_ImporteIVA := TNoEdit():New( ::oBevel75 )
+                     :SetBounds( 0, 29, 168, 23 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                     :nClrText := 0xA00000
+                     :nClrPane := clWhite
+                     :nAlignment := taRIGHT
+                     :cPicture := "999,999,999.99"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_Subtotal := TNoEdit():New( ::oBevel75 )
+                     :SetBounds( 0, 54, 168, 23 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                     :nClrText := 0xF7F7F7
+                     :nClrPane := 0x8F8F8F
+                     :nAlignment := taRIGHT
+                     :cPicture := "999,999,999.99"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_ImporteISR := TNoEdit():New( ::oBevel75 )
+                     :SetBounds( 0, 79, 168, 23 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                     :nClrText := 0xA00000
+                     :nClrPane := clWhite
+                     :nAlignment := taRIGHT
+                     :cPicture := "999,999,999.99"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_Importe23 := TNoEdit():New( ::oBevel75 )
+                     :SetBounds( 0, 104, 168, 23 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                     :nClrText := 0xA00000
+                     :nClrPane := clWhite
+                     :nAlignment := taRIGHT
+                     :cPicture := "999,999,999.99"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_TotalFactura := TNoEdit():New( ::oBevel75 )
+                     :SetBounds( 0, 129, 168, 23 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Droid Sans", 12, 0, 700 )
+                     :nClrText := 0x3AEA00
+                     :nClrPane := 0x353535
+                     :nAlignment := taRIGHT
+                     :cPicture := "999,999,999.99"
+                     :Create()
+                  END
+
+            WITH OBJECT ::oBevel190 := TBevel():New( ::oBV_UUIDMain )
+               :SetBounds( 0, 428, 0, 128 )
+               :nAlign := alTOP
+               :Create()
+            END
+
+               WITH OBJECT ::oBrwDetalleMain := TDBBrowse():New( ::oBevel190 )
+                  :SetBounds( 0, 0, 0, 124 )
+                  :nAlign := alCLIENT
+                  :nBorderStyle := bvNONE
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Codigo"
+                     :nWidth := 66
+                     :oDataField := "ID_ITEM"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Descripción del concepto"
+                     :nWidth := 320
+                     :oDataField := "nom_item"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Unidad"
+                     :nWidth := 76
+                     :oDataField := "UNIDAD"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Cantidad"
+                     :cPicture := "@Z 99,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 64
+                     :oDataField := "CANTIDAD"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Precio"
+                     :cPicture := "@Z 999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 100
+                     :oDataField := "precio"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "SubTotal"
+                     :cPicture := "@Z 999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 100
+                     :oDataField := "subtotal_coniva"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Descuentos"
+                     :cPicture := "@Z 999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 90
+                     :oDataField := "DESCUENTO"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "I.V.A."
+                     :cPicture := "@Z 999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 90
+                     :oDataField := "iva_importe"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "To t a l"
+                     :cPicture := "@Z 999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 100
+                     :oDataField := "total"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :cHeader := "CLave SAT"
+                     :nWidth := 75
+                     :oDataField := "clave_sat"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :cHeader := "Unidad SAT"
+                     :nWidth := 73
+                     :oDataField := "unidad_sat"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwDetalleMain )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "ISR"
+                     :cPicture := "999,999.999"
+                     :nWidth := 75
+                     :oDataField := "isr_retenido"
+                     :Create()
+                  END
+
+                  TBrwRecSel():Create( ::oBrwDetalleMain )
+
+                  :nRowDividerStyle := blLIGHTGRAY
+                  :nColDividerStyle := blLIGHTGRAY
+                  :nMarqueeStyle := bmHIGHLCELL
+                  :nClrAltPane := 0xF0F0F0
+                  :lFooter := .T.
+                  :oDataSet := ::oSQLDetalleMain
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel181 := TBevel():New( ::oBV_UUIDMain )
+               :SetBounds( 0, 556, 0, 36 )
+               :nAlign := alTOP
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel366 := TLabel():New( ::oBevel181 )
+                  :SetBounds( 0, 0, 161, 18 )
+                  :cText := "Documentos Relacionados"
+                  :nAlign := alCLIENT
+                  :nAlignment := taCENTER
+                  :nVAlignment := vaCENTER
+                  :Create()
+               END
+
+            WITH OBJECT ::oBrwDoctosRel := TArrayBrowse():New( ::oBV_UUIDMain )
+               :SetBounds( 0, 592, 0, 65 )
+               :nAlign := alCLIENT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+               WITH OBJECT TArrayBrwColumn():New( ::oBrwDoctosRel )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "Folio"
+                  :nWidth := 66
+                  :Create()
+               END
+
+               WITH OBJECT TArrayBrwColumn():New( ::oBrwDoctosRel )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "UUID"
+                  :nWidth := 391
+                  :uDefaultValue := 1100
+                  :Create()
+               END
+
+               WITH OBJECT TArrayBrwColumn():New( ::oBrwDoctosRel )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "SubTotal"
+                  :cPicture := "999,999,999.99"
+                  :nWidth := 61
+                  :Create()
+               END
+
+               WITH OBJECT TArrayBrwColumn():New( ::oBrwDoctosRel )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "IVA"
+                  :cPicture := "999,999,999.99"
+                  :nAlignment := taRIGHTHEADERCENTER
+                  :nWidth := 80
+                  :Create()
+               END
+
+               WITH OBJECT TArrayBrwColumn():New( ::oBrwDoctosRel )
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cHeader := "Total"
+                  :cPicture := "999,999,999.99"
+                  :nAlignment := taRIGHTHEADERCENTER
+                  :nWidth := 80
+                  :Create()
+               END
+
+               WITH OBJECT TArrayBrwColumn():New( ::oBrwDoctosRel )
+                  :cHeader := "Tipo Rel"
+                  :nWidth := 61
+                  :Create()
+               END
+
+               :nRowDividerStyle := blLIGHTGRAY
+               :nColDividerStyle := blLIGHTGRAY
+               :nMarqueeStyle := bmHIGHLROWRC
+               :nFooterHeight := 18
+               :nClrSelFocusText := clBlack
+               :nClrSelFocusPane := 0xAECDA9
+               :lRecordSelector := .F.
+               :Create()
+            END
+
+         WITH OBJECT ::oBV_Head := TBevel():New( ::oFolderPage2 )
+            :SetBounds( 0, 0, 1085, 288 )
+            :nAlign := alTOP
+            :nClrPane := 0xDFF8FF
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0x80E6FF
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel81 := TBevel():New( ::oBV_Head )
+               :SetBounds( 0, 0, 100, 288 )
+               :nAlign := alLEFT
+               :nAlignMarginRight := 2
+               :nClrPane := 0xDAE7D8
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel93 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 10, 100, 18 )
+                  :cText := "Folio factura"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 10
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel94 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 33, 100, 18 )
+                  :cText := "Fecha Factura"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel147 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 58, 100, 18 )
+                  :cText := "Comprobante"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel96 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 83, 100, 18 )
+                  :cText := "Cliente RFC"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel97 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 108, 100, 18 )
+                  :cText := "Método Pago"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel98 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 133, 100, 18 )
+                  :cText := "Forma de Pago"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel148 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 156, 100, 18 )
+                  :cText := "Tipo Impuesto"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel149 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 186, 100, 18 )
+                  :cText := "Uso del CFDI"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 12
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel365 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 212, 100, 18 )
+                  :cText := "Regimen fislca"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 8
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel144 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 237, 100, 18 )
+                  :cText := "Codiciones"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel364 := TLabel():New( ::oBevel81 )
+                  :SetBounds( 0, 262, 100, 18 )
+                  :cText := "Impuestos {Base}"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel83 := TBevel():New( ::oBV_Head )
+               :SetBounds( 102, 5, 511, 283 )
+               :nAlign := alLEFT
+               :nAlignMarginTop := 5
+               :nAlignMarginRight := 5
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oBevel82 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 2, 511, 22 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oNE_FolioFactura := TNoEdit():New( ::oBevel82 )
+                     :SetBounds( 0, 0, 151, 22 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nClrText := clRed
+                     :nAlignment := taRIGHT
+                     :cPicture := "9999999999"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_ClaveCliente := TNoEdit():New( ::oBevel82 )
+                     :SetBounds( 153, 0, 91, 22 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nClrText := clRed
+                     :nAlignment := taRIGHT
+                     :cPicture := "9999999999"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_PrecioCliente := TNoEdit():New( ::oBevel82 )
+                     :SetBounds( 246, 0, 30, 22 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :nClrText := clRed
+                     :nAlignment := taRIGHT
+                     :cPicture := "9999999999"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel84 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 26, 511, 22 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_FechaFactura := TDateEdit():New( ::oBevel84 )
+                     :SetBounds( 0, 0, 150, 22 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_HoraFactura := TNoEdit():New( ::oBevel84 )
+                     :SetBounds( 152, 0, 125, 22 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nClrText := 0x353535
+                     :Create()
+                  END
+
+               WITH OBJECT ::oCbxTipoComprobante := TCombobox():New( ::oBevel83 )
+                  :SetBounds( 0, 50, 511, 23 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                  :cBalloon := e"Atributo requerido para expresar la clave del\r\nefecto  del  comprobante  fiscal  para  el\r\ncontribuyente emisor. \r\nIngreso-Egreso-Traslado-Nómina-Pago"
+                  :cTooltipTitle := "Tipo de Comprobante"
+                  :nStyle := csDROPDOWNLIST
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel86 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 75, 511, 22 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_RFC := TEditBtn():New( ::oBevel86 )
+                     :SetBounds( 0, 0, 200, 22 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :cBalloon := "R.F.C. del cliente a facturar <F2> Buscar / Crear Cliente"
+                     :cTooltipTitle := "RFC CLIENTE"
+                     :nTooltipIcon := tiINFO
+                     :oBitmap := "help_16"
+                     :OnBtnClick := "ClaveRFCBtnClick"
+                     :OnExit := "ClaveRFCExit"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel177 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 99, 508, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 3
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_MetodoDePago := TEditBtn():New( ::oBevel177 )
+                     :SetBounds( 0, 0, 75, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nCharCase := ecUPPERCASE
+                     :nMaxLength := 3
+                     :oBitmap := "help_16"
+                     :OnBtnClick := "ED_MetodoDePagoBtnClick"
+                     :OnExit := "ED_MetodoDePagoExit"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_MetodoDePago := TNoEdit():New( ::oBevel177 )
+                     :SetBounds( 78, 0, 430, 24 )
+                     :nAlign := alCLIENT
+                     :nAlignMarginLeft := 3
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nClrText := 0x7B764A
+                     :nClrPane := 0xD2E8E8
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel176 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 125, 508, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 3
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_FormaDePago := TEditBtn():New( ::oBevel176 )
+                     :SetBounds( 0, 0, 76, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nMaxLength := 3
+                     :oBitmap := "help_16"
+                     :OnBtnClick := "ED_FormaDePagoBtnClick"
+                     :OnExit := "ED_FormaDePagoExit"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_FormaDePago := TNoEdit():New( ::oBevel176 )
+                     :SetBounds( 79, 0, 429, 24 )
+                     :nAlign := alCLIENT
+                     :nAlignMarginLeft := 3
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nClrText := 0x7B764A
+                     :nClrPane := 0xD2E8E8
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel178 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 151, 508, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 3
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_TipoDeImpuesto := TEditBtn():New( ::oBevel178 )
+                     :SetBounds( 0, 0, 75, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nMaxLength := 3
+                     :oBitmap := "help_16"
+                     :OnBtnClick := "ED_TipoDeImpuestoBtnClick"
+                     :OnExit := "ED_TipoDeImpuestoExit"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_TipoDeImpuesto := TNoEdit():New( ::oBevel178 )
+                     :SetBounds( 78, 0, 430, 24 )
+                     :nAlign := alCLIENT
+                     :nAlignMarginLeft := 3
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nClrText := 0x7B764A
+                     :nClrPane := 0xD2E8E8
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel179 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 177, 508, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 3
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_UsoCFDI := TEditBtn():New( ::oBevel179 )
+                     :SetBounds( 0, 0, 75, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nCharCase := ecUPPERCASE
+                     :nMaxLength := 3
+                     :oBitmap := "help_16"
+                     :OnExit := "ED_UsoCFDIExit"
+                     :OnBtnClick := "ED_UsoCFDIBtnClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_UsoCFDI := TNoEdit():New( ::oBevel179 )
+                     :SetBounds( 78, 0, 430, 24 )
+                     :nAlign := alCLIENT
+                     :nAlignMarginLeft := 3
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nClrText := 0x7B764A
+                     :nClrPane := 0xD2E8E8
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel89 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 203, 508, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 3
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oED_Regimen := TEditBtn():New( ::oBevel89 )
+                     :SetBounds( 0, 0, 75, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nCharCase := ecUPPERCASE
+                     :nMaxLength := 3
+                     :oBitmap := "help_16"
+                     :OnBtnClick := "ED_RegimenBtnClick"
+                     :OnExit := "ED_RegimenExit"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_RegimenReceptor := TNoEdit():New( ::oBevel89 )
+                     :SetBounds( 78, 0, 430, 24 )
+                     :nAlign := alCLIENT
+                     :nAlignMarginLeft := 3
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nClrText := 0x7B764A
+                     :nClrPane := 0xD2E8E8
+                     :Create()
+                  END
+
+               WITH OBJECT ::oED_CondicionPago := TEditBtn():New( ::oBevel83 )
+                  :SetBounds( 0, 229, 508, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :nAlignMarginRight := 3
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                  :cBalloon := e"En el campo de Condición del Pago puede poner los datos de la transferencia o datos de depósito.\r\nPresione el icono del lapiz para ampliar el campo de escritura"
+                  :cTooltipTitle := "Condición de Pago"
+                  :nClrPaneDisabled := 0xF3F3F3
+                  :nClrTextDisabled := 0x5B5B5B
+                  :oBitmap := "Edit_16x16"
+                  :OnBtnClick := "ED_CondicionPagoBtnClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBevel85 := TBevel():New( ::oBevel83 )
+                  :SetBounds( 0, 255, 511, 24 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLB_IVA := TLabel():New( ::oBevel85 )
+                     :SetBounds( 2, 0, 50, 24 )
+                     :cText := "16% iva"
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oED_IVA := TMaskEdit():New( ::oBevel85 )
+                     :SetBounds( 54, 0, 90, 24 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nAlignment := taRIGHT
+                     :nMaxLength := 6
+                     :cPicture := "999.99"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel151 := TLabel():New( ::oBevel85 )
+                     :SetBounds( 144, 0, 56, 24 )
+                     :cText := "2/3 IVA"
+                     :nAlign := alLEFT
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oIVA_Retenido := TMaskEdit():New( ::oBevel85 )
+                     :SetBounds( 200, 0, 90, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nAlignment := taRIGHT
+                     :nMaxLength := 8
+                     :cPicture := "999.9999"
+                     :Value := 10.66
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel152 := TLabel():New( ::oBevel85 )
+                     :SetBounds( 290, 0, 56, 24 )
+                     :cText := "10% ISR"
+                     :nAlign := alLEFT
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oISR_Retenido := TMaskEdit():New( ::oBevel85 )
+                     :SetBounds( 346, 0, 90, 24 )
+                     :nAlign := alLEFT
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :nAlignment := taRIGHT
+                     :nMaxLength := 5
+                     :cPicture := "99.99"
+                     :Value := 10
+                     :OnExit := "ISR_RetenidoExit"
+                     :Create()
+                  END
+
+            WITH OBJECT ::oSP_DatosCliente := TShiftPanel():New( ::oBV_Head )
+               :SetBounds( 618, 0, 467, 288 )
+               :cText := "Datos del Cliente"
+               :nAlign := alCLIENT
+               :nClrPane := 0xE7F0E6
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC5DAC2
+               :lAutoScroll := .F.
+               :nScrollIncrement := 15
+               :nCaptionSize := 20
+               :nOrientation := orLEFT
+               :nClrTitleStart := 0xC5DAC2
+               :nClrTitleEnd := 0xB9F1FF
+               :oFontTitle := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+               :Create()
+            END
+
+               WITH OBJECT ::oBV_Clientes := TBevel():New( ::oSP_DatosCliente )
+                  :SetBounds( 0, 0, 447, 207 )
+                  :nAlign := alTOP
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oNE_CodeCliente := TNoEdit():New( ::oBV_Clientes )
+                     :SetBounds( 7, 6, 100, 22 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nClrText := 0xFF3333
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNE_NombreCliente := TMemo():New( ::oBV_Clientes )
+                     :SetBounds( 7, 31, 658, 176 )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+                     :nClrText := 0xCC0000
+                     :lEnabled := .F.
+                     :lTabStop := .F.
+                     :Value := ""
+                     :nClrTextDisabled := 0x9D0000
+                     :lReadOnly := .T.
+                     :Create()
+                  END
+
+            WITH OBJECT ::oBV_Adorno1 := TBevel():New( ::oBV_Head )
+               :SetBounds( -1, -1, 24, 0 )
+               :nAlign := alLEFT
+               :nClrPane := 0xB9F1FF
+               :nGradient := grHORIZONTAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0x95EAFF
+               :Create()
+            END
+
+         WITH OBJECT ::oBV_Totales := TBevel():New( ::oFolderPage2 )
+            :SetBounds( 580, 288, 505, 436 )
+            :nAlign := alRIGHT
+            :nClrPane := 0xDFF8FF
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0x95EAFF
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel8 := TBevel():New( ::oBV_Totales )
+               :SetBounds( 0, 0, 505, 35 )
+               :nAlign := alTOP
+               :nClrPane := 0x1CD1FF
+               :nGradient := grHORIZONTAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC5DAC2
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel82 := TLabel():New( ::oBevel8 )
+                  :SetBounds( 11, 8, 78, 22 )
+                  :cText := "T o t a l e s"
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel79 := TBevel():New( ::oBV_Totales )
+               :SetBounds( 0, 35, 109, 401 )
+               :nAlign := alLEFT
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel76 := TLabel():New( ::oBevel79 )
+                  :SetBounds( 0, 7, 107, 22 )
+                  :cText := "Importe Renta"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                  :nClrText := clBlack
+                  :nAlignment := taRIGHT
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel79 := TLabel():New( ::oBevel79 )
+                  :SetBounds( 0, 34, 107, 18 )
+                  :cText := "I v a 16 %"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel80 := TLabel():New( ::oBevel79 )
+                  :SetBounds( 0, 59, 107, 22 )
+                  :cText := "Sub Total"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                  :nClrText := 0xB90000
+                  :nAlignment := taRIGHT
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel156 := TLabel():New( ::oBevel79 )
+                  :SetBounds( 0, 86, 107, 18 )
+                  :cText := "Ret. ISR 10%"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel157 := TLabel():New( ::oBevel79 )
+                  :SetBounds( 0, 110, 107, 18 )
+                  :cText := "Ret. IVA 2/3%"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 6
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                  :nAlignment := taRIGHT
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel78 := TLabel():New( ::oBevel79 )
+                  :SetBounds( 0, 135, 107, 22 )
+                  :cText := "T o t a l"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 7
+                  :nAlignMarginRight := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                  :nClrText := 0xB90000
+                  :nAlignment := taRIGHT
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+            WITH OBJECT ::oBevel80 := TBevel():New( ::oBV_Totales )
+               :SetBounds( 109, 35, 132, 401 )
+               :nAlign := alLEFT
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oSumatoria := TNoEdit():New( ::oBevel80 )
+                  :SetBounds( 0, 5, 132, 25 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :Value := 0
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oED_ImporteIVA := TNoEdit():New( ::oBevel80 )
+                  :SetBounds( 0, 32, 132, 23 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :Value := 0
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oSubTotal := TNoEdit():New( ::oBevel80 )
+                  :SetBounds( 0, 57, 132, 23 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                  :nClrText := 0xF7F7F7
+                  :nClrPane := 0x8F8F8F
+                  :nAlignment := taRIGHT
+                  :Value := 0
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oTotal_ISR := TNoEdit():New( ::oBevel80 )
+                  :SetBounds( 0, 82, 132, 23 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :Value := 0
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oTotal_IVA := TNoEdit():New( ::oBevel80 )
+                  :SetBounds( 0, 107, 132, 23 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                  :nClrText := 0xA00000
+                  :nClrPane := clWhite
+                  :nAlignment := taRIGHT
+                  :Value := 0
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oTotal := TNoEdit():New( ::oBevel80 )
+                  :SetBounds( 0, 132, 132, 23 )
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 2
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                  :nClrText := 0x3AEA00
+                  :nClrPane := 0x353535
+                  :nAlignment := taRIGHT
+                  :Value := 0
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+         WITH OBJECT ::oBevel15 := TBevel():New( ::oFolderPage2 )
+            :SetBounds( 0, 291, 577, 192 )
+            :nAlign := alTOP
+            :nAlignMarginTop := 3
+            :nAlignMarginRight := 3
+            :nAlignMarginBottom := 1
+            :nClrPane := 0xBBF0FF
+            :nClrPaneEnd := 0xD3D3D3
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel76 := TBevel():New( ::oBevel15 )
+               :SetBounds( 0, 0, 94, 188 )
+               :nAlign := alLEFT
+               :nClrPane := 0xDAE7D8
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLabel315 := TLabel():New( ::oBevel76 )
+                  :SetBounds( 0, 8, 94, 18 )
+                  :cText := "Clave SAT"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 8
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel153 := TLabel():New( ::oBevel76 )
+                  :SetBounds( 0, 31, 94, 18 )
+                  :cText := "Concepto"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 5
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel316 := TLabel():New( ::oBevel76 )
+                  :SetBounds( 0, 99, 94, 18 )
+                  :cText := "Unidad SAT"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 50
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :lAutoSize := .F.
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel154 := TLabel():New( ::oBevel76 )
+                  :SetBounds( 0, 127, 94, 18 )
+                  :cText := "Cuenta Predial"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 10
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel155 := TLabel():New( ::oBevel76 )
+                  :SetBounds( 0, 153, 94, 18 )
+                  :cText := "Importe $"
+                  :nAlign := alTOP
+                  :nAlignMarginTop := 8
+                  :nAlignment := taRIGHT
+                  :nVAlignment := vaCENTER
+                  :Create()
+               END
+
+            WITH OBJECT ::oCbxClaveSAT := TCombobox():New( ::oBevel15 )
+               :SetBounds( 99, 2, 469, 27 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 2
+               :nAlignMarginRight := 5
+               :nAlignMarginBottom := 2
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 12, 0, 400 )
+               :cTooltipTitle := "CLave SAT"
+               :nStyle := csDROPDOWNLIST
+               :OnExit := "CbxClaveSATExit"
+               :Create()
+            END
+
+            WITH OBJECT ::oED_Concepto := TMemo():New( ::oBevel15 )
+               :SetBounds( 99, 32, 469, 63 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 1
+               :nAlignMarginRight := 5
+               :nAnchors := akTOPLEFTRIGHT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+               :Value := ""
+               :Create()
+            END
+
+            WITH OBJECT ::oBevel77 := TBevel():New( ::oBevel15 )
+               :SetBounds( 99, 97, 474, 24 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 2
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oED_UnidadSat := TEditBtn():New( ::oBevel77 )
+                  :SetBounds( 0, 0, 100, 24 )
+                  :nAlign := alLEFT
+                  :nAnchors := akLEFT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                  :nClrPaneDisabled := 0xEEEEEE
+                  :nMaxLength := 14
+                  :lAutoSelect := asSELECTALL
+                  :oBitmap := "help_16"
+                  :OnBtnClick := "ED_UnidadSatBtnClick"
+                  :OnExit := "ED_UnidadSatExit"
+                  :Create()
+               END
+
+               WITH OBJECT ::oNE_NombreUnidad := TNoEdit():New( ::oBevel77 )
+                  :SetBounds( 102, 0, 367, 24 )
+                  :nAlign := alCLIENT
+                  :nAlignMarginLeft := 2
+                  :nAlignMarginRight := 5
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 9, 0, 700 )
+                  :nClrText := 0x804000
+                  :nClrPane := 0xDFEEEE
+                  :Create()
+               END
+
+            WITH OBJECT ::oED_CuentaPredial := TEdit():New( ::oBevel15 )
+               :SetBounds( 99, 123, 469, 22 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 2
+               :nAlignMarginRight := 5
+               :nAnchors := akTOPLEFTRIGHT
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+               :Value := ""
+               :Create()
+            END
+
+            WITH OBJECT ::oBevel78 := TBevel():New( ::oBevel15 )
+               :SetBounds( 99, 147, 474, 28 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 5
+               :nAlignMarginTop := 2
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oTotalRenta := TMaskEdit():New( ::oBevel78 )
+                  :SetBounds( 0, 0, 171, 28 )
+                  :nAlign := alLEFT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+                  :nClrText := clBlue
+                  :nClrTextFocus := clBlue
+                  :nAlignment := taRIGHT
+                  :nMaxLength := 14
+                  :cPicture := "999,999,999.99"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnCalcularRecibo := TFlatBtn():New( ::oBevel78 )
+                  :SetBounds( 176, 0, 169, 28 )
+                  :cText := "Calcular Recibo"
+                  :nAlign := alLEFT
+                  :nAlignMarginLeft := 5
+                  :nClrText := clWhite
+                  :oBitmaps := "Factura_24"
+                  :nClrPane := 0x00B0DD
+                  :nClrHot := clOlive
+                  :nClrTextHot := clWhite
+                  :OnClick := "BtnCalcularReciboClick"
+                  :OnExit := "BtnCalcularReciboExit"
+                  :Create()
+               END
+
+         WITH OBJECT ::oBevel12 := TBevel():New( ::oFolderPage2 )
+            :SetBounds( 0, 485, 577, 236 )
+            :nAlign := alCLIENT
+            :nAlignMarginTop := 1
+            :nAlignMarginRight := 3
+            :nAlignMarginBottom := 3
+            :nClrPane := 0xE7F0E6
+            :nClrPaneEnd := 0xD3D3D3
+            :Create()
+         END
+
+            WITH OBJECT ::oBV_StatusTimbrado := TBevel():New( ::oBevel12 )
+               :SetBounds( 0, 189, 573, 43 )
+               :nAlign := alBOTTOM
+               :nClrPane := 0x5EA6F7
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oLB_StatusTimbrado := TLabel():New( ::oBV_StatusTimbrado )
+                  :SetBounds( 0, 0, 573, 43 )
+                  :nAlign := alCLIENT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI Semibold", 14, 0, 400 )
+                  :nAlignment := taCENTER
+                  :lAutoSize := .F.
+                  :lMultiLine := .T.
+                  :Create()
+               END
+
+            WITH OBJECT ::oBtnCancelBudget := TGlassBtn():New( ::oBevel12 )
+               :SetBounds( 428, 5, 130, 179 )
+               :cText := "Cancelar"
+               :nAlign := alRIGHT
+               :nAlignMarginTop := 5
+               :nAlignMarginRight := 15
+               :nAlignMarginBottom := 5
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+               :nClrPane := 0xB6CFB1
+               :nClrText := clBlack
+               :oBitmaps := "CancelRed_32x32"
+               :nClrGlow := clWhite
+               :nClrOuterBorder := 0xB6CFB1
+               :nClrInnerBorder := clWhite
+               :nClrShine := 0x9DBE96
+               :OnClick := "BtnCancelBudgetClick"
+               :Create()
+            END
+
+            WITH OBJECT ::oBtnOkBudget := TGlassBtn():New( ::oBevel12 )
+               :SetBounds( 288, 5, 130, 179 )
+               :cText := "Aceptar"
+               :nAlign := alRIGHT
+               :nAlignMarginTop := 5
+               :nAlignMarginRight := 10
+               :nAlignMarginBottom := 5
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+               :nClrPane := 0xB6CFB1
+               :nClrText := clBlack
+               :oBitmaps := "savehd_32x32"
+               :nClrGlow := clWhite
+               :nClrOuterBorder := 0xB6CFB1
+               :nClrInnerBorder := clWhite
+               :nClrShine := 0x9DBE96
+               :OnClick := "BtnOkBudgetClick"
+               :Create()
+            END
+
+         WITH OBJECT ::oBevel51 := TBevel():New( ::oFolderPage3 )
+            :SetBounds( 0, 0, 1085, 724 )
+            :nAlign := alCLIENT
+            :nClrPane := 0xDFF8FF
+            :nBorderStyle := bvNONE
+            :nClrPaneEnd := 0xC1F2FF
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel139 := TBevel():New( ::oBevel51 )
+               :SetBounds( 25, 0, 1060, 205 )
+               :nAlign := alTOP
+               :nAlignMarginLeft := 25
+               :nClrPane := clWhite
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xC1F2FF
+               :Create()
+            END
+
+               WITH OBJECT ::oBevel141 := TBevel():New( ::oBevel139 )
+                  :SetBounds( 0, 0, 100, 205 )
+                  :nAlign := alLEFT
+                  :nClrPane := 0xCCE0EA
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel396 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 12, 100, 18 )
+                     :cText := "Folio factura"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 12
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel397 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 37, 100, 18 )
+                     :cText := "Fecha Factura"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 7
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel398 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 62, 100, 18 )
+                     :cText := "Tipo Comprob.."
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 7
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel399 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 95, 100, 18 )
+                     :cText := "Cliente RFC"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 15
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel403 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 123, 100, 18 )
+                     :cText := "Uso del CFDI"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 10
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel404 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 149, 100, 18 )
+                     :cText := "Regimen fiscal"
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 8
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oLabel444 := TLabel():New( ::oBevel141 )
+                     :SetBounds( 0, 167, 100, 42 )
+                     :cText := "Total Factura"
+                     :nAlign := alTOP
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+                     :nAlignment := taRIGHT
+                     :nVAlignment := vaCENTER
+                     :lAutoSize := .F.
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBevel142 := TBevel():New( ::oBevel139 )
+                  :SetBounds( 102, 0, 391, 205 )
+                  :nAlign := alLEFT
+                  :nAlignMarginLeft := 2
+                  :nClrPane := clWhite
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBevel143 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 5, 391, 26 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNE_FolioFacturaPagos := TNoEdit():New( ::oBevel143 )
+                        :SetBounds( 0, 0, 135, 26 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                        :nClrText := clRed
+                        :nAlignment := taRIGHT
+                        :cPicture := "9999999999"
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel144 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 33, 391, 26 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oED_FechaCfdiPagos := TDateEdit():New( ::oBevel144 )
+                        :SetBounds( 0, 0, 135, 26 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :oBitmap := "date16x16"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oNE_HoraFacturaPagos := TNoEdit():New( ::oBevel144 )
+                        :SetBounds( 138, 0, 110, 26 )
+                        :nAlign := alLEFT
+                        :nAlignMarginLeft := 3
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := 0x353535
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel430 := TLabel():New( ::oBevel144 )
+                        :SetBounds( 253, 0, 115, 26 )
+                        :cText := "Fecha y Hora del Pago"
+                        :nAlign := alLEFT
+                        :nAlignMarginLeft := 5
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel189 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 61, 391, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNE_ComprobantePagos := TNoEdit():New( ::oBevel189 )
+                        :SetBounds( 0, 0, 234, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clMaroon
+                        :nClrPane := 0xD2E8E8
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel145 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 87, 391, 28 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oED_RfcPagos := TEditBtn():New( ::oBevel145 )
+                        :SetBounds( 0, 0, 180, 28 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+                        :cBalloon := "R.F.C. del cliente a facturar <F2> Buscar / Crear Cliente"
+                        :cTooltipTitle := "RFC CLIENTE"
+                        :nTooltipIcon := tiINFO
+                        :nCharCase := ecUPPERCASE
+                        :nMaxLength := 20
+                        :oBitmap := "help_16"
+                        :OnBtnClick := "ClaveRFCBtnClick"
+                        :OnExit := "ED_RfcPagosExit"
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel147 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 118, 391, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oED_UsoCFDIPagos := TEditBtn():New( ::oBevel147 )
+                        :SetBounds( 0, 0, 75, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nCharCase := ecUPPERCASE
+                        :nMaxLength := 3
+                        :oBitmap := "help_16"
+                        :OnExit := "ED_UsoCFDIPagosExit"
+                        :OnBtnClick := "ED_UsoCFDIPagosBtnClick"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oNE_NombreUsoPagos := TNoEdit():New( ::oBevel147 )
+                        :SetBounds( 78, 0, 310, 24 )
+                        :nAlign := alCLIENT
+                        :nAlignMarginLeft := 3
+                        :nAlignMarginRight := 3
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                        :nClrText := 0x777348
+                        :nClrPane := 0xD2E8E8
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel146 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 145, 391, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oED_RegimenPagos := TEditBtn():New( ::oBevel146 )
+                        :SetBounds( 0, 0, 75, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nMaxLength := 3
+                        :oBitmap := "help_16"
+                        :OnBtnClick := "ED_RegimenPagosBtnClick"
+                        :OnExit := "ED_RegimenPagosExit"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oNE_NombreRegimenPagos := TNoEdit():New( ::oBevel146 )
+                        :SetBounds( 78, 0, 310, 24 )
+                        :nAlign := alCLIENT
+                        :nAlignMarginLeft := 3
+                        :nAlignMarginRight := 3
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                        :nClrText := 0x928C58
+                        :nClrPane := 0xD2E8E8
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel170 := TBevel():New( ::oBevel142 )
+                     :SetBounds( 0, 174, 391, 28 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 5
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oED_SaldoFactura := TMaskEdit():New( ::oBevel170 )
+                        :SetBounds( 0, 0, 196, 28 )
+                        :nAlign := alLEFT
+                        :nAlignMarginRight := 3
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 16, 0, 700 )
+                        :nClrText := 0xB30000
+                        :lEnabled := .F.
+                        :nClrPaneDisabled := 0xDDEADB
+                        :nClrTextDisabled := 0xB30000
+                        :nAlignment := taRIGHT
+                        :nMaxLength := 13
+                        :cPicture := "99,999,999.99"
+                        :Value := 0
+                        :Create()
+                     END
+
+               WITH OBJECT ::oBevel155 := TBevel():New( ::oBevel139 )
+                  :SetBounds( 493, 0, 567, 205 )
+                  :nAlign := alCLIENT
+                  :lTransparent := .T.
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBevel156 := TBevel():New( ::oBevel155 )
+                     :SetBounds( 0, 0, 79, 205 )
+                     :nAlign := alLEFT
+                     :nAlignMarginRight := 2
+                     :nClrPane := 0xCCE0EA
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oLabel415 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 8, 79, 16 )
+                        :cText := "Id Cliente"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 8
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel416 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 31, 79, 16 )
+                        :cText := "Nombre"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 7
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel417 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 59, 79, 16 )
+                        :cText := "Domicilio"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 12
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel418 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 90, 79, 16 )
+                        :cText := "Colonia"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 15
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel419 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 116, 79, 16 )
+                        :cText := "Localidad"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 10
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel420 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 144, 79, 16 )
+                        :cText := "Ciudad"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 12
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel421 := TLabel():New( ::oBevel156 )
+                        :SetBounds( 0, 172, 79, 16 )
+                        :cText := "Estado"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 12
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel157 := TBevel():New( ::oBevel155 )
+                     :SetBounds( 81, 2, 486, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 2
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNE_ClaveClientePagos := TNoEdit():New( ::oBevel157 )
+                        :SetBounds( 0, 0, 151, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oNoEdit9 := TNoEdit():New( ::oBevel155 )
+                     :SetBounds( 81, 29, 481, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :nAlignMarginRight := 5
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nClrText := clBlack
+                     :nVAlignment := vaTOP
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oNoEdit10 := TNoEdit():New( ::oBevel155 )
+                     :SetBounds( 81, 56, 481, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :nAlignMarginRight := 5
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                     :nClrText := clBlack
+                     :nVAlignment := vaTOP
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBevel158 := TBevel():New( ::oBevel155 )
+                     :SetBounds( 81, 83, 486, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNoEdit11 := TNoEdit():New( ::oBevel158 )
+                        :SetBounds( 0, 0, 467, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel422 := TLabel():New( ::oBevel158 )
+                        :SetBounds( 469, 0, 60, 24 )
+                        :cText := "Cod Pos"
+                        :nAlign := alLEFT
+                        :nAlignMarginLeft := 2
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oNoEdit12 := TNoEdit():New( ::oBevel158 )
+                        :SetBounds( 531, 0, 0, 24 )
+                        :nAlign := alCLIENT
+                        :nAlignMarginLeft := 2
+                        :nAlignMarginRight := 5
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := 0xCC0000
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel159 := TBevel():New( ::oBevel155 )
+                     :SetBounds( 81, 110, 486, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNoEdit13 := TNoEdit():New( ::oBevel159 )
+                        :SetBounds( 0, 0, 468, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel423 := TLabel():New( ::oBevel159 )
+                        :SetBounds( 470, 0, 60, 24 )
+                        :cText := "Municipio"
+                        :nAlign := alLEFT
+                        :nAlignMarginLeft := 2
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oNoEdit14 := TNoEdit():New( ::oBevel159 )
+                        :SetBounds( 532, 0, 0, 24 )
+                        :nAlign := alCLIENT
+                        :nAlignMarginLeft := 2
+                        :nAlignMarginRight := 5
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel160 := TBevel():New( ::oBevel155 )
+                     :SetBounds( 81, 137, 486, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNoEdit15 := TNoEdit():New( ::oBevel160 )
+                        :SetBounds( 0, 0, 481, 24 )
+                        :nAlign := alCLIENT
+                        :nAlignMarginRight := 5
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel161 := TBevel():New( ::oBevel155 )
+                     :SetBounds( 81, 164, 486, 24 )
+                     :nAlign := alTOP
+                     :nAlignMarginTop := 3
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oNoEdit16 := TNoEdit():New( ::oBevel161 )
+                        :SetBounds( 0, 0, 468, 24 )
+                        :nAlign := alLEFT
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel424 := TLabel():New( ::oBevel161 )
+                        :SetBounds( 470, 0, 60, 24 )
+                        :cText := "País"
+                        :nAlign := alLEFT
+                        :nAlignMarginLeft := 2
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :lAutoSize := .F.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oNoEdit17 := TNoEdit():New( ::oBevel161 )
+                        :SetBounds( 532, 0, 0, 24 )
+                        :nAlign := alCLIENT
+                        :nAlignMarginLeft := 2
+                        :nAlignMarginRight := 5
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+                        :nClrText := clBlack
+                        :Create()
+                     END
+
+            WITH OBJECT ::oBV_ItemPagos := TBevel():New( ::oBevel51 )
+               :SetBounds( 0, 205, 1085, 519 )
+               :nAlign := alCLIENT
+               :nClrPane := 0x35D7FF
+               :nGradient := grVERTICAL
+               :nBorderStyle := bvNONE
+               :nClrPaneEnd := 0xDFF8FF
+               :Create()
+            END
+
+               WITH OBJECT ::oBevel71 := TBevel():New( ::oBV_ItemPagos )
+                  :SetBounds( 0, 0, 1085, 46 )
+                  :nAlign := alTOP
+                  :nClrPane := 0x98BED3
+                  :nGradient := grVERTICAL
+                  :nBorderStyle := bvNONE
+                  :nClrPaneEnd := 0xC7DCE7
+                  :Create()
+               END
+
+                  WITH OBJECT ::oLabel354 := TLabel():New( ::oBevel71 )
+                     :SetBounds( 0, 0, 104, 46 )
+                     :cText := "-- Nodo Pagos --"
+                     :nAlign := alLEFT
+                     :nClrText := 0xA00000
+                     :nVAlignment := vaCENTER
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnAddDR := TGlassBtn():New( ::oBevel71 )
+                     :SetBounds( 124, 4, 120, 38 )
+                     :cText := "Agregar UUID"
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 20
+                     :nAlignMarginTop := 4
+                     :nAlignMarginBottom := 4
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                     :nClrPane := 0x4481A2
+                     :nClrText := clBlack
+                     :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
+                     :nClrGlow := clYellow
+                     :nClrOuterBorder := 0xC7DCE7
+                     :nClrInnerBorder := 0x4481A2
+                     :OnClick := "BtnAddDRClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnDelDR := TGlassBtn():New( ::oBevel71 )
+                     :SetBounds( 246, 4, 120, 38 )
+                     :cText := "Eliminar UUID"
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :nAlignMarginTop := 4
+                     :nAlignMarginBottom := 4
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+                     :nClrPane := 0x4481A2
+                     :nClrText := clBlack
+                     :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
+                     :nClrGlow := clYellow
+                     :nClrOuterBorder := 0xC7DCE7
+                     :nClrInnerBorder := 0x4481A2
+                     :OnClick := "BtnDelDRClick"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBV_OkCancel := TBevel():New( ::oBV_ItemPagos )
+                  :SetBounds( 0, 441, 1085, 78 )
+                  :nAlign := alBOTTOM
+                  :nClrPane := 0xDFEEE9
+                  :nGradient := grVERTICAL
+                  :nBorderStyle := bvNONE
+                  :nClrPaneEnd := 0x98BED3
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBtnUndoPagos := TBtnBmp():New( ::oBV_OkCancel )
+                     :SetBounds( 10, 2, 130, 71 )
+                     :cText := "Aceptar"
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 10
+                     :nAlignMarginTop := 2
+                     :nAlignMarginBottom := 5
+                     :lMultiLine := .T.
+                     :oBitmaps := "Ok_Green48"
+                     :OnClick := "BtnCancelCapturaClick"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBrwUUID_Main := TDBBrowse():New( ::oBV_ItemPagos )
+                  :SetBounds( 0, 46, 1085, 395 )
+                  :nAlign := alCLIENT
+                  :lParentFont := .F.
+                  :oFont := TFont():Create( "Segoe UI", 8, 0, 400 )
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :cHeader := "Folio interno"
+                     :nWidth := 88
+                     :oDataField := "folio_interno"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+                     :cHeader := "Folio fiscal"
+                     :nClrText := clBlue
+                     :nAlignment := taLEFTHEADERCENTER
+                     :nWidth := 322
+                     :oDataField := "uuid"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Moneda"
+                     :nAlignment := taCENTER
+                     :nWidth := 56
+                     :oDataField := "moneda_pago"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Forma Pago"
+                     :nAlignment := taCENTER
+                     :nWidth := 73
+                     :oDataField := "forma_pago"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "SubTotal"
+                     :cPicture := "999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 100
+                     :oDataField := "subtotal_pago"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "IVA"
+                     :cPicture := "999,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 100
+                     :oDataField := "iva_pago"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Importe pago"
+                     :cPicture := "9,999,999,999.99"
+                     :nAlignment := taRIGHT
+                     :nWidth := 100
+                     :oDataField := "importe_pago"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Parcialidad"
+                     :nAlignment := taRIGHT
+                     :nWidth := 70
+                     :oDataField := "num_parcialidad"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Saldo anterior"
+                     :cPicture := "99,999,999.99"
+                     :nAlignment := taRIGHT
+                     :nWidth := 82
+                     :oDataField := "saldo_anterior"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Saldo insoluto"
+                     :cPicture := "99,999,999.99"
+                     :nAlignment := taRIGHT
+                     :nWidth := 84
+                     :oDataField := "saldo_insoluto"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :cHeader := "IVA Porcien"
+                     :cPicture := "999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 68
+                     :oDataField := "iva_porciento"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :cHeader := "IVA importe"
+                     :cPicture := "999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 68
+                     :oDataField := "iva_retenido"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Total sin IVA"
+                     :cPicture := "99,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 77
+                     :oDataField := "subtotal_iva"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :cHeader := "ISR porcien"
+                     :cPicture := "999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 68
+                     :oDataField := "isr_porciento"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                     :cHeader := "ISR importe"
+                     :cPicture := "999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 68
+                     :oDataField := "isr_retenido"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwUUID_Main )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Total sin ISR"
+                     :cPicture := "99,999,999.99"
+                     :nAlignment := taRIGHTHEADERCENTER
+                     :nWidth := 81
+                     :oDataField := "subtotal_isr"
+                     :Create()
+                  END
+
+                  WITH OBJECT TBrwRecSel():New( ::oBrwUUID_Main )
+                     :nWidth := 22
+                     :Create()
+                  END
+
+                  :nRowDividerStyle := blLIGHTGRAY
+                  :nColDividerStyle := blLIGHTGRAY
+                  :nMarqueeStyle := bmHIGHLROWRC
+                  :oDataSet := ::oSQLDoctosDR
+                  :Create()
+               END
+
+   WITH OBJECT ::oLabel40 := TLabel():New( Self )
+      :SetBounds( 805, 80, 52, 20 )
+      :cText := "T o t a l"
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Droid Sans", 12, 0, 400 )
+      :Create()
+   END
+
+RETURN Self

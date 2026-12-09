@@ -1,0 +1,163 @@
+METHOD CreateForm( lCreate ) CLASS TFormRegresarFolios
+
+   IF lCreate
+      ::SetBounds( 595, 298, 427, 336 )
+      ::SetClientSize( 411, 297 )
+      ::cText := "Seleccione una fecha"
+      ::nClrPane := clWhite
+      ::nBorderStyle := bsDIALOG
+      ::lParentIcon := .F.
+      ::oIcon := "calender"
+      ::lCentered := .T.
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oGroupBox1 := TGroupBox():New( Self )
+      :SetBounds( 15, 15, 381, 202 )
+      :cText := "Rango de Fechas para regresar las ventas y refacturar"
+      :nAlign := alTOP
+      :nAlignMarginLeft := 15
+      :nAlignMarginTop := 15
+      :nAlignMarginRight := 15
+      :nAlignMarginBottom := 15
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI", 11, 0, 400 )
+      :Create()
+   END
+
+      WITH OBJECT ::oBevel3 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 5, 78, 371, 119 )
+         :nAlign := alBOTTOM
+         :nAlignMarginLeft := 5
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oChkCash := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 15, 5, 356, 18 )
+            :cText := "Efectivo"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 15
+            :nAlignMarginTop := 5
+            :OnChange := "ChkCashChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oChkCredito := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 15, 28, 356, 18 )
+            :cText := "Tarjeta crédito"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 15
+            :nAlignMarginTop := 5
+            :OnChange := "ChkCreditoChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oChkDebito := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 15, 51, 356, 18 )
+            :cText := "Tarjeta débito"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 15
+            :nAlignMarginTop := 5
+            :OnChange := "ChkDebitoChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oChkTranser := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 15, 74, 356, 18 )
+            :cText := "Transferencias"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 15
+            :nAlignMarginTop := 5
+            :OnChange := "ChkTranserChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oChkAll := TCheckbox():New( ::oBevel3 )
+            :SetBounds( 15, 97, 356, 18 )
+            :cText := "<Todos>"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 15
+            :nAlignMarginTop := 5
+            :OnChange := "ChkAllChange"
+            :Create()
+         END
+
+      WITH OBJECT ::oBevel2 := TBevel():New( ::oGroupBox1 )
+         :SetBounds( 15, 30, 110, 43 )
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 15
+         :nAlignMarginTop := 30
+         :nAlignMarginBottom := 5
+         :nBorderStyle := bvNONE
+         :Create()
+      END
+
+         WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel2 )
+            :SetBounds( 0, 8, 105, 19 )
+            :cText := "Fecha Factura"
+            :nAlign := alTOP
+            :nAlignMarginTop := 8
+            :nAlignMarginRight := 5
+            :lParentFont := .F.
+            :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+            :nAlignment := taRIGHT
+            :lAutoSize := .F.
+            :Create()
+         END
+
+      WITH OBJECT ::oED_FechaUno := TDateEdit():New( ::oGroupBox1 )
+         :SetBounds( 128, 35, 238, 28 )
+         :nAlign := alTOP
+         :nAlignMarginLeft := 3
+         :nAlignMarginTop := 35
+         :nAlignMarginRight := 15
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+         :oBitmap := "date16x16"
+         :OnExit := "ED_FechaUnoExit"
+         :Create()
+      END
+
+   WITH OBJECT ::oBevel1 := TBevel():New( Self )
+      :SetBounds( 0, 233, 411, 64 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0x8AD0BB
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnCancelar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 286, 10, 110, 44 )
+         :cText := "Cancelar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 15
+         :nAlignMarginBottom := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :lCancel := .T.
+         :nModalResult := mrCANCEL
+         :oBitmaps := "CancelRed32"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnAceptar := TBtnBmp():New( ::oBevel1 )
+         :SetBounds( 171, 10, 110, 44 )
+         :cText := "Aceptar"
+         :nAlign := alRIGHT
+         :nAlignMarginTop := 10
+         :nAlignMarginRight := 5
+         :nAlignMarginBottom := 10
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nModalResult := mrOK
+         :oBitmaps := "OkGreen32"
+         :Create()
+      END
+
+RETURN Self

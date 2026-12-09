@@ -1,0 +1,115 @@
+AUDITORIA CxC - MOEL (MOEL950228RS9)
+
+Todos los scripts toman la empresa de cat_empresas por el RFC de la variable
+@rfc (primera linea de cada script, por omision MOEL950228RS9).
+En la COPIA de pruebas (cat_empresas con el RFC cambiado) poner en CADA script:
+   SET @rfc := 'XIA190128J61';
+Revisar el primer resultado: empresas_con_ese_rfc debe ser 1 y revision_empresa
+OK. Si no, NO continuar (no encontro la empresa o hay varias con ese RFC).
+
+00_diagnostico.sql
+   Solo lectura (crea tablas TEMPORARY de la sesion). Correrlo ANTES y DESPUES
+   de cualquier correccion y guardar el RESUMEN y la CARTERA para comparar.
+   Si el PASO 0 marca columnas FALTA, esa base aun no tiene los pasos de
+   ModEstructuraBD: las revisiones que las usan daran error.
+
+Correcciones (una por una, con respaldo, primero en una COPIA de la base):
+   Cada script: PASO 1 muestra lo que va a cambiar, PASO 2 cambia dentro de una
+   transaccion, PASO 3 reconstruye el maestro, PASO 4 verifica. Termina con la
+   transaccion ABIERTA: revisar y ejecutar COMMIT o ROLLBACK a mano.
+   Son repetibles: si ya se corrio, el PASO 1 sale vacio.
+
+   Orden recomendado:
+     04_ligar_abonos.sql                     (antes del 05 y del 08)
+     05_recalcular_saldos.sql
+     07_pagos_rep_timbrado.sql
+     08_pagos_rep_cancelado.sql              (solo REP cancelados con motivo 02/03/04)
+     02_cargos_de_facturas_canceladas.sql    (solo cargos sin abonos activos)
+     11_fecha_vencimiento.sql
+     12_rfc_clientes.sql
+     01_cargos_faltantes_ppd.sql             (crea cartera: SOLO la lista de folios)
+     06_reconstruir_maestro.sql              (si solo se quiere rehacer el maestro)
+
+Solo lectura / revision manual (no se corrigen con script):
+     03_abonos_en_cancelados_REVISION.sql    (dinero recibido: decidir caso por caso)
+     09_10_rep_sin_pago_y_claves_REVISION.sql
+     13_DIAGNOSTICO_SALDOS.sql               saldo de cada factura PPD calculado desde
+                                             la BD (total - REP - NC) contra el cargo de
+                                             CxC, por categoria. Revisarlo antes del 14.
+     15_DIAGNOSTICO_NEGATIVOS.sql            facturas con saldo negativo: REP o renglones
+                                             duplicados, NC sobre factura pagada.
+
+Corte de saldos (requiere el paso 19 de ModEstructuraBD):
+     14_APLICAR_SALDOS.sql   @fecha_corte, @usar_insoluto_rep, @aplicar (0 = vista
+                             previa). Crea cargos / ajusta saldos con un abono
+                             'PAGO PREVIO A CXC' y guarda todo en cxc_bitacora_ajustes
+                             con un lote. Las facturas anteriores al corte van a
+                             cxc_historico_sin_rep. Transaccion ABIERTA.
+     14_REVERSA_SALDOS.sql   deshace un lote (@lote). No revierte si hubo abonos
+                             despues en esos cargos. Transaccion ABIERTA.
+
+Notas de credito sin abono en CxC (requiere cxc_bitacora_ajustes, paso 19):
+     16_REPARAR_NC.sql       @desde, @aplicar (0 = vista previa). NC vigentes con
+                             relacion 01/03 timbradas DESPUES del cargo de su factura
+                             y sin abono: crea el ABONO 'NOTA_CREDITO' (clave
+                             NC|uuid NC|id cargo, sin pago ni REP) y baja el saldo.
+                             Las NC anteriores a la corrida del 14 en ese cargo ya
+                             las resto el 14. Una NC por cargo en cada corrida.
+                             Lote en cxc_bitacora_ajustes. Transaccion ABIERTA.
+     16_REVERSA_NC.sql       deshace un lote (@lote). No revierte si el saldo de
+                             esos cargos cambio despues. Transaccion ABIERTA.
+
+Remision y factura del mismo ticket de SIA (el 26 es solo lectura):
+     26_DIAGNOSTICO_REMISION_FACTURA.sql  remisiones con cargo REMISION cuyo ticket
+                             (matricula_alumno de las partidas) esta en una factura
+                             de ingreso no cancelada: importes, abonos y saldo de
+                             cada una y accion sugerida (CERRAR CARGO REMISION,
+                             DECIDE CONTADORA, REVISAR). Solo tablas TEMPORARY.
+     27_LIGAR_REMISIONES_FACTURADAS.sql  carga inicial de la liga: remisiones SIN
+                             cargo cuyo ticket esta en UNA factura timbrada (mismo
+                             cliente y caja, todos sus tickets) quedan FACTURADAS
+                             (folio_factura_rel / uuid_factura_rel). No toca CxC.
+                             Lote en cxc_bitacora_ajustes. Transaccion ABIERTA.
+     27_REVERSA_REMISIONES.sql  deshace un lote (@lote). Transaccion ABIERTA.
+
+Reporte de ventas de Remisiones (solo lectura):
+     28_COMPARAR_REPORTE_VENTAS.sql  total del reporte antes y despues de quitar las
+                             canceladas (remisiones y facturas), las NC de remision
+                             que ahora restan y las facturas sin timbrar; detalle.
+
+Facturas que nunca se timbraron (solo lectura):
+     29_DIAGNOSTICO_FACTURAS_NO_TIMBRADAS.sql  sin UUID y no canceladas: por tipo, mes,
+                             ticket SIA (en otra factura timbrada o sin CFDI), CxC,
+                             XML del PAC y posibles duplicados.
+     30_CANCELAR_CARGOS_SIN_TIMBRAR.sql  cancela (saldo 0) los CARGOS activos sin
+                             abonos cuyo folio nunca se timbro (cargo duplicado
+                             con la factura que si se timbro). Con abonos: REVISAR.
+                             Lote en cxc_bitacora_ajustes. Transaccion ABIERTA.
+     30_REVERSA_CARGOS_SIN_TIMBRAR.sql  deshace un lote (@lote). Transaccion ABIERTA.
+
+Los scripts que cambian datos usan observaciones (paso 2 de ModEstructuraBD),
+cancel_motivo (paso 1), id_fila_relacionada (paso 5) e id_pago_cxc (paso 6).
+
+Reporte para los contadores (solo lectura):
+     20_reporte_pendientes_por_cliente.sql   facturas y remisiones con saldo por
+                                             cliente; exportar a Excel y marcar.
+     21_ppd_sin_cargo_lista.sql              PPD sin cargo de un periodo, con sus REP,
+                                             para que los contadores marquen pendientes.
+
+Carga inicial, factura con REP hecho fuera de CxC:
+     1. Registrar el pago en Abonos de CxC; si pregunta por el complemento: NO.
+     2. 22_ligar_pago_a_rep_externo.sql con @id_pago y @folio_rep: liga el pago
+        al REP existente y lo marca TIMBRADO (no se genera otro REP).
+
+Carga inicial, pagos hechos ANTES de usar CxC (sin REP de CxC):
+     1. 23_exportar_saldos_carga_inicial.sql  exportar a Excel las facturas y
+        remisiones con saldo; los contadores marcan pagada_s_n, fecha_pago,
+        forma_pago e importe_pagado (un renglon por pago). La formula de la
+        columna S (en el encabezado del 23) arma los renglones para el 24.
+     2. 24_carga_inicial_pagos.sql  pegar los renglones en la LISTA DE PAGOS.
+        Vista previa con estado APLICAR / YA REGISTRADO / ERROR. Si hay un
+        ERROR no aplica nada (@todo_o_nada = 1). Registra ABONO con origen
+        'PAGO PREVIO A CXC', sin pago en mov_clientes_pagos ni complemento,
+        baja el saldo (LIQUIDADA / PARCIAL) y reconstruye el maestro.
+        Repetible. Transaccion ABIERTA: COMMIT o ROLLBACK a mano.
+     Si la factura ya tiene REP timbrado, mejor Abonos + script 22.

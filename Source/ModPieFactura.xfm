@@ -1,0 +1,162 @@
+METHOD CreateForm( lCreate ) CLASS TFormPieFactura
+
+   IF lCreate
+      ::SetBounds( 312, 209, 870, 351 )
+      ::SetClientSize( 854, 313 )
+      ::cText := "PIE DE FACTURA"
+      ::oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      ::nClrPane := clWhite
+      ::lAutoScroll := .F.
+      ::lParentIcon := .F.
+      ::OnCheckState := "FormCheckState"
+      ::OnInitialize := "FormInitialize"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oBV_Top := TBevel():New( Self )
+      :SetBounds( 0, 0, 854, 27 )
+      :nAlign := alTOP
+      :nClrPane := 0xC29F78
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xC29F78
+      :Create()
+   END
+
+      WITH OBJECT ::oLabel1 := TLabel():New( ::oBV_Top )
+         :SetBounds( 14, 2, 103, 22 )
+         :cText := "Pie de Factura"
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
+         :nClrText := 0xF9F9F9
+         :nClrPane := 0xF4F4F4
+         :Create()
+      END
+
+   WITH OBJECT ::oBV_Bottom := TBevel():New( Self )
+      :SetBounds( 0, 268, 854, 45 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xF2F5F7
+      :nGradient := grVERTICAL
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xB6B7B8
+      :Create()
+   END
+
+      WITH OBJECT ::oBtnBmpAdd := TBtnBmp():New( ::oBV_Bottom )
+         :SetBounds( 26, 7, 28, 28 )
+         :oBitmaps := "New_16x16"
+         :lFlat := .T.
+         :OnClick := "BtnBmpAddClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpDel := TBtnBmp():New( ::oBV_Bottom )
+         :SetBounds( 58, 7, 28, 28 )
+         :oBitmaps := { "Delete_16x16", "Delete_16x16", "Delete_16x16", "deletegray_16x16" }
+         :lFlat := .T.
+         :OnClick := "BtnBmpDelClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpEdit := TBtnBmp():New( ::oBV_Bottom )
+         :SetBounds( 90, 7, 28, 28 )
+         :oBitmaps := { "Edit_16x16", "Edit_16x16", "Edit_16x16", "editgray_16x16" }
+         :lFlat := .T.
+         :OnClick := "BtnBmpEditClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpOk := TBtnBmp():New( ::oBV_Bottom )
+         :SetBounds( 486, 6, 100, 32 )
+         :cText := "Aceptar"
+         :nModalResult := mrOK
+         :oBitmaps := "OkBlue_24"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpCancel := TBtnBmp():New( ::oBV_Bottom )
+         :SetBounds( 694, 6, 100, 32 )
+         :cText := "Cancelar"
+         :nModalResult := mrCANCEL
+         :oBitmaps := "Cancel_22x22"
+         :OnClick := "BtnBmpCancelClick"
+         :Create()
+      END
+
+      WITH OBJECT ::oBtnBmpSave := TBtnBmp():New( ::oBV_Bottom )
+         :SetBounds( 590, 6, 100, 32 )
+         :cText := "Grabar"
+         :oBitmaps := "Save_22"
+         :Create()
+      END
+
+   WITH OBJECT ::oBrwPieFactura := TDBBrowse():New( Self )
+      :SetBounds( 0, 27, 854, 241 )
+      :nAlign := alCLIENT
+      WITH OBJECT TDBBrwColumn():New( ::oBrwPieFactura )
+         :cHeader := "CONCEPTOS"
+         :nWidth := 251
+         :nEditType := beGET
+         :oDataField := "DESCRIPCION"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwPieFactura )
+         :cHeader := "Federal"
+         :cPicture := "9,999,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 130
+         :nEditType := beGET
+         :oDataField := "FEDERAL"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwPieFactura )
+         :cHeader := "Estatal"
+         :cPicture := "9,999,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 130
+         :nEditType := beGET
+         :oDataField := "ESTATAL"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwPieFactura )
+         :cHeader := "Municipal"
+         :cPicture := "9,999,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 130
+         :nEditType := beGET
+         :oDataField := "MUNICIPAL"
+         :Create()
+      END
+
+      WITH OBJECT TDBBrwColumn():New( ::oBrwPieFactura )
+         :cHeader := "Totales"
+         :cPicture := "9,999,999,999.99"
+         :nAlignment := taRIGHTHEADERCENTER
+         :nWidth := 130
+         :nEditType := beGET
+         :oDataField := "TOTALES"
+         :Create()
+      END
+
+      TBrwRecSel():Create( ::oBrwPieFactura )
+
+      :nRowDividerStyle := blLIGHTGRAY
+      :nColDividerStyle := blLIGHTGRAY
+      :nMarqueeStyle := bmHIGHLCELL
+      :lAllowColSwapping := .F.
+      :lAllowColSizing := .F.
+      :lAllowColHiding := .F.
+      :lAllowRowSizing := .F.
+      :lFastEdit := .T.
+      :OnCreate := "BrwPieFacturaCreate"
+      :OnKeyDown := "BrwPieFacturaKeyDown"
+      :OnPastEof := "BrwPieFacturaPastEof"
+      :OnPostEdit := "BrwPieFacturaPostEdit"
+      :Create()
+   END
+
+RETURN Self

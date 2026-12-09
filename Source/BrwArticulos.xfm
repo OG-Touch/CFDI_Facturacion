@@ -1,0 +1,944 @@
+METHOD CreateForm( lCreate ) CLASS TFormItems
+
+   IF lCreate
+      ::SetBounds( 322, 126, 1333, 857 )
+      ::SetClientSize( 1317, 818 )
+      ::oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+      ::cText := "Catalogo de Artículos"
+      ::lParentIcon := .F.
+      ::nShowMode := smMAXIMIZE
+      ::nFormType := ftMDICHILD
+      ::OnInitialize := "FormInitialize"
+      ::OnClose := "FormClose"
+      ::Create()
+   ENDIF
+   ::Super:CreateForm( .F. )
+
+   WITH OBJECT ::oSQLItems := TSQLQuery():New( Self )
+      :nCursorType := adOpenDynamic
+      :nLockType := adLockOptimistic
+      :Create()
+   END
+
+   WITH OBJECT ::oTimerBlink := TTimer():New( Self )
+      :nInterval := 500
+      :OnTimer := "TimerBlinkTimer"
+      :Create()
+   END
+
+   WITH OBJECT ::oBTool := TBevel():New( Self )
+      :SetBounds( 0, 0, 79, 818 )
+      :nAlign := alLEFT
+      :nClrPane := clWhite
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0x464646
+      :Create()
+   END
+
+      WITH OBJECT ::oBV_Menu := TBevel():New( ::oBTool )
+         :SetBounds( 0, 0, 80, 818 )
+         :nAlign := alLEFT
+         :nClrPane := clWhite
+         :nGradient := grVERTICAL
+         :nBorderStyle := bvNONE
+         :nClrPaneEnd := 0xCAE1E3
+         :Create()
+      END
+
+         WITH OBJECT ::oBtnReturn := TFlatBtn():New( ::oBV_Menu )
+            :SetBounds( 8, 2, 64, 70 )
+            :cText := "Regresar"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 2
+            :nAlignMarginRight := 8
+            :oBitmaps := "Back_Windows_32"
+            :nOrientation := orTOP
+            :nClrPane := 0xAED1D5
+            :nClrHot := 0x82B7BD
+            :OnClick := "BtnReturnClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnAddItems := TFlatBtn():New( ::oBV_Menu )
+            :SetBounds( 8, 73, 64, 52 )
+            :cText := "Nuevo"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 1
+            :nAlignMarginRight := 8
+            :oBitmaps := "AddRecord_32"
+            :nOrientation := orTOP
+            :nClrPane := 0xAED1D5
+            :nClrHot := 0x82B7BD
+            :OnClick := "BtnAddItemsClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnEditItems := TFlatBtn():New( ::oBV_Menu )
+            :SetBounds( 8, 127, 64, 50 )
+            :cText := "Editar"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 2
+            :nAlignMarginRight := 8
+            :oBitmaps := "EditRecord_32"
+            :nOrientation := orTOP
+            :nClrPane := 0xAED1D5
+            :nClrHot := 0x82B7BD
+            :OnClick := "BtnEditItemsClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnDelItems := TFlatBtn():New( ::oBV_Menu )
+            :SetBounds( 8, 179, 64, 52 )
+            :cText := "Eliminar"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 2
+            :nAlignMarginRight := 8
+            :oBitmaps := "DelRecord_32"
+            :nOrientation := orTOP
+            :nClrPane := 0xAED1D5
+            :nClrHot := 0x82B7BD
+            :OnClick := "BtnDelItemsClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnFindItems := TFlatBtn():New( ::oBV_Menu )
+            :SetBounds( 8, 233, 64, 52 )
+            :cText := "Buscar"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 2
+            :nAlignMarginRight := 8
+            :oBitmaps := "FindRecord_32"
+            :nOrientation := orTOP
+            :nClrPane := 0xAED1D5
+            :nClrHot := 0x82B7BD
+            :OnClick := "BtnFindItemsClick"
+            :Create()
+         END
+
+         WITH OBJECT ::oBtnTodos := TFlatBtn():New( ::oBV_Menu )
+            :SetBounds( 8, 287, 64, 52 )
+            :cText := "Todos"
+            :nAlign := alTOP
+            :nAlignMarginLeft := 8
+            :nAlignMarginTop := 2
+            :nAlignMarginRight := 8
+            :oBitmaps := "AllRecord_32"
+            :nOrientation := orTOP
+            :nClrPane := 0xAED1D5
+            :nClrHot := 0x82B7BD
+            :OnClick := "BtnTodosClick"
+            :Create()
+         END
+
+   WITH OBJECT ::oTabsFolder := TTabsFolder():New( Self )
+      :SetBounds( 79, 0, 1238, 818 )
+      :nAlign := alCLIENT
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      WITH OBJECT :oImageList
+         :nWidth := 24
+         :nHeight := 24
+         :Add( "Items_24" )
+         :Add( "Datos_24" )
+      END
+      :nTabsClrPane := 0xDFEFFF
+      :nTabsClrPaneSel := 0x4FA7FF
+      :nTabsClrPaneHot := 0x91C8FF
+      :nTabsSize := 28
+      :nIndex := 1
+      WITH OBJECT ::oTabsFolderPage1 := TTabsFolderPage():New( ::oTabsFolder )
+         :cText := "Catalogo de Articulos"
+         :nImage := 1
+         :Create()
+      END
+
+      :OnChange := "FolderChange"
+      :Create()
+   END
+
+         WITH OBJECT ::oBrwItems := TDBBrowse():New( ::oTabsFolderPage1 )
+            :SetBounds( 0, 0, 450, 790 )
+            :nAlign := alLEFT
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "_ID_Item"
+               :nClrPane := clWhite
+               :nWidth := 109
+               :oDataField := "ID_ITEM"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :lParentFont := .F.
+               :oFont := TFont():Create( "Consolas", 11, 0, 400 )
+               :cHeader := "Nombre del Artículo"
+               :nClrPane := clWhite
+               :nWidth := 380
+               :oDataField := "nombre_item"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :cHeader := "Precio 1"
+               :cPicture := "@Z 999,999,999.99"
+               :nClrPane := clWhite
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 80
+               :oDataField := "precio1"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :cHeader := "Precio 2"
+               :cPicture := "@Z 999,999,999.99"
+               :nClrPane := clWhite
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 80
+               :oDataField := "precio2"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :cHeader := "Precio 3"
+               :cPicture := "@Z 999,999,999.99"
+               :nClrPane := clWhite
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 80
+               :oDataField := "precio3"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :cHeader := "Precio 4"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 69
+               :oDataField := "precio4"
+               :Create()
+            END
+
+            WITH OBJECT TDBBrwColumn():New( ::oBrwItems )
+               :cHeader := "Precio 5"
+               :cPicture := "@Z 999,999,999.99"
+               :nAlignment := taRIGHTHEADERCENTER
+               :nWidth := 69
+               :oDataField := "precio5"
+               :Create()
+            END
+
+            TBrwRecSel():Create( ::oBrwItems )
+
+            :nColDividerStyle := blLIGHTGRAY
+            :nMarqueeStyle := bmHIGHLROWRC
+            :nHeaderHeight := 30
+            :nRowHeight := 20
+            :nClrAltPane := 0xEEF2F4
+            :nClrSelText := clBlack
+            :nClrSelPane := 0xB0FFFF
+            :nClrSelFocusText := clBlack
+            :nClrSelFocusPane := 0x40D9FF
+            :oDataSet := ::oSQLItems
+            :OnDblClick := "BrwItemsDblClick"
+            :OnSeek := "BrwItemsSeek"
+            :OnClick := "BrwItemsClick"
+            :OnChange := "BrwItemsChange"
+            :Create()
+         END
+
+         WITH OBJECT ::oSplitter1 := TSplitter():New( ::oTabsFolderPage1 )
+            :SetBounds( 450, 0, 5, 790 )
+            :nAlign := alLEFT
+            :nClrPane := 0x40D9FF
+            :Create()
+         END
+
+         WITH OBJECT ::oBevel1 := TBevel():New( ::oTabsFolderPage1 )
+            :SetBounds( 455, 0, 783, 790 )
+            :nAlign := alCLIENT
+            :lTransparent := .T.
+            :Create()
+         END
+
+            WITH OBJECT ::oBevel2 := TBevel():New( ::oBevel1 )
+               :SetBounds( 0, 0, 779, 531 )
+               :nAlign := alTOP
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oGroupBox1 := TGroupBox():New( ::oBevel2 )
+                  :SetBounds( 10, 5, 759, 503 )
+                  :cText := "Descripcion"
+                  :nAlign := alTOP
+                  :nAlignMarginLeft := 10
+                  :nAlignMarginTop := 5
+                  :nAlignMarginRight := 10
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBevel3 := TBevel():New( ::oGroupBox1 )
+                     :SetBounds( 5, 20, 100, 478 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 5
+                     :nAlignMarginTop := 20
+                     :nAlignMarginBottom := 5
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oLabel69 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 5, 0, 95, 18 )
+                        :cText := "Tipo Prod"
+                        :nAlign := alTOP
+                        :nAlignMarginLeft := 5
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel1 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 47, 100, 18 )
+                        :cText := "Codigo"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 29
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel3 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 46, 100, 18 )
+                        :cText := "Nombre"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 5
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel72 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 89, 100, 18 )
+                        :cText := "Descripcion"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 25
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel67 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 159, 100, 18 )
+                        :cText := "Unidad"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 52
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel68 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 184, 100, 18 )
+                        :cText := "Clave SAT"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 7
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel45 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 210, 100, 18 )
+                        :cText := "Unidad SAT"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 8
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oLabel70 := TLabel():New( ::oBevel3 )
+                        :SetBounds( 0, 236, 100, 18 )
+                        :cText := "Liverpool"
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 8
+                        :nAlignment := taRIGHT
+                        :nVAlignment := vaCENTER
+                        :Create()
+                     END
+
+                  WITH OBJECT ::oBevel4 := TBevel():New( ::oGroupBox1 )
+                     :SetBounds( 107, 15, 521, 483 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 2
+                     :nAlignMarginTop := 15
+                     :nAlignMarginBottom := 5
+                     :lTransparent := .T.
+                     :nBorderStyle := bvNONE
+                     :Create()
+                  END
+
+                     WITH OBJECT ::oBevel5 := TBevel():New( ::oBevel4 )
+                        :SetBounds( 0, 0, 521, 25 )
+                        :nAlign := alTOP
+                        :lTransparent := .T.
+                        :nBorderStyle := bvNONE
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oCbxTipoProducto := TDBComboBox():New( ::oBevel5 )
+                           :SetBounds( 0, 0, 319, 23 )
+                           :nAlign := alLEFT
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 10, 0, 700 )
+                           :aItems := { "Producto", "Servicios", "Medicos y Hospitales" }
+                           :nStyle := csDROPDOWNLIST
+                           :aItemsBound := {  "Producto",  "Servicio",  "Medicos y Hospitales" }
+                           :nDataType := dtBOUND
+                           :oDataSet := ::oSQLItems
+                           :oDataField := "tipo_articulo"
+                           :OnChange := "CbxTipoProductoChange"
+                           :OnExit := "CbxTipoProductoExit"
+                           :Create()
+                        END
+
+                     WITH OBJECT ::oChkConceptoNC := TCheckbox():New( ::oBevel4 )
+                        :SetBounds( 0, 25, 521, 24 )
+                        :cText := "Es concepto de nota de crédito"
+                        :nAlign := alTOP
+                        :OnChange := "ChkConceptoNCChange"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oBevel6 := TBevel():New( ::oBevel4 )
+                        :SetBounds( 0, 49, 521, 24 )
+                        :nAlign := alTOP
+                        :lTransparent := .T.
+                        :nBorderStyle := bvNONE
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oCveItem := TEditMod():New( ::oBevel6 )
+                           :SetBounds( 0, 0, 321, 24 )
+                           :Cargo := .F.
+                           :nAlign := alLEFT
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :nClrPaneDisabled := 0xE9F3F1
+                           :nMaxLength := 16
+                           :nClrColorization := 0x41A5A3
+                           :OnExit := "CveItemExit"
+                           :Create()
+                        END
+
+                        WITH OBJECT ::oBtnClaveManual := TBtnBmp():New( ::oBevel6 )
+                           :SetBounds( 323, 0, 22, 24 )
+                           :nAlign := alLEFT
+                           :nAlignMarginLeft := 2
+                           :oBitmaps := "Auto16x16"
+                           :lFlat := .T.
+                           :OnClick := "BtnBmpAutorClick"
+                           :Create()
+                        END
+
+                     WITH OBJECT ::oNomItem := TDbMemoMod():New( ::oBevel4 )
+                        :SetBounds( 0, 51, 521, 39 )
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 2
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                        :nClrTextDisabled := 0xB36C3E
+                        :nCharCase := ecUPPERCASE
+                        :lWantReturn := .F.
+                        :nClrColorization := 0x41A5A3
+                        :oDataSet := ::oSQLItems
+                        :oDataField := "NOMBRE_ITEM"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oDescripItem := TDbMemoMod():New( ::oBevel4 )
+                        :SetBounds( 0, 92, 521, 68 )
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 2
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                        :nClrTextDisabled := 0xB36C3E
+                        :nCharCase := ecUPPERCASE
+                        :lWantReturn := .F.
+                        :nClrColorization := 0x41A5A3
+                        :oDataSet := ::oSQLItems
+                        :oDataField := "DESCRIPCION"
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oBevel7 := TBevel():New( ::oBevel4 )
+                        :SetBounds( 0, 160, 521, 24 )
+                        :nAlign := alTOP
+                        :lTransparent := .T.
+                        :nBorderStyle := bvNONE
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oED_Unidad := TDbEditMod():New( ::oBevel7 )
+                           :SetBounds( 0, 2, 140, 22 )
+                           :nAlign := alLEFT
+                           :nAlignMarginTop := 2
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :nClrColorization := 0x41A5A3
+                           :oDataSet := ::oSQLItems
+                           :oDataField := "UNI_ENTRADA"
+                           :Create()
+                        END
+
+                        WITH OBJECT ::oLabel71 := TLabel():New( ::oBevel7 )
+                           :SetBounds( 145, 0, 295, 24 )
+                           :cText := "Unidad de medida de control interno de la empresa"
+                           :nAlign := alLEFT
+                           :nAlignMarginLeft := 5
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 8, 0, 400 )
+                           :nVAlignment := vaCENTER
+                           :Create()
+                        END
+
+                     WITH OBJECT ::oBevel8 := TBevel():New( ::oBevel4 )
+                        :SetBounds( 0, 186, 521, 24 )
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 2
+                        :lTransparent := .T.
+                        :nBorderStyle := bvNONE
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oED_ClaveSAT := TDbEditMod():New( ::oBevel8 )
+                           :SetBounds( 0, 0, 139, 24 )
+                           :nAlign := alLEFT
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :oBitmaps := "help_16"
+                           :nClrColorization := 0x41A5A3
+                           :nStyle := esUSER
+                           :oDataSet := ::oSQLItems
+                           :oDataField := "clave_sat"
+                           :OnBtnClick := "ED_ClaveSATBtnClick"
+                           :OnExit := "ED_ClaveSATExit"
+                           :Create()
+                        END
+
+                        WITH OBJECT ::oNE_NombreSAT := TNoEdit():New( ::oBevel8 )
+                           :SetBounds( 141, 0, 380, 24 )
+                           :nAlign := alCLIENT
+                           :nAlignMarginLeft := 2
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :nClrText := 0xB00000
+                           :Create()
+                        END
+
+                     WITH OBJECT ::oBevel9 := TBevel():New( ::oBevel4 )
+                        :SetBounds( 0, 212, 521, 24 )
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 2
+                        :lTransparent := .T.
+                        :nBorderStyle := bvNONE
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oED_UnidadSAT := TDbEditMod():New( ::oBevel9 )
+                           :SetBounds( 0, 0, 139, 24 )
+                           :nAlign := alLEFT
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :oBitmaps := "help_16"
+                           :nClrColorization := 0x41A5A3
+                           :nStyle := esUSER
+                           :oDataSet := ::oSQLItems
+                           :oDataField := "unidad_sat"
+                           :OnBtnClick := "ED_UnidadSATBtnClick"
+                           :OnExit := "ED_UnidadSATExit"
+                           :Create()
+                        END
+
+                        WITH OBJECT ::oNE_NombreUnidad := TNoEdit():New( ::oBevel9 )
+                           :SetBounds( 141, 0, 380, 24 )
+                           :nAlign := alCLIENT
+                           :nAlignMarginLeft := 2
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :nClrText := 0xB00000
+                           :Create()
+                        END
+
+                     WITH OBJECT ::oBevel10 := TBevel():New( ::oBevel4 )
+                        :SetBounds( 0, 238, 521, 24 )
+                        :nAlign := alTOP
+                        :nAlignMarginTop := 2
+                        :lTransparent := .T.
+                        :nBorderStyle := bvNONE
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oED_ClaveLiverpool := TDbEditMod():New( ::oBevel10 )
+                           :SetBounds( 0, 0, 139, 24 )
+                           :nAlign := alLEFT
+                           :lParentFont := .F.
+                           :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                           :nClrColorization := 0x41A5A3
+                           :oDataSet := ::oSQLItems
+                           :oDataField := "clave_liverpool"
+                           :Create()
+                        END
+
+                     WITH OBJECT ::oLabel66 := TLabel():New( ::oBevel4 )
+                        :SetBounds( 0, 262, 521, 81 )
+                        :cText := e"Nota: \r\nEl Catalogo de Unidades oficial de SAT es muy extenso más de 1300 unidades Internacionales y en Ingles. \r\nEste sistema hace un resumen de las unidades más comunes usadas en méxico.\r\nEn la nueva version de CFDI, el SAT proporciona un catalogo de productos y servicios es obligatorio seleccionar la clave correspondiente."
+                        :nAlign := alTOP
+                        :lParentFont := .F.
+                        :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
+                        :lAutoSize := .F.
+                        :lMultiLine := .T.
+                        :Create()
+                     END
+
+                     WITH OBJECT ::oGroupBox3 := TGroupBox():New( ::oBevel4 )
+                        :SetBounds( 5, 343, 511, 111 )
+                        :cText := "Lista de Costo y Precios"
+                        :nAlign := alCLIENT
+                        :nAlignMarginLeft := 5
+                        :nAlignMarginRight := 5
+                        :nAlignMarginBottom := 5
+                        :Create()
+                     END
+
+                        WITH OBJECT ::oBevel13 := TBevel():New( ::oGroupBox3 )
+                           :SetBounds( 5, 20, 501, 24 )
+                           :nAlign := alTOP
+                           :nAlignMarginLeft := 5
+                           :nAlignMarginTop := 20
+                           :nAlignMarginRight := 5
+                           :lTransparent := .T.
+                           :nBorderStyle := bvNONE
+                           :Create()
+                        END
+
+                           WITH OBJECT ::oLabel73 := TLabel():New( ::oBevel13 )
+                              :SetBounds( 15, 0, 146, 24 )
+                              :cText := "Tiene tasa de IVA %"
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 15
+                              :nAlignMarginRight := 5
+                              :nAlignment := taRIGHT
+                              :nVAlignment := vaCENTER
+                              :lAutoSize := .F.
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oDbEditMod1 := TDbEditMod():New( ::oBevel13 )
+                              :SetBounds( 182, 0, 145, 24 )
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 16
+                              :lParentFont := .F.
+                              :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                              :nClrTextDisabled := 0xB36C3E
+                              :nAlignment := taRIGHT
+                              :nMaxLength := 3
+                              :cPicture := "999"
+                              :nClrColorization := 0x41A5A3
+                              :oDataSet := ::oSQLItems
+                              :oDataField := "iva"
+                              :Create()
+                           END
+
+                        WITH OBJECT ::oBevel11 := TBevel():New( ::oGroupBox3 )
+                           :SetBounds( 5, 49, 501, 24 )
+                           :nAlign := alTOP
+                           :nAlignMarginLeft := 5
+                           :nAlignMarginTop := 5
+                           :nAlignMarginRight := 5
+                           :lTransparent := .T.
+                           :nBorderStyle := bvNONE
+                           :Create()
+                        END
+
+                           WITH OBJECT ::oLabel39 := TLabel():New( ::oBevel11 )
+                              :SetBounds( 2, 0, 14, 24 )
+                              :cText := "1.-"
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 2
+                              :nAlignMarginRight := 2
+                              :nVAlignment := vaCENTER
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oDBMaskEdit1 := TDbEditMod():New( ::oBevel11 )
+                              :SetBounds( 19, 0, 145, 24 )
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 1
+                              :lParentFont := .F.
+                              :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                              :nClrTextDisabled := 0xB36C3E
+                              :nAlignment := taRIGHT
+                              :nMaxLength := 14
+                              :cPicture := "99,999,999.999"
+                              :nClrColorization := 0x41A5A3
+                              :oDataSet := ::oSQLItems
+                              :oDataField := "precio1"
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oLabel40 := TLabel():New( ::oBevel11 )
+                              :SetBounds( 166, 0, 16, 24 )
+                              :cText := "2.-"
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 2
+                              :nVAlignment := vaCENTER
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oDBMaskEdit2 := TDbEditMod():New( ::oBevel11 )
+                              :SetBounds( 183, 0, 145, 24 )
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 1
+                              :lParentFont := .F.
+                              :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                              :nClrTextDisabled := 0xB36C3E
+                              :nAlignment := taRIGHT
+                              :nMaxLength := 14
+                              :cPicture := "99,999,999.999"
+                              :nClrColorization := 0x41A5A3
+                              :oDataSet := ::oSQLItems
+                              :oDataField := "precio2"
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oLabel41 := TLabel():New( ::oBevel11 )
+                              :SetBounds( 330, 0, 16, 24 )
+                              :cText := "3.-"
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 2
+                              :nVAlignment := vaCENTER
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oDBMaskEdit3 := TDbEditMod():New( ::oBevel11 )
+                              :SetBounds( 347, 0, 145, 24 )
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 1
+                              :lParentFont := .F.
+                              :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                              :nClrTextDisabled := 0xB36C3E
+                              :nAlignment := taRIGHT
+                              :nMaxLength := 14
+                              :cPicture := "99,999,999.999"
+                              :nClrColorization := 0x41A5A3
+                              :oDataSet := ::oSQLItems
+                              :oDataField := "precio3"
+                              :Create()
+                           END
+
+                        WITH OBJECT ::oBevel12 := TBevel():New( ::oGroupBox3 )
+                           :SetBounds( 5, 75, 501, 24 )
+                           :nAlign := alTOP
+                           :nAlignMarginLeft := 5
+                           :nAlignMarginTop := 2
+                           :nAlignMarginRight := 5
+                           :lTransparent := .T.
+                           :nBorderStyle := bvNONE
+                           :Create()
+                        END
+
+                           WITH OBJECT ::oLabel42 := TLabel():New( ::oBevel12 )
+                              :SetBounds( 2, 0, 16, 24 )
+                              :cText := "4.-"
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 2
+                              :nVAlignment := vaCENTER
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oDBMaskEdit4 := TDbEditMod():New( ::oBevel12 )
+                              :SetBounds( 19, 0, 145, 24 )
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 1
+                              :lParentFont := .F.
+                              :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                              :nClrTextDisabled := 0xB36C3E
+                              :nAlignment := taRIGHT
+                              :nMaxLength := 14
+                              :cPicture := "99,999,999.999"
+                              :nClrColorization := 0x41A5A3
+                              :oDataSet := ::oSQLItems
+                              :oDataField := "precio4"
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oLabel60 := TLabel():New( ::oBevel12 )
+                              :SetBounds( 166, 0, 16, 24 )
+                              :cText := "5.-"
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 2
+                              :nVAlignment := vaCENTER
+                              :Create()
+                           END
+
+                           WITH OBJECT ::oDBMaskEdit7 := TDbEditMod():New( ::oBevel12 )
+                              :SetBounds( 183, 0, 145, 24 )
+                              :nAlign := alLEFT
+                              :nAlignMarginLeft := 1
+                              :lParentFont := .F.
+                              :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                              :nClrTextDisabled := 0xB36C3E
+                              :nAlignment := taRIGHT
+                              :nMaxLength := 14
+                              :cPicture := "99,999,999.999"
+                              :nClrColorization := 0x41A5A3
+                              :oDataSet := ::oSQLItems
+                              :oDataField := "precio5"
+                              :Create()
+                           END
+
+            WITH OBJECT ::oBV_Bottom := TBevel():New( ::oBevel1 )
+               :SetBounds( 0, 531, 779, 38 )
+               :nAlign := alTOP
+               :nClrPane := clOlive
+               :lTransparent := .T.
+               :nBorderStyle := bvNONE
+               :Create()
+            END
+
+               WITH OBJECT ::oBVRecords := TBevel():New( ::oBV_Bottom )
+                  :SetBounds( 0, 0, 174, 38 )
+                  :nAlign := alLEFT
+                  :nClrPane := 0xE6E6E6
+                  :nBorderStyle := bvBUMP
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBtnTop := TBtnBmp():New( ::oBVRecords )
+                     :SetBounds( 10, 3, 28, 28 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 10
+                     :nAlignMarginTop := 3
+                     :nAlignMarginBottom := 3
+                     :oBitmaps := { "top_16", "top_16", "top_16", "topgray_16" }
+                     :lFlat := .T.
+                     :OnClick := "BtnTopClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnPrevius := TBtnBmp():New( ::oBVRecords )
+                     :SetBounds( 43, 3, 28, 28 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 5
+                     :nAlignMarginTop := 3
+                     :nAlignMarginBottom := 3
+                     :oBitmaps := { "back_16", "back_16", "back_16", "backgray_16" }
+                     :lFlat := .T.
+                     :OnClick := "BtnPreviusClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnNext := TBtnBmp():New( ::oBVRecords )
+                     :SetBounds( 76, 3, 28, 28 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 5
+                     :nAlignMarginTop := 3
+                     :nAlignMarginBottom := 3
+                     :oBitmaps := { "next_16", "next_16", "next_16", "nextgray_16" }
+                     :lFlat := .T.
+                     :OnClick := "BtnNextClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnBottom := TBtnBmp():New( ::oBVRecords )
+                     :SetBounds( 109, 3, 28, 28 )
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 5
+                     :nAlignMarginTop := 3
+                     :nAlignMarginBottom := 3
+                     :oBitmaps := { "bottom_16", "bottom_16", "bottom_16", "bottomgray_16" }
+                     :lFlat := .T.
+                     :OnClick := "BtnBottomClick"
+                     :Create()
+                  END
+
+               WITH OBJECT ::oBVMenu := TBevel():New( ::oBV_Bottom )
+                  :SetBounds( 174, 0, 605, 38 )
+                  :nAlign := alCLIENT
+                  :nClrPane := 0xE6E6E6
+                  :nBorderStyle := bvNONE
+                  :Create()
+               END
+
+                  WITH OBJECT ::oBtnSave := TBtnBmp():New( ::oBVMenu )
+                     :SetBounds( 25, 2, 89, 34 )
+                     :cText := "Grabar"
+                     :nAlign := alLEFT
+                     :nAlignMarginLeft := 25
+                     :nAlignMarginTop := 2
+                     :nAlignMarginRight := 10
+                     :nAlignMarginBottom := 2
+                     :oBitmaps := { "save_16", "save_16", "save_16", "savegrey_16x16" }
+                     :OnClick := "BtnSaveClick"
+                     :Create()
+                  END
+
+                  WITH OBJECT ::oBtnCancel := TBtnBmp():New( ::oBVMenu )
+                     :SetBounds( 124, 2, 89, 34 )
+                     :cText := "Cancelar"
+                     :nAlign := alLEFT
+                     :nAlignMarginTop := 2
+                     :nAlignMarginRight := 80
+                     :nAlignMarginBottom := 2
+                     :oBitmaps := { "cancelar_16", "cancelar_16", "cancelar_16", "cancelgrey_16x16" }
+                     :OnClick := "BtnCancelClick"
+                     :Create()
+                  END
+
+            WITH OBJECT ::oBVDelete := TBevel():New( ::oBevel1 )
+               :SetBounds( 0, 545, 779, 39 )
+               :nAlign := alTOP
+               :nClrPane := 0x40D9FF
+               :nClrPaneEnd := clWhite
+               :Create()
+            END
+
+               WITH OBJECT ::oBtnOkDel := TBtnBmp():New( ::oBVDelete )
+                  :SetBounds( 412, 3, 80, 28 )
+                  :cText := "Eliminar"
+                  :oBitmaps := { "Borrar_22", "Borrar_22", "Borrar_22", "savegrey_16x16" }
+                  :OnClick := "BtnOkDelClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oBtnCancelDel := TBtnBmp():New( ::oBVDelete )
+                  :SetBounds( 494, 3, 80, 28 )
+                  :cText := "Mantener"
+                  :oBitmaps := "aceptar_16"
+                  :OnClick := "BtnCancelDelClick"
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel19 := TLabel():New( ::oBVDelete )
+                  :SetBounds( 112, 8, 294, 18 )
+                  :cText := "Esta seguro de Eliminar el Registro del Artículo ?"
+                  :nClrText := 0xC10000
+                  :Create()
+               END
+
+               WITH OBJECT ::oLabel65 := TLabel():New( ::oBVDelete )
+                  :SetBounds( 5, 10, 75, 18 )
+                  :cText := "B  o r r a r  !"
+                  :nClrText := 0xC10000
+                  :Create()
+               END
+
+RETURN Self
