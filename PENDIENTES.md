@@ -73,7 +73,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   cerrar o tras 10 min sin uso; 3) importe oculto en la línea "Del … al … · N remisiones"; 4) Reporte de ventas pide
   AutorizarOperacion (todas sus variantes); 5) consulta de la lista preparada para filtrar por vendedor.
   Hecho: pasos 1-4 (b4a0f74, 7ef4b53, feb08b0); paso 27 deja el resumen oculto por omisión en todas las empresas;
-  además botón Aplicar en Del/Al, lista sin congelarse (LEFT JOIN agrupado) y orden ascendente por fecha. Sigue: paso 5.
+  además botón Aplicar en Del/Al, lista sin congelarse (LEFT JOIN agrupado) y orden ascendente por fecha. Paso 5 hecho: Rem_VendedorDelUsuario()
+  (hoy devuelve "") filtra lista, tarjetas y reporte de ventas; en la Etapa 2 solo se llena esa función.
   Etapa 2 (no ahora): con PIN/roles el encargado ve el resumen sin contraseña y el vendedor nunca; el vendedor solo ve
   sus remisiones en lista y reportes; encargado y contadora ven todas.
 - Pendiente detectado: editar una remisión ya aplicada y cambiar el total no actualiza el cargo en CxC.
