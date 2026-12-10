@@ -6805,10 +6805,19 @@ METHOD EditarDatosCliente() CLASS TFormFacturasOG
        ENDIF
   END WITH
   ::SetFocus(.T.)
+  // Sin cliente elegido la clave llega NIL (error BASE/1081 reportado 2026-12-09).
   IF lEditarCliente
-     cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
-                 "id_cliente='"+cID_Cliente+"' AND "+;
-                 "nif='"+cRFC_Cliente+"'"
+     cID_Cliente := IIF( cID_Cliente == NIL, "", AllTrim( hb_ValToStr( cID_Cliente ) ) )
+     cRFC_Cliente := IIF( cRFC_Cliente == NIL, "", AllTrim( hb_ValToStr( cRFC_Cliente ) ) )
+     IF Empty( cID_Cliente ) .OR. Empty( cRFC_Cliente )
+        MsgStop( "No se eligió el cliente. Capture o busque el RFC del cliente" + CRLF + ;
+                 "antes de guardar los datos en la factura.", "Datos del cliente" )
+        lEditarCliente:= .F.
+     ENDIF
+  ENDIF
+  IF lEditarCliente
+     cSQLQuery:= AppData:oMySQLMain:BuildSQLSt( "SELECT * FROM cat_clientes WHERE id_cliente=? AND nif=?", ;
+                                                cID_Cliente, cRFC_Cliente )
      WITH OBJECT ::oSQLClientes
           :oDataSource := AppData:oMySQLMain
           :Close()
@@ -6820,16 +6829,24 @@ METHOD EditarDatosCliente() CLASS TFormFacturasOG
              RETURN NIL
           ENDIF
       END WITH
+      IF ::oSQLClientes:RecCount()==0
+         MsgStop( "No se encontró el cliente " + cID_Cliente + " (" + cRFC_Cliente + ") en el catálogo.", "Datos del cliente" )
+      ENDIF
       IF ::oSQLClientes:RecCount()>0
-         cSQLQuery:= "SELECT * FROM facturas_historico WHERE "+;
-                     "folio_factura='" + cFolioFactura       +"' AND "+;
-                     "fecha_factura='" + DToS(dFechaFactura) +"' AND "+;
-                     "estatus='P'"
+         cSQLQuery:= AppData:oMySQLMain:BuildSQLSt( "SELECT * FROM facturas_historico WHERE " + ;
+                     "folio_factura=? AND fecha_factura=? AND estatus='P'", cFolioFactura, dFechaFactura )
          oSQLCliente:= AppData:oMySQLMain:Query( cSQLQuery )
          oSQLCliente:nCursorLocation:= adUseClient
          oSQLCliente:nCursorType:= adOpenDynamic
          oSQLCliente:nLockType:= adLockOptimistic
          oSQLCliente:oPen()
+         IF oSQLCliente:RecCount()==0
+            MsgStop( "La factura " + AllTrim( hb_ValToStr( cFolioFactura ) ) + " ya no está pendiente de timbrar;" + CRLF + ;
+                     "no se cambiaron los datos del cliente.", "Datos del cliente" )
+            ::oSQLClientes:Close()
+            ::oTimerCount:Enable()
+            RETURN NIL
+         ENDIF
 
          oSQLCliente:Edit()
          oSQLCliente:id_cliente:= ::oSQLClientes:id_cliente
@@ -6898,10 +6915,19 @@ METHOD EditarDomicilioCliente() CLASS TFormFacturasOG
        ENDIF
   END WITH
   ::SetFocus(.T.)
+  // Sin cliente elegido la clave llega NIL (error BASE/1081 reportado 2026-12-09).
   IF lEditarCliente
-     cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
-                 "id_cliente='"+cID_Cliente+"' AND "+;
-                 "nif='"+cRFC_Cliente+"'"
+     cID_Cliente := IIF( cID_Cliente == NIL, "", AllTrim( hb_ValToStr( cID_Cliente ) ) )
+     cRFC_Cliente := IIF( cRFC_Cliente == NIL, "", AllTrim( hb_ValToStr( cRFC_Cliente ) ) )
+     IF Empty( cID_Cliente ) .OR. Empty( cRFC_Cliente )
+        MsgStop( "No se eligió el cliente. Capture o busque el RFC del cliente" + CRLF + ;
+                 "antes de guardar los datos en la factura.", "Datos del cliente" )
+        lEditarCliente:= .F.
+     ENDIF
+  ENDIF
+  IF lEditarCliente
+     cSQLQuery:= AppData:oMySQLMain:BuildSQLSt( "SELECT * FROM cat_clientes WHERE id_cliente=? AND nif=?", ;
+                                                cID_Cliente, cRFC_Cliente )
      WITH OBJECT ::oSQLClientes
           :oDataSource := AppData:oMySQLMain
           :Close()
