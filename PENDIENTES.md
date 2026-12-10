@@ -62,6 +62,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   colores (0c1cbe4), Excel sin acentos (0c269eb), ordenar por columna (4378515, probado). Estado de cuenta revisado con
   GLADIS ZERDA (XIA): cuadra. Botón "Ver en Cobranza PPD" (filtra por el cliente, 2026-12-10). Etapa 1 completa;
   falta: pruebas de Excel/PDF con filtros y de Ver en Cobranza PPD.
+- **Remisiones: encabezados vacíos** (2026-12-10): 30 en la copia de MOEL (folio sin serie, total 0, sin cliente ni
+  partidas; el último del 01/12/2026). Hacían tronar el timer (BASE/2022, corregido bf8f52c) y ya no se ven en lista ni
+  tarjetas (019aa0b). Falta: reproducir en pruebas qué hace que el AddNew de "Nuevo" (AddFactura) se grabe (sospecha:
+  navegar la lista, cambiar de pestaña o cerrar estando en Nuevo) y corregirlo; opcional script para marcarlos.
 - **Facturas OG: editar cliente** (2026-12-10, 941b078): Editar datos/domicilio del cliente sin cliente elegido tronaba
   con BASE/1081 (reporte de un cliente). Ahora valida clave y RFC. Falta prueba del usuario.
 - Correcciones 2026-12-08: fuentes de ventanas y folio grande (2f12b52), Aceptar relee el encabezado (2f12b52),
