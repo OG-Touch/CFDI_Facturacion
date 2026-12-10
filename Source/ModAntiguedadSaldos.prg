@@ -240,9 +240,19 @@ FUNCTION AntiguedadSaldos()
       :Create()
    END
 
+   // Cierra esta ventana y deja Cobranza PPD filtrada por el cliente.
+   WITH OBJECT TButton():New( oPanel )
+      :SetBounds( ANT_MARGEN + 270, 10, 210, 36 )
+      :cText := "Ver en Cobranza PPD"
+      :lParentFont := .F.
+      :oFont := oFontB
+      :OnClick := {|| ANT_IrCobranza( h, oForm ) }
+      :Create()
+   END
+
    WITH OBJECT TLabel():New( oPanel )
-      :SetBounds( ANT_MARGEN + 276, 18, 300, 22 )
-      :cText := "(o doble clic sobre el cliente)"
+      :SetBounds( ANT_MARGEN + 490, 18, 200, 22 )
+      :cText := "(o doble clic: documentos)"
       :lParentFont := .F.
       :oFont := oFont
       :Create()
@@ -289,6 +299,20 @@ FUNCTION AntiguedadSaldos()
 
    oForm:ShowModal()
    oForm:End()
+
+// Cliente elegido con "Ver en Cobranza PPD" (hash con id_cliente, nombre y rfc) o NIL.
+RETURN IIF( hb_HHasKey( h, "irCobranza" ), h[ "irCobranza" ], NIL )
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION ANT_IrCobranza( h, oForm )
+
+   LOCAL hCli := ANT_ClienteSel( h )
+
+   IF hCli == NIL
+      RETURN NIL
+   ENDIF
+   h[ "irCobranza" ] := hCli
+   oForm:Close()
 
 RETURN NIL
 

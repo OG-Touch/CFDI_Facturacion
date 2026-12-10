@@ -80,6 +80,8 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD BtnEstadoCuentaClick()
    METHOD TimbrarEnSIA( cFolio, dFecha, lSinPreguntar )
    METHOD Dataset()
+   METHOD AbrirAntiguedad()
+   METHOD VerCliente( hCli )
 
 ENDCLASS
 
@@ -141,7 +143,7 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :nClrText := clBlack
       :nClrInnerBorder := 0x48848A
       :nClrShine := 0xD8E8E9
-      :OnClick := {|| AntiguedadSaldos(), ::oSIA:SetFocus( .T. ) }
+      :OnClick := {|| ::AbrirAntiguedad() }
       :Create()
    END
 
@@ -384,6 +386,41 @@ RETURN .T.
 
 //------------------------------------------------------------------------------
 // Tarjeta presionada: cambia el filtro (y el combo) y recarga.
+//------------------------------------------------------------------------------
+// Antigüedad de saldos; si ahí se eligió "Ver en Cobranza PPD", filtra por ese cliente.
+//------------------------------------------------------------------------------
+METHOD AbrirAntiguedad() CLASS TCobranzaPPD
+
+   LOCAL hCli := AntiguedadSaldos()
+
+   IF HB_ISHASH( hCli )
+      ::VerCliente( hCli )
+   ENDIF
+   ::oSIA:SetFocus( .T. )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Facturas con saldo del cliente: busca por RFC (por nombre si el RFC es genérico).
+//------------------------------------------------------------------------------
+METHOD VerCliente( hCli ) CLASS TCobranzaPPD
+
+   LOCAL cRFC := Upper( AllTrim( hb_ValToStr( hb_HGetDef( hCli, "rfc", "" ) ) ) )
+   LOCAL cNombre := AllTrim( hb_ValToStr( hb_HGetDef( hCli, "nombre", "" ) ) )
+
+   IF ! ::oSIA:AutorizarCxC()
+      RETURN Nil
+   ENDIF
+   ::oED_Cliente:Value := IIF( Empty( cRFC ) .OR. cRFC $ "XAXX010101000,XEXX010101000", cNombre, cRFC )
+   ::Filtrar( "CON_SALDO" )
+   IF ::oSQLPPD:RecCount() == 0
+      AvisoGrande( cNombre + " no tiene facturas PPD con saldo." + CRLF + ;
+                   "Su saldo en Antigüedad puede ser de remisiones, que no aparecen en Cobranza PPD.", ;
+                   "Cobranza PPD" )
+   ENDIF
+
+RETURN Nil
+
 //------------------------------------------------------------------------------
 METHOD Filtrar( cFiltro ) CLASS TCobranzaPPD
 
