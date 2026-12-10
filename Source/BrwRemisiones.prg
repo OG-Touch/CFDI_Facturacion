@@ -7846,7 +7846,7 @@ METHOD PrepararFiltros() CLASS TFormRemisiones
    ::oLB_Resumen:nAlignMarginLeft := ::oLB_Resumen:nAlignMarginLeft + 92
    WITH OBJECT TGlassBtn():New( ::oBV_Periodo )
       :SetBounds( ::oDE_Hasta:nLeft + ::oDE_Hasta:nWidth + 10, 1, 80, 34 )
-      :cText := "Aplicar"
+      :cText := "Filtrar"
       :lParentFont := .F.
       :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
       :nClrPane := 0x48848A
