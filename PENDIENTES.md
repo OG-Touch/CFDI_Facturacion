@@ -276,7 +276,8 @@ Al grabar la factura, `cat_clientes.plazo_credito` e `id_vendedor` quedan con lo
 
 ## 6c. Cobranza PPD en 1024 x 768 — MOEL (1e835d4)
 Registrar pago y Generar complemento se centran en la ventana principal (antes sobre la de SIA, salían desfasadas).
-- Falta: no caben en 1024 x 768 (Abonos mide 733 de alto, Complementos 1196 de ancho); hacerlas más chicas.
+- Hecho 2026-12-10: Abonos y Complementos se ajustan al tamaño de la ventana principal si no caben (Abonos: panel
+  central alCLIENT; Complementos: clientes 300 de ancho). Falta: probar en 1024 x 768.
 
 ## 7. SOS a SW Sapiens — producción jueves 2026-12-03
 MariaDB 10.11; pasos 1-17 de `ModEstructuraBD` aplicados el 2026-12-01.
