@@ -82,7 +82,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   (hoy devuelve "") filtra lista, tarjetas y reporte de ventas; en la Etapa 2 solo se llena esa función.
   Etapa 2 (no ahora): con PIN/roles el encargado ve el resumen sin contraseña y el vendedor nunca; el vendedor solo ve
   sus remisiones en lista y reportes; encargado y contadora ven todas.
-- Pendiente detectado: editar una remisión ya aplicada y cambiar el total no actualiza el cargo en CxC.
+- **Editar remisión aplicada** (d253d78, 2026-12-10): con abonos solo consulta; sin abonos pide AutorizarOperacion
+  EDITAR_REMISION_APLICADA y al terminar (Aceptar, Cancelar o cerrar) el cargo toma el nuevo total, con bitácora
+  CARGO_AJUSTADO (lote REMEDIT-folio) y maestro recalculado. Botón del rango Del/Al ahora dice "Filtrar".
+  Falta: pruebas en copia (sin abonos, con abonos, pendiente).
 
 ## 0. Instalar el exe nuevo en MOEL
 **Servidor hecho** (exe copiado por el usuario; paso 22 aplicado en WINSERVER el 2026-12-05 05:58).
