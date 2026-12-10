@@ -280,6 +280,10 @@ CLASS TFormRemisiones FROM TForm
    METHOD ResaltarTarjeta()
    METHOD MostrarResumen( lVer )
    METHOD BtnVerResumenClick()
+   // Remision APLICADA sin abonos abierta para editar (pedido 2026-12-10): al
+   // terminar se ajusta su cargo en CxC al nuevo total. NIL si no aplica.
+   DATA hCargoEdicion   INIT NIL
+   METHOD SincronizarCargoRemision()
    METHOD RevisarResumen()
    METHOD PrepararBotones()
    METHOD AbrirRemision()
@@ -515,6 +519,7 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD FormClose( oSender, lClose ) CLASS TFormRemisiones
 
+ ::SincronizarCargoRemision()
  ::oSQLFacturas:Close()
  ::oSQLDetalle:Close()
  ::oSQLEmpresas:Close()
@@ -636,6 +641,8 @@ METHOD EditarFactura( oSender ) CLASS TFormRemisiones
    LOCAL cEstatus         := ""
    LOCAL lNotaCredito     := .F.
    LOCAL lSoloConsulta    := .F.
+   LOCAL lConAbonos       := .F.
+   LOCAL hCargo, cAutorizo := "", cFolioRem
 
    HB_SYMBOL_UNUSED( oSender )
 
@@ -664,6 +671,45 @@ METHOD EditarFactura( oSender ) CLASS TFormRemisiones
 
       lSoloConsulta := .T.
 
+   ENDIF
+
+   // -------------------------------------------------------------------------
+   // Remision con cargo vivo en CxC (pedido 2026-12-10):
+   //   - con abonos: solo consulta (corregir con Devolucion / ajuste o cancelar);
+   //   - sin abonos: se edita con autorizacion y al terminar se ajusta el cargo
+   //     (SincronizarCargoRemision).
+   // -------------------------------------------------------------------------
+   ::hCargoEdicion := NIL
+   IF ! lNotaCredito .AND. ! lSoloConsulta
+      cFolioRem := RemCxCTexto( ::oSQLFacturas:folio_remision )
+      hCargo    := Rem_CargoActivo( cFolioRem )
+      IF hCargo != NIL
+         IF hCargo[ "abonos" ] > 0 .OR. Round( hCargo[ "saldo" ], 2 ) < Round( hCargo[ "importe" ], 2 )
+            lSoloConsulta := .T.
+            lConAbonos    := .T.
+            InfoGrande( "La remisión " + cFolioRem + " ya tiene abonos en Cuentas por Cobrar:" + CRLF + ;
+                        "se abre solo para consulta." + CRLF + CRLF + ;
+                        "Para corregir el importe use Más > Devolución / ajuste, o cancele la remisión" + CRLF + ;
+                        "y vuelva a capturarla.", "Remisiones" )
+         ELSE
+            IF ! AutorizarOperacion( "EDITAR_REMISION_APLICADA", @cAutorizo, ;
+                    { "tipo_documento"  => "REMISION", ;
+                      "folio"           => cFolioRem, ;
+                      "fecha_documento" => ::oSQLFacturas:fecha_remision, ;
+                      "id_cliente"      => hCargo[ "id_cliente" ], ;
+                      "rfc_cliente"     => RemCxCTexto( ::oSQLFacturas:rfc_cliente ), ;
+                      "importe"         => hCargo[ "importe" ], ;
+                      "motivo"          => "Editar remisión aplicada a CxC (cargo " + hb_NToS( hCargo[ "id_fila" ] ) + ")" } )
+               RETURN .F.
+            ENDIF
+            ::hCargoEdicion := { "id_fila"    => hCargo[ "id_fila" ], ;
+                                 "folio"      => cFolioRem, ;
+                                 "fecha"      => ::oSQLFacturas:fecha_remision, ;
+                                 "id_cliente" => hCargo[ "id_cliente" ], ;
+                                 "importe"    => hCargo[ "importe" ], ;
+                                 "autorizo"   => cAutorizo }
+         ENDIF
+      ENDIF
    ENDIF
 
    // -------------------------------------------------------------------------
@@ -805,7 +851,12 @@ METHOD EditarFactura( oSender ) CLASS TFormRemisiones
       ::oBtnDelItem:lEnabled    := .F.
       ::oBtnNotasItem:lEnabled  := .F.
 
-      IF cEstatus == "APLICADA"
+      IF lConAbonos
+
+         ::oLB_StatusTimbrado:cText := ;
+            "Remisión con abonos en CxC: solo consulta"
+
+      ELSEIF cEstatus == "APLICADA"
 
          ::oLB_StatusTimbrado:cText := ;
             "Nota de Crédito Aplicada"
@@ -1385,6 +1436,9 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD GB_CancelarClick( oSender ) CLASS TFormRemisiones
 
+  // Las partidas se graban al capturarlas: aunque se cancele, el cargo se ajusta.
+  ::SincronizarCargoRemision()
+
   IF ::oFolderPage2:lEnabled
      ::oFolderPage2:lEnabled:= .F.
      IF ::oSQLFacturas:lOnAppend() .OR. ::oSQLFacturas:lOnEdit()
@@ -1530,6 +1584,9 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormRemisiones
    END WITH
 
    ::CalculaTotal( .T. )
+
+   // Remision aplicada editada: el cargo en CxC toma el nuevo total.
+   ::SincronizarCargoRemision()
 
    // Control de credito (ModAutorizaciones): remision A CREDITO.
    // AVISO: informa y sigue. BLOQUEO: solo con autorizacion (queda en la remision);
@@ -8591,6 +8648,116 @@ RETURN !( Upper( AllTrim( RemCxCTexto( HB_HGetDef( aEmp[ 1 ], "ocultar_resumen_r
 //------------------------------------------------------------------------------
 // Segundos desde la ultima tecla o movimiento del raton en el equipo.
 //------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
+// Ajusta el cargo en CxC de la remision aplicada que se edito (::hCargoEdicion)
+// al total grabado de la remision. Solo si el cargo sigue sin abonos; deja
+// bitacora en cxc_bitacora_ajustes (CARGO_AJUSTADO) y reconstruye el maestro.
+//------------------------------------------------------------------------------
+METHOD SincronizarCargoRemision() CLASS TFormRemisiones
+
+   LOCAL h := ::hCargoEdicion, hCargo, aRem, nTotal, nAnterior, cObs
+
+   ::hCargoEdicion := NIL
+   IF ! HB_ISHASH( h )
+      RETURN NIL
+   ENDIF
+
+   aRem := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+              "SELECT sumatoria, descuentos, iva, total FROM remisiones_historico " + ;
+              "WHERE id_empresa=? AND folio_remision=? AND fecha_remision=?", ;
+              AppData:cIDCompany, h[ "folio" ], h[ "fecha" ] ) )
+   IF ! HB_ISARRAY( aRem ) .OR. Empty( aRem )
+      RETURN NIL
+   ENDIF
+   nTotal := Round( Rem_Num( aRem[ 1 ][ "total" ] ), 2 )
+
+   hCargo := Rem_CargoActivo( h[ "folio" ] )
+   IF hCargo == NIL .OR. hCargo[ "id_fila" ] != h[ "id_fila" ]
+      RETURN NIL
+   ENDIF
+   nAnterior := Round( hCargo[ "importe" ], 2 )
+   IF nTotal == nAnterior
+      RETURN NIL
+   ENDIF
+
+   IF hCargo[ "abonos" ] > 0 .OR. Round( hCargo[ "saldo" ], 2 ) != nAnterior
+      AvisoGrande( "La remisión " + h[ "folio" ] + " recibió abonos en CxC mientras se editaba:" + CRLF + ;
+                   "el cargo NO se ajustó (sigue en " + Transform( nAnterior, "999,999,999.99" ) + ;
+                   " y la remisión quedó en " + Transform( nTotal, "999,999,999.99" ) + ")." + CRLF + ;
+                   "Revíselo con Cuentas por Cobrar.", "Remisiones" )
+      RETURN NIL
+   ENDIF
+   IF nTotal <= 0
+      AvisoGrande( "La remisión " + h[ "folio" ] + " quedó en 0: el cargo en CxC NO se ajustó." + CRLF + ;
+                   "Si ya no procede, cancele la remisión.", "Remisiones" )
+      RETURN NIL
+   ENDIF
+
+   cObs := "EDICION DE REMISION: " + hb_NToS( nAnterior ) + " -> " + hb_NToS( nTotal ) + ;
+           IIF( Empty( h[ "autorizo" ] ), "", " AUTORIZO " + h[ "autorizo" ] )
+
+   IF ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+           "UPDATE mov_clientes_detalle SET importe_cargo=?, total=?, subtotal=?, descuento=?, iva=?, " + ;
+           "saldo_documento=?, observaciones=RIGHT( CONCAT_WS( ' | ', observaciones, ? ), 500 ) " + ;
+           "WHERE id_empresa=? AND id_fila=? AND tipo_movimiento='CARGO' " + ;
+           "AND COALESCE(estatus,'')<>'CANCELADO' AND ROUND(importe_cargo,2)=? " + ;
+           "AND ROUND(saldo_documento,2)=ROUND(importe_cargo,2)", ;
+           nTotal, nTotal, Rem_Num( aRem[ 1 ][ "sumatoria" ] ), Rem_Num( aRem[ 1 ][ "descuentos" ] ), ;
+           Rem_Num( aRem[ 1 ][ "iva" ] ), nTotal, cObs, AppData:cIDCompany, h[ "id_fila" ], nAnterior ) ) .OR. ;
+      AppData:oMySQLMain:nAffectedRows != 1
+      AvisoGrande( "No se pudo ajustar el cargo en CxC de la remisión " + h[ "folio" ] + "." + CRLF + ;
+                   hb_ValToStr( AppData:oMySQLMain:cLastError ), "Remisiones" )
+      RETURN NIL
+   ENDIF
+
+   AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+      "INSERT INTO cxc_bitacora_ajustes ( id_empresa, lote, fecha, origen, accion, id_fila, id_cargo, " + ;
+      "folio_factura, uuid, categoria, importe, saldo_anterior, estatus_anterior, saldo_nuevo, " + ;
+      "estatus_nuevo, usuario, observacion ) " + ;
+      "VALUES ( ?, ?, NOW(), 'EDICION REMISION', 'CARGO_AJUSTADO', ?, ?, ?, '', 'REMISION', ?, ?, ?, ?, ?, ?, ? )", ;
+      AppData:cIDCompany, Left( "REMEDIT-" + h[ "folio" ], 40 ), h[ "id_fila" ], h[ "id_fila" ], h[ "folio" ], ;
+      nTotal, nAnterior, hCargo[ "estatus" ], nTotal, hCargo[ "estatus" ], ;
+      Left( GetEnv( "USERNAME" ), 30 ), Left( cObs, 250 ) ) )
+
+   ActualizarMaestroCxC( h[ "id_cliente" ] )
+
+   InfoGrande( "El cargo en Cuentas por Cobrar de la remisión " + h[ "folio" ] + " se actualizó:" + CRLF + CRLF + ;
+               "Antes:  " + Transform( nAnterior, "999,999,999.99" ) + CRLF + ;
+               "Ahora:  " + Transform( nTotal, "999,999,999.99" ), "Remisiones" )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Cargo vivo (no cancelado) de la remision en CxC, o NIL. Abonos activos ligados
+// por id_fila_relacionada o, en abonos viejos sin liga, por folio.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Rem_CargoActivo( cFolio )
+
+   LOCAL aRows
+
+   IF Empty( cFolio )
+      RETURN NIL
+   ENDIF
+   aRows := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT c.id_fila, c.id_cliente, c.importe_cargo, c.saldo_documento, c.estatus, " + ;
+      "( SELECT COUNT(*) FROM mov_clientes_detalle a WHERE a.id_empresa=c.id_empresa " + ;
+      "AND a.tipo_movimiento='ABONO' AND COALESCE(a.estatus,'')<>'CANCELADO' " + ;
+      "AND ( a.id_fila_relacionada=c.id_fila OR ( COALESCE(a.id_fila_relacionada,0)=0 " + ;
+      "AND a.folio_factura=c.folio_factura ) ) ) AS abonos " + ;
+      "FROM mov_clientes_detalle c WHERE c.id_empresa=? AND c.folio_factura=? " + ;
+      "AND c.tipo_movimiento='CARGO' AND c.origen='REMISION' AND COALESCE(c.estatus,'')<>'CANCELADO' " + ;
+      "ORDER BY c.id_fila LIMIT 1", AppData:cIDCompany, cFolio ) )
+   IF ! HB_ISARRAY( aRows ) .OR. Empty( aRows )
+      RETURN NIL
+   ENDIF
+
+RETURN { "id_fila"    => Int( Rem_Num( aRows[ 1 ][ "id_fila" ] ) ), ;
+         "id_cliente" => RemCxCTexto( aRows[ 1 ][ "id_cliente" ] ), ;
+         "importe"    => Rem_Num( aRows[ 1 ][ "importe_cargo" ] ), ;
+         "saldo"      => Rem_Num( aRows[ 1 ][ "saldo_documento" ] ), ;
+         "estatus"    => RemCxCTexto( aRows[ 1 ][ "estatus" ] ), ;
+         "abonos"     => Int( Rem_Num( aRows[ 1 ][ "abonos" ] ) ) }
+
 #pragma BEGINDUMP
 #include <windows.h>
 #include "hbapi.h"

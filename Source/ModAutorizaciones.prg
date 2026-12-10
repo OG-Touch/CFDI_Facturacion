@@ -89,6 +89,8 @@ FUNCTION AutorizacionNombre( cOperacion )
       cNombre := "ver resumen de remisiones"
    CASE cOperacion == "REPORTE_VENTAS"
       cNombre := "reporte de ventas"
+   CASE cOperacion == "EDITAR_REMISION_APLICADA"
+      cNombre := "editar una remisión aplicada a CxC"
    OTHERWISE
       cNombre := Lower( StrTran( hb_ValToStr( cOperacion ), "_", " " ) )
    ENDCASE
