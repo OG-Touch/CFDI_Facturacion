@@ -2551,6 +2551,16 @@ STATIC FUNCTION Rem_ClaveVendedor( x )
    RETURN c
 
 // Nombre del vendedor en cat_empleados ("" si no existe).
+STATIC FUNCTION Rem_VendedorDelUsuario()
+
+   // Etapa 2 (PIN por usuario, pedido MOEL 2026-12-09): devolver aqui la clave de
+   // vendedor del usuario que entro al sistema cuando su rol sea VENDEDOR; el
+   // encargado y la contadora devuelven "" (ven todas). Hoy todos ven todas.
+   // La usan FiltroRemisiones (lista y tarjetas) y ReportesRemisiones.
+
+RETURN ""
+
+//------------------------------------------------------------------------------
 STATIC FUNCTION Rem_NombreVendedor( cClave )
    LOCAL xNombre
 
@@ -3130,6 +3140,12 @@ METHOD ReportesRemisiones( oSender ) CLASS TFormRemisiones
 
    IF ! lOkPress
       RETURN .F.
+   ENDIF
+
+   // Etapa 2 (PIN/roles): el vendedor solo saca reportes de sus remisiones.
+   IF ! Empty( Rem_VendedorDelUsuario() )
+      cVendedor    := Rem_VendedorDelUsuario()
+      cVendReporte := cVendedor + " - " + Rem_NombreVendedor( cVendedor )
    ENDIF
 
    IF Empty( dFechaInicial ) .OR. Empty( dFechaFinal ) .OR. ;
@@ -7889,7 +7905,7 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD FiltroRemisiones( lConEstado ) CLASS TFormRemisiones
 
-   LOCAL cWhere, dDesde, dHasta, dTmp, nVend, cClave, cBuscar, cLike
+   LOCAL cWhere, dDesde, dHasta, dTmp, nVend, cClave, cBuscar, cLike, cVendUsuario
 
    DEFAULT lConEstado TO .T.
 
@@ -7921,6 +7937,13 @@ METHOD FiltroRemisiones( lConEstado ) CLASS TFormRemisiones
       cClave := ::aVendedores[ nVend, 1 ]
       cWhere += AppData:oMySQLMain:BuildSQLSt( " AND TRIM(master.id_vendedor) IN (?,?)", ;
                    cClave, hb_NToS( Val( cClave ) ) )
+   ENDIF
+
+   // Etapa 2 (PIN/roles): el vendedor solo ve sus remisiones, sin importar el combo.
+   cVendUsuario := Rem_VendedorDelUsuario()
+   IF ! Empty( cVendUsuario )
+      cWhere += AppData:oMySQLMain:BuildSQLSt( " AND TRIM(master.id_vendedor) IN (?,?)", ;
+                   cVendUsuario, hb_NToS( Val( cVendUsuario ) ) )
    ENDIF
 
    cBuscar := AllTrim( hb_ValToStr( ::oED_Buscar:Value ) )
