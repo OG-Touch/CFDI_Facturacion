@@ -29,7 +29,10 @@
 #define ANT_MARGEN  16
 #define ANT_TITULO  "Antigüedad de saldos"
 // Opciones del filtro de situación; 2 a 5 son iguales (en mayúsculas) a hFila[ "situacion" ].
-#define ANT_SITUACIONES  { "Todos", "Al corriente", "Con vencido", "Excedido", "Bloqueado", "Excedido o bloqueado" }
+// Columnas de la lista: nombre (para "Orden:") y llave de hFila, en el orden de AddColumn.
+#define ANT_COLUMNAS  { "Clave", "Cliente", "RFC", "Saldo", "Por vencer", "1-30", "31-60", "61-90", "+90", "Vencido", "Límite", "Situación" }
+#define ANT_CAMPOS    { "id_cliente", "nombre", "rfc", "saldo", "por_vencer", "r1", "r2", "r3", "r4", "vencido", "limite", "situacion" }
+#define ANT_SITUACIONES { "Todos", "Al corriente", "Con vencido", "Excedido", "Bloqueado", "Excedido o bloqueado" }
 
 //------------------------------------------------------------------------------
 FUNCTION AntiguedadSaldos()
@@ -44,7 +47,7 @@ FUNCTION AntiguedadSaldos()
    oFontF   := TFont():Create( "Segoe UI", 12, 0, 400 )
    oFontFB  := TFont():Create( "Segoe UI", 12, 0, 700 )
 
-   h := { "filas" => {}, "vendedores" => {}, "tot" => {}, "desc" => "" }
+   h := { "filas" => {}, "vendedores" => {}, "tot" => {}, "desc" => "", "ordCol" => 0, "ordAsc" => .F. }
 
    WITH OBJECT oForm := TForm():New( Application:oMainForm )
       :SetClientSize( ANT_ANCHO, ANT_ALTO )
@@ -218,6 +221,8 @@ FUNCTION AntiguedadSaldos()
    // BLOQUEADO en rojo y EXCEDIDO en naranja (todo el renglón).
    oLV:OnDrawCell := {| o, oItem, nCol, nClrText, nClrPane, hDC, aRect, nStage | ;
                         ANT_ColorFila( oItem, @nClrText, nStage ) }
+   // Clic en el encabezado: ordena por esa columna (otro clic invierte).
+   oLV:OnColumnClick := {| o, nCol | ANT_Ordenar( h, nCol ), NIL }
    h[ "lv" ] := oLV
 
    WITH OBJECT oPanel := TPanel():New( oForm )
@@ -315,6 +320,9 @@ STATIC FUNCTION ANT_Refrescar( h )
    Wait_On( "Calculando la antigüedad de saldos..", ANT_TITULO )
    h[ "todas" ] := ANT_Cargar( h, dCorte )
    Wait_Off()
+   IF h[ "ordCol" ] > 0
+      ANT_AplicarOrden( h )
+   ENDIF
 
    ANT_Mostrar( h )
 
@@ -393,9 +401,62 @@ STATIC FUNCTION ANT_Mostrar( h )
    IF dCorte < Date()
       cResumen += "  (Saldo reconstruido con los abonos al corte.)"
    ENDIF
+   IF h[ "ordCol" ] > 0
+      cResumen += "  Orden: " + ANT_COLUMNAS[ h[ "ordCol" ] ] + ;
+                  IIF( h[ "ordAsc" ], " (menor a mayor)", " (mayor a menor)" ) + "."
+   ENDIF
    h[ "lblResumen" ]:cText := cResumen
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// Clic en el encabezado de la columna nCol (1 = Clave ... 12 = Situación).
+// Textos empiezan de A a Z; importes de mayor a menor. Otro clic invierte.
+//------------------------------------------------------------------------------
+STATIC FUNCTION ANT_Ordenar( h, nCol )
+
+   IF ! HB_ISNUMERIC( nCol ) .OR. nCol < 1 .OR. nCol > Len( ANT_CAMPOS ) .OR. ! hb_HHasKey( h, "todas" )
+      RETURN NIL
+   ENDIF
+   IF h[ "ordCol" ] == nCol
+      h[ "ordAsc" ] := ! h[ "ordAsc" ]
+   ELSE
+      h[ "ordCol" ] := nCol
+      h[ "ordAsc" ] := ( nCol <= 3 .OR. nCol == 12 )
+   ENDIF
+   ANT_AplicarOrden( h )
+   ANT_Mostrar( h )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Ordena h[ "todas" ] por la columna elegida; empates por nombre del cliente.
+//------------------------------------------------------------------------------
+STATIC FUNCTION ANT_AplicarOrden( h )
+
+   LOCAL cCampo := ANT_CAMPOS[ h[ "ordCol" ] ], lAsc := h[ "ordAsc" ]
+
+   ASort( h[ "todas" ],,, {| a, b | ANT_Antes( a, b, cCampo, lAsc ) } )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION ANT_Antes( a, b, cCampo, lAsc )
+
+   LOCAL xA := a[ cCampo ], xB := b[ cCampo ]
+
+   IF HB_ISNUMERIC( xA )
+      xA := Round( xA, 2 )
+      xB := Round( xB, 2 )
+   ELSE
+      xA := Upper( AllTrim( xA ) )
+      xB := Upper( AllTrim( xB ) )
+   ENDIF
+   IF xA == xB
+      RETURN Upper( a[ "nombre" ] ) < Upper( b[ "nombre" ] )
+   ENDIF
+
+RETURN IIF( lAsc, xA < xB, xA > xB )
 
 //------------------------------------------------------------------------------
 // OnDrawCell de la lista: color del texto según la situación (última columna).
