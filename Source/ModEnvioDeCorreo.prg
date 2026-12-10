@@ -117,6 +117,12 @@ CLASS TFormEnvioDeCorreo FROM TForm
    DATA oTaskSMTP   INIT NIL
    DATA cSMTPTo     INIT ""
    DATA cEnviadoA   INIT ""   // destinatarios del envio exitoso (lo leen las pantallas que llaman)
+   // Bitacora correo_envios (paso 6): datos del envio en curso.
+   DATA nInicioEnvio   INIT 0
+   DATA cModoEnvio     INIT ""
+   DATA cServidorEnvio INIT ""
+   DATA aArchivosEnvio INIT {}
+   METHOD RegistrarEnvio( lOk, cCodigo, cMensaje )
    METHOD CreateForm()
    METHOD FormInitialize( oSender )
    METHOD BtnConfigEmailClick( oSender )
@@ -319,6 +325,10 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
          AAdd( hSMTP[ "attachments" ], aFila[ 2 ] )
       NEXT
       ::cSMTPTo := cTo
+      ::nInicioEnvio   := Seconds()
+      ::cModoEnvio     := "OREGANO"
+      ::cServidorEnvio := "oreganotouch.com.mx"
+      ::aArchivosEnvio := hSMTP[ "attachments" ]
       ::oLB_EstadoCorreo:cText := "ENVIANDO CORREO... ESPERE"
       ::oLB_EstadoCorreo:nClrText := clBlue
       ::oBtnEnviarCorreo:lEnabled := .F.
@@ -370,6 +380,10 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
          AAdd( hSMTP[ "attachments" ], aFila[ 2 ] )
       NEXT
       ::cSMTPTo := cTo
+      ::nInicioEnvio   := Seconds()
+      ::cModoEnvio     := cProveedor
+      ::cServidorEnvio := AllTrim( hb_ValToStr( hb_HGetDef( hSMTP, "server", "" ) ) )
+      ::aArchivosEnvio := hSMTP[ "attachments" ]
       ::oLB_EstadoCorreo:cText := "ENVIANDO CORREO... ESPERE"
       ::oLB_EstadoCorreo:nClrText := clBlue
       ::oBtnEnviarCorreo:lEnabled := .F.
@@ -437,6 +451,13 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
    ::oBtnEnviarCorreo:lEnabled      := .F.
    ::oBtnCancelarEnvio:lEnabled     := .F.
    ProcessMessages()
+   ::nInicioEnvio   := Seconds()
+   ::cModoEnvio     := "GMAIL"
+   ::cServidorEnvio := "gmail.googleapis.com"
+   ::aArchivosEnvio := {}
+   FOR EACH aFila IN aAttachments
+      AAdd( ::aArchivosEnvio, aFila[ 2 ] )
+   NEXT
    WITH OBJECT oMail := TGMailSend():New( Self )
       :cClientId := cClientId
       :cSecretId := cSecretId
@@ -449,6 +470,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       :cText     := cHTML
       :aAttachments := aAttachments
       IF ! :Send()
+         ::RegistrarEnvio( .F., AllTrim( Str( :nError ) ), AllTrim( hb_ValToStr( :cError ) ) )
          ::oLB_EstadoCorreo:cText     := "Error al enviar"
          ::oBtnEnviarCorreo:lEnabled  := .T.
          ::oBtnCancelarEnvio:lEnabled := .T.
@@ -478,6 +500,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
          CorreoGuardarCif( "mail_token", cToken )
       ENDIF
    END WITH
+   ::RegistrarEnvio( .T., "", "" )
    ::cEnviadoA := cTo
    ::GuardarCorreosCliente( cTo )
    ::MarcarFacturaEnviada()
@@ -504,6 +527,7 @@ METHOD FinalizarEnvioSMTP() CLASS TFormEnvioDeCorreo
    ::oFutureSMTP := NIL
    ::oBtnEnviarCorreo:lEnabled := .T.
    ::oBtnCancelarEnvio:lEnabled := .T.
+   ::RegistrarEnvio( aResultado[ 1 ], "", IIF( aResultado[ 1 ], "", hb_ValToStr( aResultado[ 2 ] ) ) )
    IF aResultado[ 1 ]
       ::oLB_EstadoCorreo:cText := "Correo enviado"
       ::oLB_EstadoCorreo:nClrText := clGreen
@@ -519,6 +543,36 @@ METHOD FinalizarEnvioSMTP() CLASS TFormEnvioDeCorreo
       MsgStop( "No se pudo enviar el correo:" + CRLF + aResultado[ 2 ], ;
          "SMTP Oregano" )
    ENDIF
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Bitacora correo_envios (CorreoBitacora en OreganoSMTP.prg).
+//------------------------------------------------------------------------------
+METHOD RegistrarEnvio( lOk, cCodigo, cMensaje ) CLASS TFormEnvioDeCorreo
+   LOCAL nSeg := Seconds() - ::nInicioEnvio, cTipo
+   IF nSeg < 0
+      nSeg += 86400          // paso de medianoche
+   ENDIF
+   DO CASE
+   CASE ::nTipoDocumento == EMAIL_CFDI
+      cTipo := "CFDI"
+   CASE ::nTipoDocumento == EMAIL_COMPLEMENTO
+      cTipo := "COMPLEMENTO"
+   CASE ::nTipoDocumento == EMAIL_EDO_CUENTA
+      cTipo := "EDO_CUENTA"
+   OTHERWISE
+      cTipo := "OTRO"
+   ENDCASE
+   CorreoBitacora( { "tipo_documento" => cTipo, ;
+                     "folio"          => ::cFolioDocumento, ;
+                     "destinatarios"  => IIF( Empty( ::cSMTPTo ), ::cEnviadoA, ::cSMTPTo ), ;
+                     "modo"           => ::cModoEnvio, ;
+                     "servidor"       => ::cServidorEnvio, ;
+                     "adjuntos"       => ::aArchivosEnvio, ;
+                     "ok"             => lOk, ;
+                     "codigo"         => cCodigo, ;
+                     "mensaje"        => cMensaje, ;
+                     "segundos"       => nSeg } )
 RETURN NIL
 
 //------------------------------------------------------------------------------

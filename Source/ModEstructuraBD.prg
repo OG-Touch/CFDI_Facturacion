@@ -551,6 +551,32 @@ STATIC FUNCTION EstructuraPasos()
    AAdd( aPasos, { 27, "Remisiones: resumen oculto por omision", { ;
       { "cat_empresas", "ALTER TABLE cat_empresas ALTER COLUMN ocultar_resumen_remisiones SET DEFAULT 'SI'" }, ;
       { "cat_empresas", "UPDATE cat_empresas SET ocultar_resumen_remisiones='SI' WHERE ocultar_resumen_remisiones='NO'" } } } )
+
+   // Paso 28: bitacora de correo. El paso 12 la creaba con DATETIME DEFAULT
+   // CURRENT_TIMESTAMP y utf8mb3, que MariaDB 5.5 (MOEL) no acepta. Si ya existe
+   // no hace nada; la fecha la pone el INSERT (NOW()).
+   AAdd( aPasos, { 28, "Bitacora de correo (compatible con MariaDB 5.5)", { ;
+      { "", "CREATE TABLE IF NOT EXISTS correo_envios ( " + ;
+            "id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, " + ;
+            "id_empresa VARCHAR(5) NOT NULL, " + ;
+            "fecha DATETIME NULL, " + ;
+            "usuario VARCHAR(30) NULL, " + ;
+            "equipo VARCHAR(60) NULL, " + ;
+            "tipo_documento VARCHAR(20) NULL, " + ;
+            "folio VARCHAR(40) NULL, " + ;
+            "destinatarios TEXT NULL, " + ;
+            "modo VARCHAR(20) NULL, " + ;
+            "servidor VARCHAR(150) NULL, " + ;
+            "adjuntos SMALLINT NULL, " + ;
+            "bytes_adjuntos INT UNSIGNED NULL, " + ;
+            "resultado VARCHAR(5) NOT NULL, " + ;
+            "codigo_error VARCHAR(20) NULL, " + ;
+            "mensaje TEXT NULL, " + ;
+            "segundos DECIMAL(7,2) NULL, " + ;
+            "PRIMARY KEY ( id ), " + ;
+            "INDEX idx_empresa_fecha ( id_empresa, fecha ), " + ;
+            "INDEX idx_empresa_folio ( id_empresa, folio ) " + ;
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" } } } )
    RETURN aPasos
 
 //------------------------------------------------------------------------------

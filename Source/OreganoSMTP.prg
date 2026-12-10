@@ -864,6 +864,51 @@ FUNCTION CorreoLog( cTexto )
    RETURN NIL
 
 //------------------------------------------------------------------------------
+// Paso 6: un renglon en correo_envios por cada envio (exitoso o no). Llaves de h:
+// tipo_documento, folio, destinatarios, modo, servidor, adjuntos (rutas),
+// ok (L), codigo, mensaje, segundos. Nunca detiene el envio: si falla, CORREO.log.
+//------------------------------------------------------------------------------
+FUNCTION CorreoBitacora( h )
+   LOCAL aArch := hb_HGetDef( h, "adjuntos", {} ), cArch, nBytes := 0, cSQL
+
+   TRY
+      IF HB_ISARRAY( aArch )
+         FOR EACH cArch IN aArch
+            IF HB_ISCHAR( cArch ) .AND. hb_FileExists( cArch )
+               nBytes += hb_FSize( cArch )
+            ENDIF
+         NEXT
+      ELSE
+         aArch := {}
+      ENDIF
+      cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+         "INSERT INTO correo_envios ( id_empresa, fecha, usuario, equipo, tipo_documento, folio, " + ;
+         "destinatarios, modo, servidor, adjuntos, bytes_adjuntos, resultado, codigo_error, mensaje, segundos ) " + ;
+         "VALUES ( ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )", ;
+         AppData:cIDCompany, ;
+         Left( GetEnv( "USERNAME" ), 30 ), ;
+         Left( GetEnv( "COMPUTERNAME" ), 60 ), ;
+         Left( AllTrim( hb_ValToStr( hb_HGetDef( h, "tipo_documento", "" ) ) ), 20 ), ;
+         Left( AllTrim( hb_ValToStr( hb_HGetDef( h, "folio", "" ) ) ), 40 ), ;
+         AllTrim( hb_ValToStr( hb_HGetDef( h, "destinatarios", "" ) ) ), ;
+         Left( AllTrim( hb_ValToStr( hb_HGetDef( h, "modo", "" ) ) ), 20 ), ;
+         Left( AllTrim( hb_ValToStr( hb_HGetDef( h, "servidor", "" ) ) ), 150 ), ;
+         Len( aArch ), ;
+         nBytes, ;
+         IIF( hb_HGetDef( h, "ok", .F. ), "OK", "ERROR" ), ;
+         Left( AllTrim( hb_ValToStr( hb_HGetDef( h, "codigo", "" ) ) ), 20 ), ;
+         Left( AllTrim( hb_ValToStr( hb_HGetDef( h, "mensaje", "" ) ) ), 2000 ), ;
+         Round( hb_HGetDef( h, "segundos", 0 ), 2 ) )
+      IF ! AppData:oMySQLMain:Execute( cSQL )
+         CorreoLog( "BITACORA: no se pudo grabar correo_envios: " + hb_ValToStr( AppData:oMySQLMain:cLastError ) )
+      ENDIF
+   CATCH
+      CorreoLog( "BITACORA: error al grabar correo_envios" )
+   END TRY
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
 // Migracion en dos tiempos, primer tiempo: copia cifrada de las credenciales de
 // TODAS las empresas a las columnas *_cif. Las columnas viejas NO se tocan.
 // Se ejecuta al entrar al sistema (ModAcceso, despues de ActualizarEstructuraBD).
