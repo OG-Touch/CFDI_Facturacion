@@ -60,7 +60,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   resumen por cliente con filtros y totales (3ecbc90), paso 2 detalle por cliente (2067538), filtros más grandes y
   botones de Cobranza PPD en dos renglones (e9ca799), paso 3 Excel resumen/detalle y PDF resumen (2f86b6d). Estado de cuenta del cliente (d59c9c8), filtro por situación con
   colores (0c1cbe4), Excel sin acentos (0c269eb), ordenar por columna (4378515, probado). Estado de cuenta revisado con
-  GLADIS ZERDA (XIA): cuadra. Sigue: pruebas de Excel/PDF con filtros; después ir a Cobranza PPD filtrado por cliente.
+  GLADIS ZERDA (XIA): cuadra. Botón "Ver en Cobranza PPD" (filtra por el cliente, 2026-12-10). Etapa 1 completa;
+  falta: pruebas de Excel/PDF con filtros y de Ver en Cobranza PPD.
 - **Facturas OG: editar cliente** (2026-12-10, 941b078): Editar datos/domicilio del cliente sin cliente elegido tronaba
   con BASE/1081 (reporte de un cliente). Ahora valida clave y RFC. Falta prueba del usuario.
 - Correcciones 2026-12-08: fuentes de ventanas y folio grande (2f12b52), Aceptar relee el encabezado (2f12b52),
