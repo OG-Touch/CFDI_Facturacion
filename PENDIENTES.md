@@ -292,6 +292,8 @@ Falta probar en `sw-sapiens@pruebas`:
 - cancelación pendiente / consulta de estatus
 
 ## 8. Otros
+- **Bitácora de correo (paso 6)** (a69d8e5): cada envío (Gmail, SMTP, Correo Oregano) graba en `correo_envios`;
+  paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Sigue paso 7 (pantallas viejas).
 - **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
   de todos los fuentes. Falta: abrir ambas pantallas desde OG, Hanasho, Budget y el menú.
 - **NC con varios conceptos (MOEL)**: faltan pruebas del usuario.
