@@ -2688,31 +2688,14 @@ METHOD TimerCountTimer( oSender ) CLASS TFormRemisiones
       // ----------------------------------------------------------------------
       // Cargar cliente.
       // ----------------------------------------------------------------------
-      IF ::oSQLFacturas:ID_CLIENTE != NIL
-
-         IF ! Empty( AllTrim( ::oSQLFacturas:ID_CLIENTE ) )
-
-            cSQLQuery := ;
-               "SELECT * FROM cat_clientes WHERE " + ;
-               "id_cliente='" + ;
-               AllTrim( ::oSQLFacturas:ID_CLIENTE ) + "'"
-
-         ELSE
-
-            cSQLQuery := ;
-               "SELECT * FROM cat_clientes WHERE " + ;
-               "nif='" + ;
-               AllTrim( ::oSQLFacturas:RFC_CLIENTE ) + "'"
-
-         ENDIF
-
+      // Por clave; sin clave, por RFC. Una remision sin clave ni RFC (NULL) ya no
+      // truena en AllTrim (BASE/2022 reportado 2026-12-10): busca nif='' y no halla nada.
+      IF ! Empty( RemCxCTexto( ::oSQLFacturas:ID_CLIENTE ) )
+         cSQLQuery := AppData:oMySQLMain:BuildSQLSt( "SELECT * FROM cat_clientes WHERE id_cliente=?", ;
+                                                     RemCxCTexto( ::oSQLFacturas:ID_CLIENTE ) )
       ELSE
-
-         cSQLQuery := ;
-            "SELECT * FROM cat_clientes WHERE " + ;
-            "nif='" + ;
-            AllTrim( ::oSQLFacturas:RFC_CLIENTE ) + "'"
-
+         cSQLQuery := AppData:oMySQLMain:BuildSQLSt( "SELECT * FROM cat_clientes WHERE nif=?", ;
+                                                     RemCxCTexto( ::oSQLFacturas:RFC_CLIENTE ) )
       ENDIF
 
       // Solo si cambia el cliente (cada recarga son consultas al servidor).
