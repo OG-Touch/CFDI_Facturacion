@@ -7910,6 +7910,12 @@ METHOD FiltroRemisiones( lConEstado ) CLASS TFormRemisiones
              " AND master.fecha_remision>='" + Rem_FechaSQL( dDesde ) + "'" + ;
              " AND master.fecha_remision<='" + Rem_FechaSQL( dHasta ) + "'"
 
+   // Encabezados vacios que deja "Nuevo" (total 0, sin cliente ni partidas; 30 en
+   // la copia de MOEL, 2026-12-10): no se muestran ni cuentan en las tarjetas.
+   cWhere += " AND NOT ( COALESCE(master.total,0)=0" + ;
+             " AND COALESCE(TRIM(master.id_cliente),'')=''" + ;
+             " AND COALESCE(TRIM(master.rfc_cliente),'')='' )"
+
    IF lConEstado .AND. ::oCbxEstado:nIndex >= 2 .AND. ::oCbxEstado:nIndex <= 6
       cWhere += " AND " + Rem_CondEstado( ::oCbxEstado:nIndex )
    ENDIF
