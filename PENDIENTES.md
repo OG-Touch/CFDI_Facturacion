@@ -119,6 +119,8 @@ Paso 24 (913f866), ModAutorizaciones.prg (ca82f61, 5feb259, 6571c8a), Remisiones
 - Facturas SIA: Ingreso PPD al Aceptar; antes de timbrar solo en BLOQUEO.
 - Remisiones: a crédito al Aceptar; en Aplicar Remisión solo en BLOQUEO.
 - Autorizar = contraseña de CxC → `autorizado_por`='CxC' (ya no vuelve a pedir) y `bitacora_autorizaciones`.
+- Se configura en Empresas, pestaña "Cuentas por cobrar" (pantalla de Empresas en 6 pestañas, d324f35;
+  correo con botón a Configurar correo; campos SMTP viejos quitados de esa pantalla).
 Falta: probar en copia AVISO / BLOQUEO / APAGADO; Etapa 2 (usuarios con PIN y rol, capturado_por, vendedor).
 
 ## 0b. Abono de 289,738.93 de CARLOS GUTEMBERG MORENO (MOEC900220Q87) — contadora
