@@ -12,6 +12,7 @@
 #define EMAIL_COMPLEMENTO 2
 #define EMAIL_EDO_CUENTA  3
 #define EMAIL_REMISION    4   // solo PDF, sin XML (BrwRemisiones)
+#define EMAIL_CONTADOR    5   // ZIP de XML y PDF del periodo (ModZipSendEmail), sin cliente
 
 CLASS TFormEnvioDeCorreo FROM TForm
 
@@ -358,7 +359,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       ENDIF
       hSMTP := aSMTP[ 3 ]
       IF ! MsgYesNo( ;
-         "Se enviará " + EnvioDocTexto( ::nTipoDocumento ) + " por correo electrónico." + ;
+         "Se enviará " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + " por correo electrónico." + ;
          CRLF + CRLF + ;
          "Destinatario(s):" + CRLF + ;
          cTo + ;
@@ -435,7 +436,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       RETURN NIL
    ENDIF
    IF ! MsgYesNo( ;
-      "Se enviará " + EnvioDocTexto( ::nTipoDocumento ) + " por correo electrónico." + ;
+      "Se enviará " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + " por correo electrónico." + ;
       CRLF + CRLF + ;
       "Destinatario(s):" + CRLF + ;
       cTo + ;
@@ -563,6 +564,8 @@ METHOD RegistrarEnvio( lOk, cCodigo, cMensaje ) CLASS TFormEnvioDeCorreo
       cTipo := "EDO_CUENTA"
    CASE ::nTipoDocumento == EMAIL_REMISION
       cTipo := "REMISION"
+   CASE ::nTipoDocumento == EMAIL_CONTADOR
+      cTipo := "CONTADOR"
    OTHERWISE
       cTipo := "OTRO"
    ENDCASE
@@ -618,6 +621,11 @@ METHOD GuardarCorreosCliente( cDestinatarios ) CLASS TFormEnvioDeCorreo
    LOCAL cSQL, cActual := "", cNuevo := "", cCorreo, cIdReal := ""
    LOCAL aCorreos, aDatos, aFila, hCorreos := {=>}
    LOCAL oCliente := NIL, oError, lEncontrado := .F.
+
+   // Envio al contador: no hay cliente; el correo lo recuerda ModZipSendEmail.
+   IF ::nTipoDocumento == EMAIL_CONTADOR
+      RETURN NIL
+   ENDIF
 
    OreganoTrazaCorreo( "INICIO GuardarCorreosCliente | id=" + ::cIdCliente + ;
       " | rfc=" + ::cRFCCliente + " | recibidos=" + cDestinatarios )
@@ -795,6 +803,19 @@ METHOD CargarDocumento() CLASS TFormEnvioDeCorreo
          CRLF + CRLF + ;
          "Saludos."
 
+   CASE ::nTipoDocumento == EMAIL_CONTADOR
+
+      cAsunto := ;
+         "Archivos XML y PDF - " + ;
+         AllTrim( ::cFolioDocumento )
+
+      cMensaje := ;
+         "Buen día:" + CRLF + CRLF + ;
+         "Adjunto los archivos XML y PDF de las facturas de " + ;
+         AllTrim( ::cFolioDocumento ) + "." + ;
+         CRLF + CRLF + ;
+         "Saludos."
+
    OTHERWISE
 
       cAsunto  := ""
@@ -802,8 +823,10 @@ METHOD CargarDocumento() CLASS TFormEnvioDeCorreo
 
    ENDCASE
 
-   // Sin XML (remisiones) no tiene caso el boton Ver XML.
-   ::oBtnVerXML:lEnabled := ! Empty( ::cArchivoXML )
+   // Sin XML (remisiones) no tiene caso el boton Ver XML; con ZIP tampoco
+   // sirven Ver XML ni Ver PDF.
+   ::oBtnVerXML:lEnabled := ! Empty( ::cArchivoXML ) .AND. ::nTipoDocumento != EMAIL_CONTADOR
+   ::oBtnVerPDF:lEnabled := ::nTipoDocumento != EMAIL_CONTADOR
 
    ::oMEM_Asunto:Value      := cAsunto
    ::oMEM_MensajeBody:Value := cMensaje
@@ -911,7 +934,12 @@ METHOD CargarDestinatarios() CLASS TFormEnvioDeCorreo
          // [3] Seleccionado para envío
          //
          // De inicio ningún correo queda seleccionado.
-         AAdd( aDatos, { "[ ]", cCorreo, .F. } )
+         // Al contador: el correo recordado ya va marcado.
+         IF ::nTipoDocumento == EMAIL_CONTADOR
+            AAdd( aDatos, { "[X]", cCorreo, .T. } )
+         ELSE
+            AAdd( aDatos, { "[ ]", cCorreo, .F. } )
+         ENDIF
 
       ENDIF
 
@@ -1562,6 +1590,7 @@ METHOD CrearHTMLCorreo() CLASS TFormEnvioDeCorreo
    LOCAL cRespuesta
    LOCAL cBloqueRespuesta := ""
    LOCAL lRem := ( ::nTipoDocumento == EMAIL_REMISION )
+   LOCAL lZip := ( ::nTipoDocumento == EMAIL_CONTADOR )
 
    cFolio       := AllTrim( ::cFolioDocumento )
    cCliente     := AllTrim( ::cNombreCliente )
@@ -1639,7 +1668,7 @@ METHOD CrearHTMLCorreo() CLASS TFormEnvioDeCorreo
          '' ) + ;
       '<td valign="middle" align="left" style="text-align:left;">' + ;
       '<div style="font-size:20px;line-height:26px;font-weight:bold;color:#245B32;word-wrap:break-word;">' + cEmisor + '</div>' + ;
-      '<div style="font-size:12px;line-height:18px;color:#65716A;padding-top:7px;">' + IIF( lRem, 'Documento sin valor fiscal', 'Este es un comprobante fiscal' ) + '</div>' + ;
+      '<div style="font-size:12px;line-height:18px;color:#65716A;padding-top:7px;">' + IIF( lZip, 'Archivos para contabilidad', IIF( lRem, 'Documento sin valor fiscal', 'Este es un comprobante fiscal' ) ) + '</div>' + ;
       '<div style="font-size:11px;line-height:16px;color:#777777;padding-top:7px;">' + cRazonSocial + '</div>' + ;
       '<div style="font-size:11px;line-height:16px;color:#777777;">RFC: ' + cRFCEmisor + '</div>' + ;
       '</td>' + ;
@@ -1649,8 +1678,8 @@ METHOD CrearHTMLCorreo() CLASS TFormEnvioDeCorreo
       '</tr>' + ;
       '<tr>' + ;
       '<td style="padding:30px 32px 12px 32px;">' + ;
-      '<div style="font-size:22px;font-weight:bold;color:#263b27;margin-bottom:8px;">' + IIF( lRem, 'Env&iacute;o de Remisi&oacute;n', 'Env&iacute;o de Factura Electr&oacute;nica' ) + '</div>' + ;
-      '<div style="font-size:14px;color:#707070;">' + IIF( lRem, 'Se adjunta el PDF de su remisi&oacute;n.', 'Se adjuntan los archivos fiscales correspondientes a su factura.' ) + '</div>' + ;
+      '<div style="font-size:22px;font-weight:bold;color:#263b27;margin-bottom:8px;">' + IIF( lZip, 'Env&iacute;o de archivos del periodo', IIF( lRem, 'Env&iacute;o de Remisi&oacute;n', 'Env&iacute;o de Factura Electr&oacute;nica' ) ) + '</div>' + ;
+      '<div style="font-size:14px;color:#707070;">' + IIF( lZip, 'Se adjuntan los XML y PDF del periodo en archivos ZIP.', IIF( lRem, 'Se adjunta el PDF de su remisi&oacute;n.', 'Se adjuntan los archivos fiscales correspondientes a su factura.' ) ) + '</div>' + ;
       '</td>' + ;
       '</tr>' + ;
       '<tr>' + ;
@@ -1659,10 +1688,11 @@ METHOD CrearHTMLCorreo() CLASS TFormEnvioDeCorreo
       '<tr>' + ;
       '<td style="padding:18px 20px;">' + ;
       '<table width="100%" cellpadding="4" cellspacing="0" border="0" style="font-size:14px;">' + ;
-      '<tr><td width="110" style="color:#777777;">' + IIF( lRem, 'Remisi&oacute;n:', 'Factura:' ) + '</td><td style="font-weight:bold;color:#222222;">' + cFolio + '</td></tr>' + ;
+      '<tr><td width="110" style="color:#777777;">' + IIF( lZip, 'Periodo:', IIF( lRem, 'Remisi&oacute;n:', 'Factura:' ) ) + '</td><td style="font-weight:bold;color:#222222;">' + cFolio + '</td></tr>' + ;
       '<tr><td style="color:#777777;">Fecha:</td><td style="font-weight:bold;color:#222222;">' + cFecha + '</td></tr>' + ;
+      IIF( lZip, '', ;
       '<tr><td style="color:#777777;">Cliente:</td><td style="font-weight:bold;color:#222222;">' + cCliente + '</td></tr>' + ;
-      '<tr><td style="color:#777777;">R.F.C.:</td><td style="font-weight:bold;color:#222222;">' + cRFC + '</td></tr>' + ;
+      '<tr><td style="color:#777777;">R.F.C.:</td><td style="font-weight:bold;color:#222222;">' + cRFC + '</td></tr>' ) + ;
       '</table>' + ;
       '</td>' + ;
       '</tr>' + ;
@@ -1683,7 +1713,7 @@ METHOD CrearHTMLCorreo() CLASS TFormEnvioDeCorreo
       '<tr>' + ;
       '<td width="50%" valign="top" style="padding:15px 18px;">' + ;
       '<div style="font-size:13px;font-weight:bold;color:#315f2b;margin-bottom:7px;">ARCHIVOS ADJUNTOS</div>' + ;
-      '<div style="font-size:13px;color:#555555;line-height:20px;">' + IIF( lRem, 'PDF &nbsp;&bull;&nbsp; Remisi&oacute;n', 'XML &nbsp;&bull;&nbsp; Comprobante fiscal<br>PDF &nbsp;&bull;&nbsp; Representaci&oacute;n impresa' ) + '</div>' + ;
+      '<div style="font-size:13px;color:#555555;line-height:20px;">' + IIF( lZip, 'ZIP &nbsp;&bull;&nbsp; XML del periodo<br>ZIP &nbsp;&bull;&nbsp; PDF del periodo', IIF( lRem, 'PDF &nbsp;&bull;&nbsp; Remisi&oacute;n', 'XML &nbsp;&bull;&nbsp; Comprobante fiscal<br>PDF &nbsp;&bull;&nbsp; Representaci&oacute;n impresa' ) ) + '</div>' + ;
       '</td>' + ;
       cBloqueRespuesta + ;
       '</tr>' + ;
@@ -1697,7 +1727,7 @@ METHOD CrearHTMLCorreo() CLASS TFormEnvioDeCorreo
       '<td align="center" style="background-color:#f4f6f4;border-top:1px solid #e0e5e0;padding:20px 30px;font-size:11px;line-height:1.6;color:#888888;">' + ;
       'Este correo fue generado autom&aacute;ticamente.' + ;
       '<br>' + ;
-      IIF( lRem, 'Conserve el archivo PDF adjunto para sus registros.', 'Conserve los archivos XML y PDF adjuntos para sus registros.' ) + ;
+      IIF( lZip, 'Conserve los archivos ZIP adjuntos para sus registros.', IIF( lRem, 'Conserve el archivo PDF adjunto para sus registros.', 'Conserve los archivos XML y PDF adjuntos para sus registros.' ) ) + ;
       '</td>' + ;
       '</tr>' + ;
       '</table>' + ;
@@ -1719,6 +1749,8 @@ STATIC FUNCTION EnvioDocTexto( nTipo )
       RETURN "el estado de cuenta"
    CASE nTipo == EMAIL_REMISION
       RETURN "la remisión"
+   CASE nTipo == EMAIL_CONTADOR
+      RETURN "el paquete de archivos de"
    ENDCASE
 RETURN "la factura"
 

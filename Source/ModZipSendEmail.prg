@@ -446,40 +446,66 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD BtnSendEmailClick( oSender ) CLASS TFormZip
-   LOCAL lEnviado
+   LOCAL cZipXML, cZipPDF, cIniFile, cEmail := "", cEnviadoA := "", cPeriodo
+   LOCAL aDest := {}, cCorreo
 
-   lEnviado:= .F.
-   WITH OBJECT TFormBlatNew():New(Self)
-      :cImgEmpresa:= AllTrim(oSQLEmpresa:logo_cloud)
-      :cNOM_Cliente:= oSQLEmpresa:NOMBRE
-      :cFolioFactura:= "99999999"
-      :oED_FromName:Value:= oSQLEmpresa:NOMBRE_COMERCIAL
-      :cTEL_Empresa:= oSQLEmpresa:telefono1
-      :dFAC_FechaHora:= "Archivos ZIPs "+ ::oCbxMeses:aItems[::oCbxMeses:nIndex]+ " " + ::oCbxEjercicio:aItems[::oCbxEjercicio:nIndex]
-      :oSMTP_Server:value:= oSQLEmpresa:SMTP_SERVER
-      :oSMTP_Port:value:= oSQLEmpresa:SMTP_PORT
-      :oSMTP_UserName:value:= oSQLEmpresa:SMTP_USER
-      :oSMTP_Password:value:= oSQLEmpresa:SMTP_PASSWORD
-      :oRM_Auntenticar:nIndex:= oSQLEmpresa:SMTP_AUNTENTICAR
-      :oRM_SSL:nIndex:= oSQLEmpresa:SMTP_SSL
-      :oED_Remitente:value:= oSQLEmpresa:SMTP_USER
-      :oED_Asunto:value:= "Envio de archivos ZIP's"
-      IF File(::oED_FileZipXML:Value)
-         :oLsB_Adjuntos:AddItem( ::oED_FileZipXML:Value )
-      ENDIF
-      IF File( ::oED_FileZipPDF:Value )
-         :oLsB_Adjuntos:AddItem( ::oED_FileZipPDF:Value )
-      ENDIF
-      :lParaElContador:= .T.
-      :oED_Destinatario:SetFocus()
-      :ShowModal()
-      lEnviado := :lSending
-      :Close()
-   END WITH
-   IF lEnviado
-      MsgAlert( "CORREO ENVIADO CORRECTAMENTE" )
+   HB_SYMBOL_UNUSED( oSender )
+
+   cZipXML := AllTrim( hb_ValToStr( ::oED_FileZipXML:Value ) )
+   cZipPDF := AllTrim( hb_ValToStr( ::oED_FileZipPDF:Value ) )
+   IF ! File( cZipXML )
+      cZipXML := ""
+   ENDIF
+   IF ! File( cZipPDF )
+      cZipPDF := ""
+   ENDIF
+   IF Empty( cZipXML ) .AND. Empty( cZipPDF )
+      MsgStop( "No se encontraron los archivos ZIP." + CRLF + CRLF + ;
+               "Primero genere los ZIP con Procesar.", "Enviar correo" )
+      RETURN Nil
    ENDIF
 
+   cPeriodo := AllTrim( ::oCbxMeses:cText ) + " " + AllTrim( ::oCbxEjercicio:cText )
+
+   // Correo del contador recordado en el .ini de la exe (mismo lugar que usaba
+   // TFormBlatNew, asi no se pierde el que ya estaba guardado).
+   cIniFile := FileSetExtension( Application:cFilename, ".ini" )
+   WITH OBJECT TIni():New( cIniFile )
+      cEmail := :GetEntry( "Contador", "Email contador" )
+   END WITH
+   IF HB_ISCHAR( cEmail )
+      FOR EACH cCorreo IN hb_ATokens( StrTran( cEmail, ";", "," ), "," )
+         IF ! Empty( AllTrim( cCorreo ) )
+            AAdd( aDest, AllTrim( cCorreo ) )
+         ENDIF
+      NEXT
+   ENDIF
+
+   // Paso 7 de correo: modulo generico (Gmail, SMTP propio o Correo Oregano).
+   // Antes: TFormBlatNew con CDO y la contrasena en texto plano.
+   WITH OBJECT TFormEnvioDeCorreo():New( Self )
+      :nTipoDocumento  := 5          // EMAIL_CONTADOR (ModEnvioDeCorreo.prg)
+      :cIdCliente      := ""
+      :cRFCCliente     := ""
+      :cNombreCliente  := "Contador (archivos ZIP)"
+      :cFolioDocumento := cPeriodo
+      :dFechaDocumento := Date()
+      :cArchivoXML     := cZipXML
+      :cArchivoPDF     := cZipPDF
+      :aDestinatarios  := aDest
+      :CargarDocumento()
+      :ShowModal()
+      cEnviadoA := :cEnviadoA
+   END WITH
+
+   IF ! Empty( cEnviadoA )
+      WITH OBJECT TIni():New( cIniFile )
+         :AddSection( "Contador" )
+         :SetEntry( "Contador", "Email contador", cEnviadoA )
+      END WITH
+   ENDIF
+
+   ::SetFocus( .T. )
 RETURN Nil
 
 //------------------------------------------------------------------------------
