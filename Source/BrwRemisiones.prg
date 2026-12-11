@@ -1279,111 +1279,59 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD SendEmail( oSender ) CLASS TFormRemisiones
-   LOCAL cMes_Anio,cDirXML,cDirPDF,cFilePDF,nCorreo,aCorreos,nCuantos,nRecNo
-   LOCAL lEnviado,cCorreos,oClientes,cSQLQuery,cBodyEmail,xValor,cCorreoSeleccionado
+   LOCAL cMes_Anio, cDirPDF, cFilePDF, cSQLQuery, cEnviadoA := ""
+   LOCAL cFolio, dFecha, cRFC, cIdCli
 
-   nCuantos := 0
-   IF ::oBrwFacturas:nLen > 0
-      nRecNo:= ::oSQLFacturas:Recno()
-     cMes_Anio:= Upper( CMonth( ::oSQLFacturas:FECHA_remision) ) + "_" + ;
-                 StrZero( YEAR( ::oSQLFacturas:FECHA_remision), 4 )
+   HB_SYMBOL_UNUSED( oSender )
 
-     cDirPDF:= SetGetDirPDFRemis( cMes_Anio )
-     cFilePDF:= cDirPDF + "\" + ;
-                AllTrim(::oSQLEmpresas:NIF) + "-NR" + ;
-                AllTrim(::oSQLFacturas:FOLIO_remision) + ".PDF"
-
-      IF !File( cFilePDF )
-         AvisoGrande( "EL Archivo PDF no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
-                  cFilePDF + CRLF + " GENERE el PDF! y despues ENVIE" )
-         RETURN .F.
-      ENDIF
-
-      nCuantos := 0
-      cSQLQuery:= "SELECT email FROM cat_clientes WHERE "+;
-                  "id_cliente='"+::oSQLFacturas:id_cliente+"' AND "+;
-                  "nif='"+::oSQLFacturas:rfc_cliente+"'"
-      cCorreos:= AppData:oMySqlMain:QueryValue(cSQLQuery)
-      IF cCorreos!=NIL
-         IF !Empty(cCorreos)
-            aCorreos := hb_ATokens(cCorreos, "," )
-            nCuantos := Len( aCorreos )
-         ENDIF
-      ENDIF
+   IF ::oBrwFacturas:nLen == 0 .OR. ::oSQLFacturas:Eof()
+      MsgInfo( "No hay remisiones para enviar por correo.", "Enviar correo" )
+      RETURN NIL
    ENDIF
-   WITH OBJECT TFormBlatNew():New()
-      :cImgEmpresa:= AllTrim(::oSQLEmpresas:logo_cloud)
-      :oSMTP_Server:value:= ::oSQLEmpresas:SMTP_SERVER
-      :oSMTP_Port:value:= ::oSQLEmpresas:SMTP_PORT
-      :oSMTP_UserName:value:= ::oSQLEmpresas:SMTP_USER
-      :oSMTP_Password:value:= ::oSQLEmpresas:SMTP_PASSWORD
-      :oRM_Auntenticar:nIndex := ::oSQLEmpresas:SMTP_AUNTENTICAR
-      :oRM_SSL:nIndex:= ::oSQLEmpresas:SMTP_SSL
-      :oED_FromName:Value:= ::oSQLEmpresas:nombre
-      :oED_Remitente:Value:= ::oSQLEmpresas:SMTP_USER
-      :oED_Remitente:value := ::oSQLEmpresas:SMTP_USER
-      :oED_Asunto:value := "ENVIO Cotización Folio interno de la empresa: <" + AllTrim( ::oSQLFacturas:FOLIO_REMISION ) + ">"
-      IF nCuantos > 0
-         FOR nCorreo := 1 TO nCuantos
-            IF !Empty( AllTrim( aCorreos[ nCorreo ] ) )
-               :oLsB_Destinatarios:AddItem( AllTrim( aCorreos[ nCorreo ] ) )
-            ENDIF
-         NEXT nCorreo
-      ENDIF
-      IF File( cFilePDF )
-         :oLsB_Adjuntos:AddItem( cFilePDF )
-      ENDIF
-      cBodyEmail:= hb_utf8tostr(hb_oemtoansi(AllTrim(::oSQLEmpresas:SMTP_BODY)))
-      // :oMEMO_Body:Value := StrTran( cBodyEmail, "#FOLIO_FACTURA#", ::oSQLFacturas:FOLIO_FACTURA )
-      :oED_Destinatario:SetFocus()
+
+   cFolio := AllTrim( hb_ValToStr( ::oSQLFacturas:FOLIO_remision ) )
+   dFecha := ::oSQLFacturas:FECHA_remision
+   cRFC   := IIF( HB_ISCHAR( ::oSQLFacturas:rfc_cliente ), AllTrim( ::oSQLFacturas:rfc_cliente ), "" )
+   cIdCli := IIF( HB_ISCHAR( ::oSQLFacturas:id_cliente ), AllTrim( ::oSQLFacturas:id_cliente ), "" )
+
+   cMes_Anio := Upper( CMonth( dFecha ) ) + "_" + StrZero( Year( dFecha ), 4 )
+   cDirPDF   := SetGetDirPDFRemis( cMes_Anio )
+   cFilePDF  := cDirPDF + "\" + AllTrim( ::oSQLEmpresas:NIF ) + "-NR" + cFolio + ".PDF"
+
+   IF ! File( cFilePDF )
+      AvisoGrande( "EL Archivo PDF no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
+                   cFilePDF + CRLF + " GENERE el PDF! y despues ENVIE" )
+      RETURN .F.
+   ENDIF
+
+   // Paso 7 de correo: modulo generico (Gmail, SMTP propio o Correo Oregano segun
+   // la configuracion de la empresa). Antes: TFormBlatNew con CDO y la contrasena
+   // en texto plano. Los correos del cliente los carga y guarda TFormEnvioDeCorreo.
+   WITH OBJECT TFormEnvioDeCorreo():New( Self )
+      :nTipoDocumento  := 4          // EMAIL_REMISION (ModEnvioDeCorreo.prg)
+      :cIdCliente      := cIdCli
+      :cNombreCliente  := AllTrim( hb_ValToStr( ::oSQLFacturas:nom_cliente ) )
+      :cRFCCliente     := cRFC
+      :cFolioDocumento := cFolio
+      :dFechaDocumento := dFecha
+      :cArchivoXML     := ""
+      :cArchivoPDF     := cFilePDF
+      :aDestinatarios  := {}
+      :CargarDocumento()
       :ShowModal()
-      lEnviado := :lSending
-      IF lEnviado
-         nCuantos := Len( :oLsB_Destinatarios:aItems )
-         cCorreoSeleccionado:= :oNE_Seleccionado:Value
-         IF nCuantos > 0
-            cCorreos := ""
-            IF nCuantos > 1
-               FOR nCorreo := 1 TO nCuantos
-                  cCorreos += :oLsB_Destinatarios:aItems[ nCorreo ] + ","
-               NEXT nCorreo
-            ELSE
-               cCorreos += :oLsB_Destinatarios:aItems[ nCuantos ]
-            ENDIF
-            cCorreoSeleccionado:= cCorreos
-         ENDIF
-         cSQLQuery:= "UPDATE remisiones_historico SET send_email='S',"+;
-                     "correo='"+cCorreoSeleccionado+"' WHERE "+;
-                     "id_empresa='"+::oSQLEmpresas:id_empresa+"' AND "+ ;
-                     "folio_remision='"+::oSQLFacturas:folio_remision+"' AND "+ ;
-                     "fecha_remision='"+DToS(::oSQLFacturas:fecha_remision)+"'"
-         AppData:oMySqlMain:Execute(cSQLQuery)
-         ::oSQLFacturas:RefreshCurrent()
-         // ::oSQLFacturas:GoTo(nRecNo)
-         IF ::oSQLFacturas:correo!=NIL
-            IF !Empty(::oSQLFacturas:correo)
-               AvisoGrande( "Se ha enviado la factura al correo: "+::oSQLFacturas:correo )
-            ENDIF
-         ENDIF
-      ENDIF
-      :Close()
+      cEnviadoA := :cEnviadoA
    END WITH
 
-   IF lEnviado
-      cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
-                  "id_cliente='"+::oSQLFacturas:ID_CLIENTE+"' AND "+;
-                  "nif='"+::oSQLFacturas:RFC_CLIENTE+"'"
-      oClientes:= AppData:oMySqlMain:Query(cSQLQuery)
-      oClientes:nCursorLocation:= adUseClient
-      oClientes:nCursorType:= adOpenDynamic
-      oClientes:nLockType:= adLockOptimistic
-      oClientes:Open()
-      oClientes:Edit()
-      oClientes:EMAIL:= cCorreos
-      oClientes:Update()
+   IF ! Empty( cEnviadoA )
+      cSQLQuery := AppData:oMySQLMain:BuildSQLSt( ;
+         "UPDATE remisiones_historico SET send_email='S', correo=? " + ;
+         "WHERE id_empresa=? AND folio_remision=? AND fecha_remision=?", ;
+         Left( cEnviadoA, 250 ), ::oSQLEmpresas:id_empresa, ::oSQLFacturas:folio_remision, dFecha )
+      AppData:oMySQLMain:Execute( cSQLQuery )
       ::oSQLFacturas:RefreshCurrent()
    ENDIF
 
+   ::SetFocus( .T. )
 RETURN NIL
 
 //------------------------------------------------------------------------------
