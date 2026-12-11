@@ -234,7 +234,8 @@ Ojo: en producción ya corrió el 16; las NC aplicadas por el 16 no deben restar
 - **Agregar a Cuentas por Cobrar** (1c664b8): saldo = total − REP vigentes − NC vigentes, desglose
   en la confirmación, abono REP_PREVIO con la parcialidad correcta y, con saldo 0, no crea el cargo.
   Falta: probar en pruebas (con REP, con NC, saldo 0).
-- **Liquidar sin complemento**: ABONO tipo `LIQUIDACION_SIN_REP` sin REP.
+- **Liquidar sin complemento** (cba9f01, reversa c99e7de, 2026-12-10): Cobranza PPD, clic derecho; siempre el saldo completo;
+  abono `LIQUIDACION_SIN_REP` sin pago, AutorizarOperacion, bitácora LIQSINREP-/LIQREV-. Falta: pruebas. Diseño original:
   Requiere la contraseña (`CxCOperacionPermitida`), fecha y forma de pago, observación obligatoria,
   registro en `cxc_bitacora_ajustes` y reversa con la misma contraseña.
 
