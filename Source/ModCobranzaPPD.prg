@@ -85,6 +85,7 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD VerCliente( hCli )
    METHOD MenuPPD( nX, nY )
    METHOD LiquidarSinComplemento()
+   METHOD RevertirLiquidacion()
 
 ENDCLASS
 
@@ -172,8 +173,11 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :nStyle := msOFFICE2007EX
       :Create()
       :AddItem( "Liquidar sin complemento de pago..." )
+      :AddSeparator()
+      :AddItem( "Revertir liquidación sin complemento..." )
    END
    ::oPM_PPD:aItems[ 1 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::LiquidarSinComplemento(), NIL ) }
+   ::oPM_PPD:aItems[ 3 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::RevertirLiquidacion(), NIL ) }
    ::oBrwPPD:OnContextMenu := {| oSender, nX, nY | ::MenuPPD( nX, nY ) }
 
 RETURN Self
@@ -1152,6 +1156,243 @@ METHOD LiquidarSinComplemento() CLASS TCobranzaPPD
                       "Lote de la bitácora: " + cLote } )
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// REVERTIR LIQUIDACION SIN COMPLEMENTO (clic derecho en Cobranza PPD).
+//
+// Cancela el abono LIQUIDACION_SIN_REP activo de la factura, recalcula el saldo
+// del cargo (importe del cargo - abonos activos, como CancelarPagoCxC) y deja
+// en cxc_bitacora_ajustes el abono cancelado y el saldo nuevo (lote
+// LIQREV-folio-fecha); el lote de la liquidacion queda revertido='S'.
+// Autoriza con AutorizarOperacion( "REVERTIR_LIQUIDACION" ).
+//------------------------------------------------------------------------------
+METHOD RevertirLiquidacion() CLASS TCobranzaPPD
+
+   LOCAL nIdCargo, hLiq := { => }, cError := ""
+   LOCAL cAutorizo := "", hDatos, aLineas
+   LOCAL cStamp, cLote, cSQL, nAbonos, nSaldo, cEstatus
+   LOCAL lTrans := .F., lCorrecto := .F., oErr
+
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+   IF ! ::HayFactura()
+      RETURN NIL
+   ENDIF
+
+   nIdCargo := NumeroValor( ::oSQLPPD:id_fila )
+
+   IF ! PPD_RevisarReversa( nIdCargo, .F., @hLiq, @cError )
+      AvisoGrande( cError, "Revertir liquidación" )
+      RETURN NIL
+   ENDIF
+
+   aLineas := { { "Factura", hLiq[ "folio" ], "V" }, ;
+                { "Cliente", hLiq[ "nombre" ], "V" }, ;
+                "", ;
+                { "Liquidada el", hLiq[ "fecha" ] }, ;
+                { "Importe liquidado", hLiq[ "importe" ], .T. }, ;
+                { "Forma de pago", hLiq[ "forma_pago" ] }, ;
+                { "Observación", hLiq[ "observacion" ] }, ;
+                "", ;
+                "Se cancela la liquidación y la factura vuelve a tener saldo en Cuentas por Cobrar." }
+   IF ! ConfirmarAccion( "Revertir la liquidación de la factura " + hLiq[ "folio" ], aLineas, ;
+                         "Revertir liquidación", "Regresar", .T. )
+      RETURN NIL
+   ENDIF
+
+   hDatos := { "tipo_documento"  => "FACTURA", ;
+               "folio"           => hLiq[ "folio" ], ;
+               "fecha_documento" => hLiq[ "fecha_factura" ], ;
+               "id_cliente"      => hLiq[ "id_cliente" ], ;
+               "rfc_cliente"     => hLiq[ "rfc" ], ;
+               "importe"         => hLiq[ "importe" ], ;
+               "motivo"          => "REVERTIR LIQUIDACION SIN REP DEL " + DToC( hLiq[ "fecha" ] ) }
+   IF ! AutorizarOperacion( "REVERTIR_LIQUIDACION", @cAutorizo, hDatos )
+      RETURN NIL
+   ENDIF
+
+   cStamp := DToS( Date() ) + StrTran( Time(), ":", "" )
+   cLote  := Left( "LIQREV-" + hLiq[ "folio" ] + "-" + cStamp, 40 )
+
+   TRY
+      IF ! AppData:oMySQLMain:Execute( "START TRANSACTION" )
+         cError := "No fue posible iniciar la transacción: " + AppData:oMySQLMain:cLastError
+      ELSE
+         lTrans := .T.
+
+         BEGIN SEQUENCE
+
+            IF ! PPD_RevisarReversa( nIdCargo, .T., @hLiq, @cError )
+               BREAK
+            ENDIF
+
+            // Abono de la liquidacion: cancelado.
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "UPDATE mov_clientes_detalle SET estatus='CANCELADO' " + ;
+               "WHERE id_fila=? AND id_empresa=? AND tipo_movimiento='ABONO' " + ;
+               "AND origen='LIQUIDACION_SIN_REP' AND COALESCE(estatus,'')<>'CANCELADO'", ;
+               hLiq[ "id_abono" ], AppData:cIDCompany )
+            IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 1
+               cError := "No fue posible cancelar el abono de la liquidación: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+
+            // Saldo = importe del cargo - abonos activos de la factura.
+            nAbonos := NumeroValor( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT COALESCE(SUM(importe_abono),0) FROM mov_clientes_detalle " + ;
+               "WHERE id_empresa=? AND tipo_movimiento='ABONO' AND COALESCE(estatus,'')<>'CANCELADO' " + ;
+               "AND ( id_fila_relacionada=? OR ( uuid=? AND id_cliente=? ) )", ;
+               AppData:cIDCompany, nIdCargo, hLiq[ "uuid" ], hLiq[ "id_cliente" ] ) ) )
+            nSaldo := Round( hLiq[ "importe_cargo" ] - nAbonos, 2 )
+            IF nSaldo < 0.01
+               nSaldo := 0
+            ENDIF
+            IF nSaldo > hLiq[ "importe_cargo" ]
+               nSaldo := hLiq[ "importe_cargo" ]
+            ENDIF
+            DO CASE
+            CASE nSaldo == 0
+               cEstatus := "LIQUIDADA"
+            CASE nSaldo >= hLiq[ "importe_cargo" ]
+               cEstatus := "PENDIENTE"
+            OTHERWISE
+               cEstatus := "PARCIAL"
+            ENDCASE
+
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "UPDATE mov_clientes_detalle SET saldo_documento=?, estatus=? " + ;
+               "WHERE id_fila=? AND id_empresa=? AND tipo_movimiento='CARGO'", ;
+               nSaldo, cEstatus, nIdCargo, AppData:cIDCompany )
+            IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows > 1
+               cError := "No fue posible actualizar el saldo de la factura en CxC: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+
+            // Bitacora de la reversa y lote original marcado como revertido.
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "INSERT INTO cxc_bitacora_ajustes ( id_empresa, lote, fecha, origen, accion, id_fila, id_cargo, " + ;
+               "folio_factura, uuid, categoria, importe, saldo_anterior, estatus_anterior, saldo_nuevo, " + ;
+               "estatus_nuevo, usuario, observacion ) VALUES " + ;
+               "( ?, ?, NOW(), 'REVERTIR LIQUIDACION', 'ABONO_CANCELADO', ?, ?, ?, ?, 'LIQUIDACION_SIN_REP', ?, NULL, NULL, NULL, NULL, ?, ? ), " + ;
+               "( ?, ?, NOW(), 'REVERTIR LIQUIDACION', 'CARGO_RECALCULADO', ?, ?, ?, ?, 'LIQUIDACION_SIN_REP', ?, ?, ?, ?, ?, ?, ? )", ;
+               AppData:cIDCompany, cLote, hLiq[ "id_abono" ], nIdCargo, hLiq[ "folio" ], hLiq[ "uuid" ], hLiq[ "importe" ], ;
+               Left( GetEnv( "USERNAME" ), 30 ), "Reversa de " + hLiq[ "lote" ], ;
+               AppData:cIDCompany, cLote, nIdCargo, nIdCargo, hLiq[ "folio" ], hLiq[ "uuid" ], hLiq[ "importe" ], ;
+               hLiq[ "saldo_cargo" ], hLiq[ "estatus_cargo" ], nSaldo, cEstatus, ;
+               Left( GetEnv( "USERNAME" ), 30 ), "Reversa de " + hLiq[ "lote" ] )
+            IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 2
+               cError := "No fue posible grabar la bitácora de CxC: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+            IF ! Empty( hLiq[ "lote" ] )
+               AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+                  "UPDATE cxc_bitacora_ajustes SET revertido='S', fecha_reversa=NOW(), usuario_reversa=? " + ;
+                  "WHERE id_empresa=? AND lote=?", ;
+                  Left( GetEnv( "USERNAME" ), 30 ), AppData:cIDCompany, hLiq[ "lote" ] ) )
+            ENDIF
+
+            ActualizarMaestroCxC( hLiq[ "id_cliente" ] )
+
+            IF ! AppData:oMySQLMain:Execute( "COMMIT" )
+               cError := "No fue posible confirmar la transacción: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+            lTrans    := .F.
+            lCorrecto := .T.
+
+         END SEQUENCE
+      ENDIF
+   CATCH oErr
+      cError := "Error al revertir la liquidación: " + ;
+                IIF( ValType( oErr ) == "O", oErr:Description + " " + hb_ValToStr( oErr:Operation ), hb_ValToStr( oErr ) )
+   END TRY
+
+   IF ! lCorrecto
+      IF lTrans
+         AppData:oMySQLMain:Execute( "ROLLBACK" )
+      ENDIF
+      AvisoGrande( cError + CRLF + CRLF + "No se hizo ningún cambio.", "Revertir liquidación" )
+      RETURN NIL
+   ENDIF
+
+   ::Cargar()
+   CxCRefrescarPantallaAbierta()
+
+   ResultadoAccion( "Liquidación de la factura " + hLiq[ "folio" ] + " revertida", ;
+                    { { "Cliente", hLiq[ "nombre" ], "V" }, ;
+                      { "Abono cancelado", hLiq[ "importe" ] }, ;
+                      { "Saldo en Cuentas por Cobrar", nSaldo, .T. } }, ;
+                    { "Lote de la bitácora: " + cLote } )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Busca la liquidacion sin complemento activa del cargo. Con lBloquear lee con
+// FOR UPDATE. Llena hLiq con el abono y el cargo.
+//------------------------------------------------------------------------------
+STATIC FUNCTION PPD_RevisarReversa( nIdCargo, lBloquear, hLiq, cError )
+
+   LOCAL cLock := IIF( lBloquear, " FOR UPDATE", "" )
+   LOCAL aCargo, hC, aAbono, hA, xLote
+
+   cError := ""
+   aCargo := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_fila, id_cliente, rfc_cliente, nombre_cliente, folio_factura, uuid, fecha_factura, " + ;
+      "importe_cargo, saldo_documento, estatus " + ;
+      "FROM mov_clientes_detalle WHERE id_fila=? AND id_empresa=? AND tipo_movimiento='CARGO'" + cLock, ;
+      nIdCargo, AppData:cIDCompany ) )
+   IF ! HB_ISARRAY( aCargo ) .OR. Len( aCargo ) == 0
+      cError := "No se encontró el cargo de la factura en Cuentas por Cobrar."
+      RETURN .F.
+   ENDIF
+   hC := aCargo[ 1 ]
+
+   aAbono := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_fila, fecha_movimiento, importe_abono, forma_pago, observaciones " + ;
+      "FROM mov_clientes_detalle WHERE id_empresa=? AND tipo_movimiento='ABONO' " + ;
+      "AND origen='LIQUIDACION_SIN_REP' AND id_fila_relacionada=? " + ;
+      "AND COALESCE(estatus,'')<>'CANCELADO' ORDER BY id_fila DESC LIMIT 1" + cLock, ;
+      AppData:cIDCompany, nIdCargo ) )
+   IF ! HB_ISARRAY( aAbono ) .OR. Len( aAbono ) == 0
+      cError := "La factura " + AllTrim( hb_ValToStr( HB_HGetDef( hC, "folio_factura", "" ) ) ) + ;
+                " no tiene una liquidación sin complemento activa." + CRLF + CRLF + ;
+                "Para ver las facturas liquidadas elija Liquidadas en Mostrar."
+      RETURN .F.
+   ENDIF
+   hA := aAbono[ 1 ]
+
+   hLiq := { "id_abono"      => NumeroValor( HB_HGetDef( hA, "id_fila", 0 ) ), ;
+             "fecha"         => FechaValor( HB_HGetDef( hA, "fecha_movimiento", NIL ) ), ;
+             "importe"       => Round( NumeroValor( HB_HGetDef( hA, "importe_abono", 0 ) ), 2 ), ;
+             "forma_pago"    => AllTrim( hb_ValToStr( HB_HGetDef( hA, "forma_pago", "" ) ) ), ;
+             "observacion"   => AllTrim( hb_ValToStr( HB_HGetDef( hA, "observaciones", "" ) ) ), ;
+             "id_cliente"    => AllTrim( hb_ValToStr( HB_HGetDef( hC, "id_cliente", "" ) ) ), ;
+             "rfc"           => AllTrim( hb_ValToStr( HB_HGetDef( hC, "rfc_cliente", "" ) ) ), ;
+             "nombre"        => AllTrim( hb_ValToStr( HB_HGetDef( hC, "nombre_cliente", "" ) ) ), ;
+             "folio"         => AllTrim( hb_ValToStr( HB_HGetDef( hC, "folio_factura", "" ) ) ), ;
+             "uuid"          => AllTrim( hb_ValToStr( HB_HGetDef( hC, "uuid", "" ) ) ), ;
+             "fecha_factura" => FechaValor( HB_HGetDef( hC, "fecha_factura", NIL ) ), ;
+             "importe_cargo" => Round( NumeroValor( HB_HGetDef( hC, "importe_cargo", 0 ) ), 2 ), ;
+             "saldo_cargo"   => Round( NumeroValor( HB_HGetDef( hC, "saldo_documento", 0 ) ), 2 ), ;
+             "estatus_cargo" => Upper( AllTrim( hb_ValToStr( HB_HGetDef( hC, "estatus", "" ) ) ) ), ;
+             "lote"          => "" }
+
+   IF hLiq[ "estatus_cargo" ] == "CANCELADO"
+      cError := "El cargo de la factura " + hLiq[ "folio" ] + " está cancelado."
+      RETURN .F.
+   ENDIF
+
+   // Lote de la liquidacion (para marcarlo revertido).
+   xLote := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT lote FROM cxc_bitacora_ajustes WHERE id_empresa=? AND accion='ABONO_CREADO' " + ;
+      "AND categoria='LIQUIDACION_SIN_REP' AND id_fila=? ORDER BY id DESC LIMIT 1", ;
+      AppData:cIDCompany, hLiq[ "id_abono" ] ) )
+   IF HB_ISCHAR( xLote )
+      hLiq[ "lote" ] := AllTrim( xLote )
+   ENDIF
+
+RETURN .T.
 
 //------------------------------------------------------------------------------
 // Revisa si el cargo se puede liquidar sin complemento. Con lBloquear lee con
