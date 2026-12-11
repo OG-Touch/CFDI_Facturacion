@@ -11,6 +11,7 @@
 #pragma begindump
 
 #include "hbapi.h"
+#include "hbapierr.h"
 #include "windows.h"
 
 typedef long  ( __cdecl * __VXML_New )                                                           ( LPSTR szVersion );
@@ -114,7 +115,12 @@ HB_FUNC ( VXML_ADDRETENCION_CFDI40 )
    HINSTANCE hLib;
    __VXML_AddRetencion_Cfdi40 VXML_AddRetencion_Cfdi40;
    hLib = LoadLibrary( "VXML_x86.dll" );
-   VXML_AddRetencion_Cfdi40 = (__VXML_AddRetencion_Cfdi40) GetProcAddress(hLib, "VXML_AddRetencion_Cfdi40");
+   VXML_AddRetencion_Cfdi40 = (__VXML_AddRetencion_Cfdi40) GetProcAddress(hLib, "VXML_AddRetencion_cfdi40");
+   if( VXML_AddRetencion_Cfdi40 == NULL )
+   {
+      hb_errRT_BASE( EG_ARG, 3012, "VXML_x86.dll no tiene VXML_AddRetencion_cfdi40", HB_ERR_FUNCNAME, 0 );
+      return;
+   }
    VXML_AddRetencion_Cfdi40(hb_parnl(1), (LPSTR) hb_parc(2), (LPSTR) hb_parc(3));
 }
 
@@ -123,7 +129,13 @@ HB_FUNC ( VXML_ADDCONCEPTORETENCION_CFDI40 )
    HINSTANCE hLib;
    __VXML_AddConceptoRetencion_Cfdi40 VXML_AddConceptoRetencion_Cfdi40;
    hLib = LoadLibrary( "VXML_x86.dll" );
-   VXML_AddConceptoRetencion_Cfdi40 = (__VXML_AddConceptoRetencion_Cfdi40) GetProcAddress(hLib, "VXML_AddConceptoRetencion_Cfdi40");
+   VXML_AddConceptoRetencion_Cfdi40 = (__VXML_AddConceptoRetencion_Cfdi40) GetProcAddress(hLib, "VXML_AddConceptoRetencion_cfdi40");
+   // La DLL exporta "_cfdi40" (minuscula); con "_Cfdi40" GetProcAddress daba NULL y GPF.
+   if( VXML_AddConceptoRetencion_Cfdi40 == NULL )
+   {
+      hb_errRT_BASE( EG_ARG, 3012, "VXML_x86.dll no tiene VXML_AddConceptoRetencion_cfdi40", HB_ERR_FUNCNAME, 0 );
+      return;
+   }
    VXML_AddConceptoRetencion_Cfdi40(hb_parnl(1), (LPSTR) hb_parc(2), (LPSTR) hb_parc(3), (LPSTR) hb_parc(4), (LPSTR) hb_parc(5), (LPSTR) hb_parc(6));
 }
 
