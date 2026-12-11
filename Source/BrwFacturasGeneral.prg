@@ -2589,7 +2589,6 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaGeneral
                      "UPDATE facturas_historico SET acuse_sat=?,estatus='X',vigente='X' " + ;
                      "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
      AppData:oMySqlMain:Execute( cSQLQuery )
-     MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
      ::oSQLHistorico:RefreshCurrent()
      ::oBrwFacturasMod:Refresh()
   ENDIF

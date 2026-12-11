@@ -68,8 +68,7 @@ FUNCTION CancelarCFDI_SAT( oParent, cUUID, cFolio, cRFCReceptor, nTotal, cNombre
    hRes := CancelarUUID_PAC( cUUID, cMotivo, cFolioSust, cRFCReceptor, nTotal, cFileLog, cAcuseXML )
    Wait_Off()
 
-   MsgInfo( hRes[ "mensaje" ] + IIF( Empty( hRes[ "estado" ] ), "", CRLF + CRLF + "Consulta en el SAT: " + hRes[ "estado" ] ), ;
-            "Cancelación de CFDI" )
+   MostrarResultadoCancelacion( hRes, cFolio, cUUID, cAcuseXML )
 
    // Solo con cancelacion confirmada.
    IF hRes[ "resultado" ] == 202
@@ -128,6 +127,63 @@ STATIC FUNCTION CancelarConfirmar( cFolio, cUUID, cRFC, nTotal, cMotivo, cUUIDSu
 
 RETURN Do( "CONFIRMARACCION", "Cancelar ante el SAT el CFDI " + cFolio, aLineas, ;
            "Cancelar CFDI", "Regresar", .T. )
+
+//------------------------------------------------------------------------------
+// Una sola ventana con el resultado de la cancelacion (en lugar del mensaje del
+// PAC mas "CANCELACION EXITOSA" de cada pantalla):
+//   202 -> cancelacion exitosa (folio, UUID, estado en el SAT, acuse).
+//   201 -> en proceso: el receptor debe aceptarla; la factura sigue vigente.
+//   otro -> aviso de que no se cancelo, con el mensaje del PAC.
+// Llamada dinamica a ModConfirmarAccion: si el exe no la incluye (FyV), MsgInfo.
+//------------------------------------------------------------------------------
+FUNCTION MostrarResultadoCancelacion( hRes, cFolio, cUUID, cAcuse )
+   LOCAL nResult := hRes[ "resultado" ]
+   LOCAL cMensaje := AllTrim( hb_ValToStr( hRes[ "mensaje" ] ) )
+   LOCAL cEstado  := AllTrim( hb_ValToStr( hRes[ "estado" ] ) )
+   LOCAL aHecho := {}, aPend := {}
+
+   cFolio := IIF( HB_ISCHAR( cFolio ), AllTrim( cFolio ), "" )
+   cUUID  := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
+
+   IF !hb_IsFunction( "RESULTADOACCION" )
+      MsgInfo( cMensaje + IIF( Empty( cEstado ), "", CRLF + CRLF + "Consulta en el SAT: " + cEstado ), ;
+               "Cancelación de CFDI" )
+      RETURN NIL
+   ENDIF
+
+   IF nResult == 202 .OR. nResult == 201
+      AAdd( aHecho, { "Folio", cFolio, "V" } )
+      AAdd( aHecho, { "UUID", cUUID } )
+      IF !Empty( cEstado )
+         AAdd( aHecho, { "Estado en el SAT", cEstado, "V" } )
+      ENDIF
+      IF !Empty( hb_ValToStr( hRes[ "pac" ] ) )
+         AAdd( aHecho, { "PAC", hb_ValToStr( hRes[ "pac" ] ) } )
+      ENDIF
+      IF !Empty( cMensaje )
+         AAdd( aHecho, "" )
+         AAdd( aHecho, "Respuesta del PAC: " + cMensaje )
+      ENDIF
+   ENDIF
+
+   DO CASE
+   CASE nResult == 202
+      IF HB_ISCHAR( cAcuse ) .AND. !Empty( cAcuse )
+         AAdd( aHecho, "" )
+         AAdd( aHecho, "Acuse guardado en: " + cAcuse )
+      ENDIF
+      Do( "RESULTADOACCION", "Cancelación exitosa: CFDI " + cFolio, aHecho )
+   CASE nResult == 201
+      AAdd( aPend, "El receptor debe aceptar la cancelación. La factura sigue VIGENTE " + ;
+                   "(reloj naranja) hasta que responda; consulte el estatus más tarde." )
+      Do( "RESULTADOACCION", "Cancelación en proceso: CFDI " + cFolio, aHecho, aPend )
+   OTHERWISE
+      Do( "AVISOGRANDE", "Folio: " + cFolio + CRLF + "UUID: " + cUUID + CRLF + CRLF + cMensaje + ;
+                         IIF( Empty( cEstado ), "", CRLF + CRLF + "Consulta en el SAT: " + cEstado ), ;
+          "No se canceló el CFDI " + cFolio )
+   ENDCASE
+
+   RETURN NIL
 
 //------------------------------------------------------------------------------
 // Cancelacion central (pendiente #27). Elige el PAC con EsPacSW():

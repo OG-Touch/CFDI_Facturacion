@@ -2488,9 +2488,8 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
         hRes:= CancelarUUID_PAC( cUUID, cMotivo, cFolioSust, cRFCReceptor, nTotalFact, cFileLog, cAcuseXML )
         nResult:= hRes[ "resultado" ]
         Wait_Off()
-        MsgInfo( hRes[ "mensaje" ] + ;
-                 IIF( Empty( hRes[ "estado" ] ), "", CRLF + CRLF + "Consulta en el SAT: " + hRes[ "estado" ] ), ;
-                 "Cancelación de CFDI" )
+        // Una sola ventana con el resultado (OreganoCancelar.prg).
+        MostrarResultadoCancelacion( hRes, cFolio, cUUID, cAcuseXML )
 
         IF nResult == 202
              // Con parametros: concatenada, MariaDB quitaba las "\" de la ruta.
@@ -2498,8 +2497,6 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
                          "acuse_sat=?,estatus='X',vigente='X' WHERE uuid=? AND id_empresa=?", ;
                          cAcuseXML, cUUID, AppData:cIDCompany )
              AppData:oMySqlMain:Execute(cSQLQuery)
-             MsgBoxOG( "Factura", ; // cTexto
-                       "La Cancelación del CFDI "+cUUID+CRLF+cAcuseXML,"CANCELACIÓN EXITOSA!",,,.F.)
              // Cuentas por Cobrar: REP -> CancelarPagoCxC (revierte abonos y
              // reconstruye el maestro); factura/NC -> CancelarFacturaCxC. Misma
              // funcion que al confirmar una cancelacion pendiente (OreganoCancelar).
