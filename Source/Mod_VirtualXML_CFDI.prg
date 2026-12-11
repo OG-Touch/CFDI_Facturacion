@@ -386,13 +386,11 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
         GuardarXmlPac( "facturas_historico", ::oSQLHistorico:folio_factura, AppData:cIDCompany, hb_MemoRead( cFileXML ) )
         // REP: marcar TIMBRADO sus pagos de CxC (no hace nada si no es REP de CxC; avisa si falla).
         ActualizarPagosCxCDeREP( aCFDI[7], .T. )
-        MsgBoxOG( "Timbrado con VirtualXML" + IIF( cUserDemo == "demo", " (pruebas)", " (producción)" ), ;
-                  "Timbrado con VirtualXML" + IIF( cUserDemo == "demo", " (pruebas)", " (producción)" ) + CRLF + CRLF + ;
-                  "Folio Interno:       " + ;
-                  ::oSQLHistorico:folio_factura + CRLF + ;
-                  "UUID Fiscal..: " + aCFDI[7] + CRLF + ;
-                  "Fecha-Hora...: " + aCFDI[8], ;
-                  "Factura <TIMBRADA> Exitosamente!",,,.T. )
+        // Resultado con la ventana grande (ModConfirmarAccion), igual que con SW.
+        IF !TimbrarSilencioso()
+           ResultadoTimbradoCFDI( ::oSQLHistorico, ::oSQLHistorico:folio_factura, aCFDI[7], ;
+                                  ::oSQLHistorico:rfc_cliente, aCFDI[8], cUserDemo == "demo", "VirtualXML" )
+        ENDIF
      ENDIF
   ENDIF
   VXml_Free( hPtrXML )

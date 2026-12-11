@@ -139,6 +139,49 @@ FUNCTION ConfirmarTimbradoCFDI( oHist )
    RETURN ConfirmarAccion( "Timbrar " + cDoc + " " + cFolio, aLineas, "Timbrar", "Regresar", .F. )
 
 //------------------------------------------------------------------------------
+// Ventana de resultado despues de timbrar (SW Sapiens y VirtualXML; SIA, OG,
+// Rozep, SOS): documento, folio, cliente, RFC, total, UUID, fecha-hora y ambiente.
+//------------------------------------------------------------------------------
+FUNCTION ResultadoTimbradoCFDI( oHist, cFolio, cUUID, cRFC, cFecha, lPruebas, cPAC )
+   LOCAL cTipo := "", cDoc, aHecho := {}
+
+   cFolio := IIF( HB_ISCHAR( cFolio ), AllTrim( cFolio ), "" )
+   IF oHist:FieldExist( "tipo_comprobante" ) .AND. HB_ISCHAR( oHist:tipo_comprobante )
+      cTipo := AllTrim( oHist:tipo_comprobante )
+   ENDIF
+   DO CASE
+   CASE cTipo == "E"
+      cDoc := "Nota de crédito"
+   CASE cTipo == "P"
+      cDoc := "Complemento de pago"
+   CASE cTipo == "T"
+      cDoc := "Traslado"
+   OTHERWISE
+      cDoc := "Factura"
+   ENDCASE
+
+   AAdd( aHecho, { "Folio", cFolio, "V" } )
+   IF HB_ISCHAR( oHist:nom_cliente )
+      AAdd( aHecho, { "Cliente", AllTrim( oHist:nom_cliente ), "V" } )
+   ENDIF
+   AAdd( aHecho, { "RFC", IIF( HB_ISCHAR( cRFC ), AllTrim( cRFC ), "" ) } )
+   IF cTipo != "P" .AND. HB_ISNUMERIC( oHist:total )
+      AAdd( aHecho, { "Total", oHist:total, .T. } )
+   ENDIF
+   AAdd( aHecho, { "UUID", IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" ) } )
+   AAdd( aHecho, { "Fecha-hora", IIF( HB_ISCHAR( cFecha ), AllTrim( cFecha ), "" ) } )
+   AAdd( aHecho, "" )
+   IF lPruebas
+      AAdd( aHecho, "AMBIENTE DE PRUEBAS de " + cPAC + ": el CFDI no tiene validez fiscal." )
+   ELSE
+      AAdd( aHecho, "Timbrado ante el SAT con " + cPAC + " (producción)." )
+   ENDIF
+
+   ResultadoAccion( "Timbrado exitoso: " + cDoc + " " + cFolio, aHecho )
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
 // Texto de un Msg* -> renglones (los CRLF separan renglones).
 //------------------------------------------------------------------------------
 STATIC FUNCTION ConfLineasTexto( xTexto )
