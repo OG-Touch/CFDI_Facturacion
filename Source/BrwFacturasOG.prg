@@ -12014,14 +12014,20 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturasOG
 
    IF ::oNE_Sumatoria:Value== 0 .OR. ::oNE_TotalGeneral:Value==0
       Wait_Off()
-      MsgBoxOG( "Factura incorrecta!","LOS CONCEPTOS ESTAN CEROS, VERIFIQUE POR FAVOR!" )
-      WITH OBJECT ::oSQLDetalle
-         :GoTop()
-         DO WHILE !:Eof()
-            :Delete()
-            :Skip()
-         ENDDO
-      END WITH
+      // Al editar no se borran los conceptos: la factura ya existia (reporte SUC05,
+      // 2026-12-11: la factura quedaba en blanco). Solo se avisa.
+      IF HB_ISSTRING( ::oGB_Aceptar:Cargo ) .AND. ::oGB_Aceptar:Cargo == "EditRecord"
+         MsgBoxOG( "Factura incorrecta!","LOS TOTALES SALIERON EN CEROS. NO SE BORRO NINGUN CONCEPTO, REVISE LOS CONCEPTOS Y VUELVA A DAR ACEPTAR" )
+      ELSE
+         MsgBoxOG( "Factura incorrecta!","LOS CONCEPTOS ESTAN CEROS, VERIFIQUE POR FAVOR!" )
+         WITH OBJECT ::oSQLDetalle
+            :GoTop()
+            DO WHILE !:Eof()
+               :Delete()
+               :Skip()
+            ENDDO
+         END WITH
+      ENDIF
       RETURN NIL
    ENDIF
 
