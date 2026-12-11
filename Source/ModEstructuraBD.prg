@@ -577,6 +577,20 @@ STATIC FUNCTION EstructuraPasos()
             "INDEX idx_empresa_fecha ( id_empresa, fecha ), " + ;
             "INDEX idx_empresa_folio ( id_empresa, folio ) " + ;
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" } } } )
+
+   // Paso 29: columnas de impuestos del documento relacionado en det_complemento_pagos.
+   // Bases viejas (SIA SUC03, 2026-12-11) no tienen subtotal_iva: Facturas SIA fallaba
+   // al leer los documentos relacionados del REP (TimerCount). Mismo tipo que en MOEL.
+   AAdd( aPasos, { 29, "REP: columnas de impuestos en det_complemento_pagos", { ;
+      { "det_complemento_pagos", "ALTER TABLE det_complemento_pagos " + ;
+                                 "ADD COLUMN IF NOT EXISTS iva_pago DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS iva_porciento DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS iva_retenido DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS isr_porciento DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS isr_retenido DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS subtotal_iva DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS subtotal_isr DECIMAL(13,3) DEFAULT 0.000, " + ;
+                                 "ADD COLUMN IF NOT EXISTS subtotal_pago DECIMAL(13,3) DEFAULT 0.000" } } } )
    RETURN aPasos
 
 //------------------------------------------------------------------------------
