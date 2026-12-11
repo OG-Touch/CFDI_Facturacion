@@ -121,7 +121,11 @@ Paso 24 (913f866), ModAutorizaciones.prg (ca82f61, 5feb259, 6571c8a), Remisiones
 - Autorizar = contraseña de CxC → `autorizado_por`='CxC' (ya no vuelve a pedir) y `bitacora_autorizaciones`.
 - Se configura en Empresas, pestaña "Cuentas por cobrar" (pantalla de Empresas en 6 pestañas, d324f35;
   correo con botón a Configurar correo; campos SMTP viejos quitados de esa pantalla).
-Falta: probar en copia AVISO / BLOQUEO / APAGADO; Etapa 2 (usuarios con PIN y rol, capturado_por, vendedor).
+Etapa 2 escrita 2026-12-11: paso 30 tabla usuarios_cfdi (dbe12ca); PIN y roles en AutorizarOperacion (39adace);
+  pantalla Usuarios y PIN en Empresas > Cuentas por cobrar (3dd7913); Remisiones PIN al abrir/grabar, vendedor ve lo suyo,
+  capturado_por, cambio de vendedor a bitácora (e7de0cf); Facturas SIA igual (8303e0a).
+  NO dar de alta usuarios en MOEL hasta probar en copia. Cobranza PPD y reportes CxC aún no filtran por vendedor.
+Falta: probar en copia AVISO / BLOQUEO / APAGADO y la Etapa 2 completa (usuarios, PIN, roles, filtros).
 
 ## 0b. Abono de 289,738.93 de CARLOS GUTEMBERG MORENO (MOEC900220Q87) — contadora
 La NC B00047123 (25/11, 16,590.73, devolución) se timbró SIN relación y antes que la factura B00047219
