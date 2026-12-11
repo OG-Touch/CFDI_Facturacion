@@ -548,7 +548,7 @@ METHOD DistribuirAbono() CLASS TFormAbonosCxC
       nSaldo := ::oMemDetalleAbonos:saldo_documento
 
       IF nRestante > 0
-         nAplicar := Min( nSaldo, nRestante )
+         nAplicar := Round( Min( nSaldo, nRestante ), 2 )
       ELSE
          nAplicar := 0
       ENDIF
@@ -557,7 +557,10 @@ METHOD DistribuirAbono() CLASS TFormAbonosCxC
       ::oMemDetalleAbonos:aplicar := nAplicar
       ::oMemDetalleAbonos:Update()
 
-      nRestante := nRestante - nAplicar
+      // Redondeo a centavos: sin el, al liquidar justo las primeras facturas
+      // quedaba un residuo (1E-12) que se aplicaba a la siguiente con 0.00 y el
+      // complemento salia con BaseDR 0.00 (GML, pago 30, 2026-12-11).
+      nRestante := Round( nRestante - nAplicar, 2 )
 
       ::oMemDetalleAbonos:Skip()
 
@@ -761,6 +764,14 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
       !( ValType( ::oMemDetalleAbonos:aData[ 1, 11 ] ) == "N" .AND. ::oMemDetalleAbonos:aData[ 1, 11 ] > 0 )
       ::DistribuirAbono()
    ENDIF
+
+   // Importes a aplicar en centavos: un residuo menor a 0.005 queda en 0 y
+   // esa factura no entra en el abono ni en el complemento.
+   FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
+      IF ValType( aRegistro[ 11 ] ) == "N"
+         aRegistro[ 11 ] := Round( aRegistro[ 11 ], 2 )
+      ENDIF
+   NEXT
 
    FOR EACH aRegistro IN ::oMemDetalleAbonos:aData
       IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
