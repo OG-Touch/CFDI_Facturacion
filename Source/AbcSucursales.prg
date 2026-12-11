@@ -1029,4 +1029,25 @@ METHOD CrearControlCredito() CLASS TFormSucursales
       :Create()
    END
 
+   // Usuarios con PIN (control de credito, etapa 2): ModAutorizaciones.prg, UsuariosCFDI().
+   // Fuera del grupo para que funcione sin entrar a editar la empresa.
+   WITH OBJECT TButton():New( ::oFolderPage5 )
+      :SetBounds( 10, 282, 200, 34 )
+      :cText := "Usuarios y PIN..."
+      :lParentFont := .F.
+      :oFont := oFontB
+      :OnClick := {|| UsuariosCFDI() }
+      :Create()
+   END
+   WITH OBJECT TLabel():New( ::oFolderPage5 )
+      :SetBounds( 220, 282, 600, 34 )
+      :cText := "Alta de usuarios, rol y PIN para autorizar. Sin usuarios, se usa la contraseña de Cuentas por Cobrar."
+      :lParentFont := .F.
+      :oFont := oFont
+      :nClrText := RGB( 90, 90, 90 )
+      :nVAlignment := vaCENTER
+      :lAutoSize := .F.
+      :Create()
+   END
+
 RETURN Nil
