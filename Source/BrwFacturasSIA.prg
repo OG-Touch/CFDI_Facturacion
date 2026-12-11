@@ -3316,7 +3316,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
                    "id_empresa='"   + AppData:cIDCompany + "' AND " + ;
                    "fecha_factura>='" + DToS(dFechaUno) + "' AND " + ;
                    "fecha_factura<='" + DToS(dFechaDos) + "' AND " + ;
-                   "COALESCE(estatus,'')<>'D'"
+                   "COALESCE(estatus,'')<>'D'" + SIA_FiltroVendedor( "" )
       nRecs := AppData:oMySQLMain:QueryValue( cSQLQuery )
       IF ValType( nRecs ) = "N" .AND. nRecs != ::oSQLHistorico:RecCount()
          // Misma consulta (cSelect) de Ejecutar.
@@ -5526,6 +5526,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaSIA
                    "master.fecha_factura>='" + DToS(::oED_FechaUnoFiltro:Value) + "' AND " + ;
                    "master.fecha_factura<='" + DToS(::oED_FechaDosFiltro:Value) + "' "+;
                    "AND COALESCE(master.estatus,'')<>'D' "+;
+                   SIA_FiltroVendedor( "master" ) + ;
                    "ORDER BY master.fecha_factura,master.folio_factura"
         :lOpen := .T.
         IF !:lOpen
@@ -8023,6 +8024,10 @@ METHOD BtnFilterFacturasClick( oSender ) CLASS TFormFacturaSIA
           IF !Empty(cSQLQuery) .AND. EMPTY( ALLTRIM( :oED_Folio:value ) )
              cSQLQuery+= " AND COALESCE(estatus,'')<>'D'"
           ENDIF
+          // VENDEDOR: solo sus facturas (control de credito etapa 2).
+          IF !Empty(cSQLQuery)
+             cSQLQuery+= SIA_FiltroVendedor( "" )
+          ENDIF
           IF !Empty(cSQLQuery)
              IF !Empty(:oED_FechaInicial:value) .AND. !Empty(:oED_FechaFinal:value)
                 cSQLQuery+= " AND (fecha_factura>='"+ DToS(:oED_FechaInicial:value) +"'"+;
@@ -8215,6 +8220,8 @@ METHOD CbxFiltroEspecialChange( oSender, nIndex, nOldIndex ) CLASS TFormFacturaS
                  "master.fecha_factura<='" + cFechaDos + "' AND " +  ;
                  "master.estatus='P' ORDER BY master.folio_factura"
  ENDIF
+ // VENDEDOR: solo sus facturas (control de credito etapa 2).
+ cSQLQuery:= StrTran( cSQLQuery, " ORDER BY master.folio_factura", SIA_FiltroVendedor( "master" ) + " ORDER BY master.folio_factura" )
  WITH OBJECT ::oSQLHistorico
       :Close()
       :oDataSource := AppData:oMySQLMain
@@ -9130,6 +9137,7 @@ METHOD ImportarTotalSIA( oSender, oNextCtl ) CLASS TFormFacturaSIA
 METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
    LOCAL cSQLQuery,oSQLCliente,cNotas,cNumeroMes,cPeriocidad,cNumeroAnio,cTipoCFDI,oCxC
    LOCAL cFoliosVenta,nn,cPeriodo
+   LOCAL cCapturo, cVendCli, cVendDoc, cFolioCap, dFechaCap, lDisplay
 
    IF ::oBrwDetalle:nLen = 0
       MsgStop( "NO HAY DETALLE DE CONCEPTO y/o PRODUCTOS" )
@@ -9145,6 +9153,17 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
       ::oED_Regimen:SetFocus(.T.)
       RETURN .F.
    ENDIF
+   // Quien captura (control de credito etapa 2): con usuarios activos se pide su
+   // PIN; si no se da, la captura sigue abierta. Sin usuarios cCapturo = "".
+   cCapturo := UsuarioQueCaptura( "Grabar factura - PIN de quien captura" )
+   IF cCapturo == NIL
+      RETURN .F.
+   ENDIF
+   cFolioCap := ::FolioCaptura()
+   dFechaCap := ::FechaCaptura()
+   // Vendedor del cliente (Cargo, al elegir el cliente) y el de la factura.
+   cVendCli  := IIF( HB_ISCHAR( ::oED_Vendedor:Cargo ), AllTrim( ::oED_Vendedor:Cargo ), "" )
+   cVendDoc  := AllTrim( hb_ValToStr( IIF( ::oED_Vendedor:Value == NIL, "", ::oED_Vendedor:Value ) ) )
    // Control de credito (ModAutorizaciones): factura de ingreso PPD = a credito.
    // AVISO: informa y sigue. BLOQUEO: solo con autorizacion (queda en la factura).
    IF ::oCbxTipoComprobante:nIndex == 1 .AND. AllTrim( hb_ValToStr( ::oED_MetodoDePago:Value ) ) == "PPD"
@@ -9244,6 +9263,24 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
                   "fecha_factura='"+ DToS(::oED_FechaFactura:Value)+"' AND "+;
                   "id_empresa='"   + AppData:cIDCompany + "'"
       AppData:oMySQLMain:Execute( cSQLQuery )
+   ENDIF
+   // capturado_por: el primero que la grabo con su PIN (no se sobreescribe).
+   IF ! Empty( cCapturo ) .AND. ! Empty( cFolioCap )
+      lDisplay := AppData:oMySQLMain:lDisplayErrors
+      AppData:oMySQLMain:lDisplayErrors := .F.
+      AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+         "UPDATE facturas_historico SET capturado_por=? " + ;
+         "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=? AND COALESCE(capturado_por,'')=''", ;
+         cCapturo, AppData:cIDCompany, cFolioCap, DToS( dFechaCap ) ) )
+      AppData:oMySQLMain:lDisplayErrors := lDisplay
+   ENDIF
+   // Cambio del vendedor que trae el cliente: queda en la bitacora quien lo cambio.
+   IF ! Empty( cVendCli ) .AND. ! ( cVendDoc == cVendCli ) .AND. ! Empty( cFolioCap )
+      BitacoraRegistro( "CAMBIO_VENDEDOR", cCapturo, ;
+         { "tipo_documento" => "FACTURA", "folio" => cFolioCap, "fecha_documento" => dFechaCap, ;
+           "id_cliente" => SIA_Txt( ::oNE_ClaveCliente:Value ), "rfc_cliente" => SIA_Txt( ::oED_RFC:Value ), ;
+           "motivo" => "Vendedor del cliente " + cVendCli + ", en la factura " + ;
+                       IIF( Empty( cVendDoc ), "sin vendedor", cVendDoc ) } )
    ENDIF
    // MOEL: el cliente se queda con los ultimos dias de credito y el ultimo
    // vendedor de su factura, para que la siguiente ya los traiga. Si la
@@ -13388,3 +13425,18 @@ STATIC FUNCTION SIA_ConfirmarCancelacion( oFact, cFolio, cUUID, cRFC, nTotal, cM
 
 RETURN ConfirmarAccion( "Cancelar ante el SAT el CFDI " + cFolio, aLineas, ;
                         "Cancelar CFDI", "Regresar", .T. )
+
+//------------------------------------------------------------------------------
+// Control de credito etapa 2: si quien abrio Facturas con su PIN es VENDEDOR,
+// condicion SQL para ver solo sus facturas (" AND TRIM(alias.id_vendedor)='...'");
+// los demas roles, o sin usuarios, "". cAlias: "master" o "" (sin alias).
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_FiltroVendedor( cAlias )
+   LOCAL hUsu := UsuarioSesion( "FACTURAS" ), cVend
+
+   IF ! HB_ISHASH( hUsu ) .OR. ! hb_HGetDef( hUsu, "rol", "" ) == "VENDEDOR"
+      RETURN ""
+   ENDIF
+   cVend := StrTran( AllTrim( hb_ValToStr( hb_HGetDef( hUsu, "id_vendedor", "" ) ) ), "'", "''" )
+
+RETURN " AND TRIM(" + IIF( Empty( cAlias ), "", cAlias + "." ) + "id_vendedor)='" + cVend + "' "

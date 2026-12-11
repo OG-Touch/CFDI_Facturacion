@@ -590,10 +590,15 @@ METHOD ModFacturacion( oSender,nItem ) CLASS TFormMenu
          ::AbreDbfSIA()
      ENDIF
      IF ! ChkFormOpened( "TFormFacturaSIA" )
+        // Control de credito etapa 2: con usuarios activos, PIN de quien abre
+        // Facturas (el VENDEDOR solo ve lo suyo). Sin usuarios no pide nada.
+        Wait_Off()
+        IF IdentificarUsuarioPantalla( "FACTURAS", "Facturación - PIN de usuario" )
         WITH OBJECT ::oMenuFAC:= TFormFacturaSIA():New(Self)
              :nShowMode:= smMAXIMIZE
              :Show()
         END WITH
+        ENDIF
      ENDIF
      Wait_Off()
   ELSEIF cTipoSoftware=="SOS"
