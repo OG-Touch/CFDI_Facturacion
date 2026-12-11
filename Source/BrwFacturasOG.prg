@@ -1844,7 +1844,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturasOG
    ::oFolderPage9:lEnabled:= .F.
    ::oFP_FoliosCuenta:lEnabled:= .F.
 
-   IF ::oSQLHistorico:anticipo_concepto!="Manual"
+   IF ! OG_EsManual( ::oSQLHistorico:anticipo_concepto )
       ::oFolderItemsCaptura:Cargo:= NIL
       ::oFolderItemsCaptura:nIndex:= 1
       ::oFP_FoliosCuenta:lEnabled:= .T.
@@ -12117,7 +12117,7 @@ METHOD ActualizaMesasTouch() CLASS TFormFacturasOG
          ENDIF
       ENDIF
    ELSEIF ::oGB_Aceptar:cargo == "EditRecord"
-      IF ::oED_IVA:Cargo=="Manual" .OR. ::oSQLHistorico:anticipo_concepto=="Manual"
+      IF OG_EsManual( ::oED_IVA:Cargo ) .OR. OG_EsManual( ::oSQLHistorico:anticipo_concepto )
          ::CalculaTotal( .T. )
       ENDIF
       IF ::oSQLHistorico:lOnEdit()
@@ -15353,3 +15353,9 @@ STATIC FUNCTION OG_ResumenTimbrarVarias( nOk, nTotalOk, aFallas )
                     aHecho, aPendiente )
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// .T. si el valor es el texto "Manual" (tolera NIL, numeros u otros tipos:
+// en algunas bases anticipo_concepto no es texto y "==" daba BASE/1070)
+STATIC FUNCTION OG_EsManual( xValor )
+RETURN HB_ISSTRING( xValor ) .AND. AllTrim( xValor ) == "Manual"
