@@ -500,9 +500,6 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD FormShow( oSender ) CLASS TFormRemisiones
    ::nCuantosPDF:= 0
-   // La lista ocupa el 70% del ancho y los articulos el resto, para que en
-   // 1024 x 768 se vean los dos (el divisor sigue moviendose a mano).
-   ::oBV_Browses:nWidth := Max( 500, Int( ::oFolderPage1:nWidth * 0.70 ) )
    wait_off()
    // Ya con la ventana a la vista: vuelve a aplicar resumen oculto/visible (al
    // mostrarse la pagina los controles hijos pueden volver a aparecer).

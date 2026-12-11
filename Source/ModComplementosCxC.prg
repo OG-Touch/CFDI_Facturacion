@@ -73,17 +73,6 @@ METHOD FormInitialize( oSender ) CLASS TFormComplementosCxC
 
    HB_SYMBOL_UNUSED( oSender )
 
-   // Monitores de 1024 x 768 (MOEL): la ventana mide 1196 de ancho y no cabia.
-   // No pasa del tamano de la principal; la lista de clientes queda mas angosta y
-   // la de pagos se ajusta sola (alCLIENT).
-   IF ::nWidth > Application:oMainForm:nWidth - 20
-      ::nWidth := Max( 800, Application:oMainForm:nWidth - 20 )
-      ::oSH_Clientes:nWidth := 300
-   ENDIF
-   IF ::nHeight > Application:oMainForm:nHeight - 20
-      ::nHeight := Max( 500, Application:oMainForm:nHeight - 20 )
-   ENDIF
-
    // ------------------------------------------------------------
    // Clientes con pagos PENDIENTES (sin complemento).
    // ------------------------------------------------------------

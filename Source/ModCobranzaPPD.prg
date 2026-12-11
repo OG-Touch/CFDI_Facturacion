@@ -94,8 +94,6 @@ ENDCLASS
 //------------------------------------------------------------------------------
 METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
 
-   LOCAL aBtn
-
    ::Super:New( oParent )
    ::oSIA := oSIA
    ::nAlign := alCLIENT
@@ -151,20 +149,6 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :Create()
    END
 
-   // Monitores de MOEL con poca resolucion: botones angostos con el texto en dos
-   // renglones (misma letra del .xfm) y la barra mas alta. Se cambia aqui para no
-   // tocar el .xfm.
-   ::oBV_Botones:nHeight := 48
-   FOR EACH aBtn IN { { ::oBtnRegistrarPago, 95,  "Registrar" + CRLF + "pago" }, ;
-                      { ::oBtnGenerarComp,   115, "Generar" + CRLF + "complemento" }, ;
-                      { ::oBtnTimbrarComp,   115, "Timbrar" + CRLF + "complemento" }, ;
-                      { ::oBtnVerComp,       115, "Ver" + CRLF + "complementos" }, ;
-                      { ::oBtnEstadoCuenta,  95,  "Estado" + CRLF + "de cuenta" }, ;
-                      { ::oBtnAntiguedad,    110, "Antigüedad" + CRLF + "de saldos" } }
-      aBtn[ 1 ]:lMultiLine := .T.
-      aBtn[ 1 ]:cText      := aBtn[ 3 ]
-      aBtn[ 1 ]:nWidth     := aBtn[ 2 ]
-   NEXT
    ::oBrwPPD:OnDrawCell := {| oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect | ;
                            ::BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, @nImage, @nClrText, @nClrPane, nState, hDC, aRect ) }
 
@@ -585,10 +569,6 @@ METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
       :cRFCCliente    := AllTrim( hb_ValToStr( ::oSQLPPD:rfc_cliente ) )
       :lDesdeSIA      := .T.
       :New( ::oSIA )
-      // Centrada en la ventana principal (no en la de SIA); ver PPD_Posicion.
-      :lCentered := .F.
-      :nLeft := PPD_Posicion( Application:oMainForm:nLeft, Application:oMainForm:nWidth, :nWidth )
-      :nTop  := PPD_Posicion( Application:oMainForm:nTop, Application:oMainForm:nHeight, :nHeight )
       :ShowModal()
       cFolioNuevo := :cFolioComplemento
       lTimbrar    := :lTimbrarAhora
@@ -624,10 +604,6 @@ METHOD BtnGenerarComplementoClick() CLASS TCobranzaPPD
    ENDIF
 
    WITH OBJECT TFormComplementosCxC():New( ::oSIA )
-      // Centrada en la ventana principal (no en la de SIA); ver PPD_Posicion.
-      :lCentered := .F.
-      :nLeft := PPD_Posicion( Application:oMainForm:nLeft, Application:oMainForm:nWidth, :nWidth )
-      :nTop  := PPD_Posicion( Application:oMainForm:nTop, Application:oMainForm:nHeight, :nHeight )
       :ShowModal()
       :End()
    END WITH
@@ -956,15 +932,6 @@ RETURN IIF( ValType( xValor ) == "N", xValor, Val( hb_ValToStr( xValor ) ) )
 //------------------------------------------------------------------------------
 STATIC FUNCTION TextoFR( cTexto )
 RETURN "'" + StrTran( cTexto, "'", "''" ) + "'"
-
-//------------------------------------------------------------------------------
-// Posicion (izquierda o arriba) para centrar una ventana de tamanio nTam
-// sobre la ventana principal (nIni, nTotal). Si no cabe (pantallas de
-// 1024 x 768 en MOEL) queda en 0, para que no se salga por arriba ni por
-// la izquierda.
-//------------------------------------------------------------------------------
-STATIC FUNCTION PPD_Posicion( nIni, nTotal, nTam )
-RETURN Max( 0, nIni + Int( ( nTotal - nTam ) / 2 ) )
 
 //------------------------------------------------------------------------------
 // Menu de clic derecho de la lista de facturas PPD.
