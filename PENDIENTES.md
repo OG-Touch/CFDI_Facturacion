@@ -223,11 +223,19 @@ Scripts en `Scripts/Auditoria_CxC/` (ver `LEEME.txt`).
 5. Volver a correr el 13 y comparar.
 6. Si hace falta: `14_REVERSA_SALDOS` con `@lote`.
 
+**Resultado en la copia (2026-12-11, vista previa)**: 0 cargos por crear y 0 ajustes; desde 1-sep todo cuadra
+(857 facturas, $4.07 M). Antes del 1-sep: 1,097 facturas con saldo y sin REP, $4.94 M, 130 clientes
+(29 clientes nunca recibieron REP, $2.0 M). El 14 con `@aplicar = 1` solo llenaría `cxc_historico_sin_rep`.
+Excel para la contadora (fuera del repo, tiene datos de clientes):
+`E:\Claude-Proyectos\Entregables_MOEL\MOEL_Corte_Saldos_CxC_para_Contadora.xlsx` (escenarios de fecha, por cliente,
+por mes, detalle, 18 casos especiales). Esperando su decisión: A) dejar 1-sep, B) fecha más atrás, C) por cliente
+(C requiere ajustar el 14).
+
 **Decisiones abiertas**
 - `@fecha_corte`: la confirma la contadora (propuesta 1-sep-2026).
 - `@usar_insoluto_rep = 1` (por omisión): si el último REP vigente tiene insoluto 0, saldo 0
   (descuento por pronto pago). Si no: total − REP vigentes − NC con importe.
-- Revisar con la contadora los 121 saldos negativos (15) y las 241 NC sin importe.
+- Negativos (15): con `@usar_insoluto_rep = 1` quedan en 0 (REP duplicados); solo 8 NC sin importe después del corte.
 
 **Producción**: fuera de horario, con respaldo y después de revisar el diagnóstico de la copia.
 Ojo: en producción ya corrió el 16; las NC aplicadas por el 16 no deben restarse otra vez en el 14.
