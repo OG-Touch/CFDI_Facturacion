@@ -7,6 +7,7 @@
 
 // Ultimo error de timbrado (cfdi_timbrar / cfdi_error)
 STATIC s_cErrorCFDI := ""
+STATIC s_lTimbrarSilencioso := .F.
 
 /*-----------------------------------------------------------------------------------------------*/
 FUNCTION OXML_Crear()
@@ -959,3 +960,15 @@ FUNCTION TimbrarConPAC( oForm, bVirtualXML )
       RETURN SW_Sapiens_Cfdi40( oForm, PacEsPruebas( cPAC ) )
    ENDIF
    RETURN Eval( bVirtualXML )
+
+/*-----------------------------------------------------------------------------------------------*/
+// Timbrado sin la ventana de resultado (timbrar varias facturas a la vez: el formulario
+// muestra un resumen al final). Sin parametro solo consulta; con parametro lo cambia.
+// Devuelve el valor anterior.
+FUNCTION TimbrarSilencioso( lNuevo )
+   LOCAL lAnterior := s_lTimbrarSilencioso
+
+   IF HB_ISLOGICAL( lNuevo )
+      s_lTimbrarSilencioso := lNuevo
+   ENDIF
+   RETURN lAnterior

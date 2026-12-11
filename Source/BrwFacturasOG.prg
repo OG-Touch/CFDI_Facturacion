@@ -13724,6 +13724,7 @@ RETURN Nil
 METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    LOCAL lTimbrado,oSQLRecno,cSQLQuery,lVs40,cField_XML,lExistePath,nPos,cFileTmp,Handle
    LOCAL nRecordCurrent,lCodigoPostal,nRecord,lNoSeTimbro,cCommand,aSelected,nLenSelected
+   LOCAL nOk := 0, nTotalOk := 0, aFallas := {}, lSilencioAnt, oErr
 
    Wait_On("Localizando carpeta de XMLs..")
    cSQLQuery:= "SELECT path_filexml FROM cat_empresas WHERE id_empresa='" + AppData:cIdCompany + "'"
@@ -13755,6 +13756,9 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
       aSelected:= AClone(::oBrwFacturasMod:aSelected)
       nLenSelected:= Len( aSelected )
       Wait_On("Iniciando timbrado.. Por Favor Espere..","CFDI Oregano")
+      // Sin la ventana de resultado por factura: resumen al final (TimbrarSilencioso).
+      lSilencioAnt := TimbrarSilencioso( .T. )
+      TRY
       FOR nRecord:= 1 TO nLenSelected
           ::oSQLHistorico:GoTo( aSelected[nRecord] )
           IF ::oSQLHistorico:UUID == NIL .OR. Empty( ::oSQLHistorico:UUID )
@@ -13781,9 +13785,25 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
              lTimbrado:= TimbrarConPAC( Self, {|| VXML_CFDI_OG( Self ) } )
              // VXML_CFDI_OG( Self )
              ::oSQLHistorico:RefreshCurrent()
+             IF HB_ISLOGICAL( lTimbrado ) .AND. lTimbrado
+                nOk++
+                IF HB_ISNUMERIC( ::oSQLHistorico:total )
+                   nTotalOk += ::oSQLHistorico:total
+                ENDIF
+             ELSE
+                AAdd( aFallas, OG_Txt( ::oSQLHistorico:folio_factura ) + "  " + ;
+                               Left( OG_Txt( ::oSQLHistorico:nom_cliente ), 40 ) )
+             ENDIF
           ENDIF
       NEXT
+      CATCH oErr
+         TimbrarSilencioso( lSilencioAnt )
+         Wait_Off()
+         Eval( ErrorBlock(), oErr )
+      END TRY
+      TimbrarSilencioso( lSilencioAnt )
       Wait_Off()
+      OG_ResumenTimbrarVarias( nOk, nTotalOk, aFallas )
       ::Enable()
       ::oSQLHistorico:Refresh()
       ::oBrwFacturasMod:aSelected:= {}
@@ -15305,3 +15325,32 @@ RETURN "Se timbra ante el SAT. Ya timbrado, solo se anula con una cancelación."
 //------------------------------------------------------------------------------
 STATIC FUNCTION OG_Txt( xValor )
 RETURN IIF( HB_ISCHAR( xValor ), AllTrim( xValor ), "" )
+
+//------------------------------------------------------------------------------
+// Resumen al terminar de timbrar varias facturas (una sola ventana en lugar de
+// una por factura): cuantas se timbraron, total y las que no se timbraron.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_ResumenTimbrarVarias( nOk, nTotalOk, aFallas )
+   LOCAL aHecho := {}, aPendiente := {}, n
+
+   AAdd( aHecho, { "Facturas timbradas", AllTrim( Str( nOk ) ), "V" } )
+   IF nOk > 0
+      AAdd( aHecho, { "Total timbrado", nTotalOk, .T. } )
+   ENDIF
+   AAdd( aHecho, "" )
+   AAdd( aHecho, OG_TextoAmbientePAC() )
+
+   IF Len( aFallas ) > 0
+      AAdd( aPendiente, "No se timbraron " + AllTrim( Str( Len( aFallas ) ) ) + " (vea el error de cada una):" )
+      FOR n := 1 TO Min( Len( aFallas ), 10 )
+         AAdd( aPendiente, aFallas[ n ] )
+      NEXT
+      IF Len( aFallas ) > 10
+         AAdd( aPendiente, "... y " + AllTrim( Str( Len( aFallas ) - 10 ) ) + " más" )
+      ENDIF
+   ENDIF
+
+   ResultadoAccion( IIF( Len( aFallas ) == 0, "Timbrado terminado", "Timbrado terminado con errores" ), ;
+                    aHecho, aPendiente )
+
+RETURN NIL

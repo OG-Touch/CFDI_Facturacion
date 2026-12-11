@@ -267,12 +267,14 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
      // Copia del XML timbrado en la BD (bytes del PAC, verificada por largo).
      GuardarXmlPac( "facturas_historico", ::oSQLHistorico:folio_factura, AppData:cIDCompany, hb_MemoRead( cFileXML ) )
      Wait_Off()
+     IF !TimbrarSilencioso()   // timbrar varias: resumen al final en el formulario
      MsgBoxOG( "Timbrado con VirtualXML" + IIF( cUserDemo == "demo", " (pruebas)", " (producción)" ), ; // cTexto
                "Timbrado con VirtualXML" + IIF( cUserDemo == "demo", " (pruebas)", " (producción)" ) + CRLF + CRLF + ;
                "Folio Interno:       "+ ::oSQLHistorico:folio_factura+CRLF+;  // cMessage
                "UUID Fiscal..: " + aCFDI[1] + CRLF+;
                "Fecha-Hora...: " + aCFDI[3],;
                "Factura <TIMBRADA> Exitosamente!",,,.T.)
+     ENDIF
 
   ENDIF
   VXML_Free(hPtrXML)

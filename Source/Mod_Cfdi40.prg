@@ -530,13 +530,11 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   ActualizarPagosCxCDeREP( cUUID, .T. )
 
   Wait_Off()
-  MsgBoxOG( "Timbrado con SW Sapiens" + IIF( lPruebas, " (pruebas)", " (producción)" ), ;
-     "Timbrado con SW Sapiens" + IIF( lPruebas, " (pruebas)", " (producción)" ) + CRLF + CRLF + ;
-     "FOLIO: " + cFolioInterno + CRLF + ;
-     "UUID Fiscal: " + cUUID + CRLF + ;
-     "RFC: " + cRFCReceptor + CRLF + ;
-     "FECHA-HORA: " + cFechaSW, ;
-     "Sellado y timbrado exitoso!",,,.T. )
+  // Resultado con la ventana grande (ModConfirmarAccion). Sin ventana cuando se
+  // timbran varias a la vez (TimbrarSilencioso): el formulario da un resumen al final.
+  IF !TimbrarSilencioso()
+     SW_ResultadoTimbrado( ::oSQLHistorico, cFolioInterno, cUUID, cRFCReceptor, cFechaSW, lPruebas )
+  ENDIF
 
   RETURN .T.
 
@@ -2221,3 +2219,44 @@ STATIC FUNCTION MsgMemoGrande( cTexto, cTitulo, oParent )
   oForm:End()
 
   RETURN NIL
+
+/*-----------------------------------------------------------------------------------------------*/
+// Ventana de resultado del timbrado con SW: documento, folio, cliente, total, UUID,
+// fecha-hora y ambiente.
+STATIC FUNCTION SW_ResultadoTimbrado( oHist, cFolio, cUUID, cRFC, cFechaSW, lPruebas )
+   LOCAL cTipo := "", cDoc, aHecho := {}
+
+   IF oHist:FieldExist( "tipo_comprobante" ) .AND. HB_ISCHAR( oHist:tipo_comprobante )
+      cTipo := AllTrim( oHist:tipo_comprobante )
+   ENDIF
+   DO CASE
+   CASE cTipo == "E"
+      cDoc := "Nota de crédito"
+   CASE cTipo == "P"
+      cDoc := "Complemento de pago"
+   CASE cTipo == "T"
+      cDoc := "Traslado"
+   OTHERWISE
+      cDoc := "Factura"
+   ENDCASE
+
+   AAdd( aHecho, { "Folio", cFolio, "V" } )
+   IF HB_ISCHAR( oHist:nom_cliente )
+      AAdd( aHecho, { "Cliente", AllTrim( oHist:nom_cliente ), "V" } )
+   ENDIF
+   AAdd( aHecho, { "RFC", cRFC } )
+   IF cTipo != "P" .AND. HB_ISNUMERIC( oHist:total )
+      AAdd( aHecho, { "Total", oHist:total, .T. } )
+   ENDIF
+   AAdd( aHecho, { "UUID", cUUID } )
+   AAdd( aHecho, { "Fecha-hora", cFechaSW } )
+   AAdd( aHecho, "" )
+   IF lPruebas
+      AAdd( aHecho, "AMBIENTE DE PRUEBAS de SW Sapiens: el CFDI no tiene validez fiscal." )
+   ELSE
+      AAdd( aHecho, "Timbrado ante el SAT con SW Sapiens (producción)." )
+   ENDIF
+
+   ResultadoAccion( "Timbrado exitoso: " + cDoc + " " + cFolio, aHecho )
+
+   RETURN NIL
