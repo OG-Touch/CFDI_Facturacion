@@ -7456,14 +7456,10 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSOS
          ::SetFocus(.T.)
          RETURN .F.
       ENDIF
-      IF !MsgBoxOG( "Timbrar Factura Electónica Versión 4.0", ;
-                    "FOLIO.: "+::oSQLHistorico:folio_factura+CRLF+;
-                    "FECHA.: "+DToC(::oSQLHistorico:fecha_factura)+CRLF+;
-                    "RFC...: "+::oSQLHistorico:rfc_cliente+CRLF+;
-                    "NOMBRE: "+::oSQLHistorico:nom_cliente,,"YESNO" )
-            ::SetFocus(.T.)
-            RETURN .F.
-       ENDIF
+      IF !ConfirmarTimbradoCFDI( ::oSQLHistorico )
+         ::SetFocus(.T.)
+         RETURN .F.
+      ENDIF
        ::oTimerCount:Stop()
        lCodigoPostal:= .F.
        Wait_On("Timbrando Factura.. Por Favor Espere..","CFDI Oregano")

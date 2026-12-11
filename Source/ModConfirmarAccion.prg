@@ -96,6 +96,49 @@ FUNCTION PreguntaGrande( xTexto, cTitulo, cSi, cNo, lEnterNo )
                        ConfLineasTexto( xTexto ), NIL, cSi, cNo, .F., NIL, NIL, NIL, lEnterNo )
 
 //------------------------------------------------------------------------------
+// Confirmacion antes de timbrar un CFDI de facturas_historico (Rozep, SOS):
+// tipo de documento, folio, fecha, RFC, cliente, metodo de pago, total y
+// ambiente del PAC. Las validaciones van antes. No es irreversible (Enter = Timbrar).
+//------------------------------------------------------------------------------
+FUNCTION ConfirmarTimbradoCFDI( oHist )
+   LOCAL cTipo := "", cDoc, cFolio, aLineas := {}
+
+   IF oHist:FieldExist( "tipo_comprobante" ) .AND. HB_ISCHAR( oHist:tipo_comprobante )
+      cTipo := AllTrim( oHist:tipo_comprobante )
+   ENDIF
+   DO CASE
+   CASE cTipo == "E"
+      cDoc := "nota de crédito"
+   CASE cTipo == "P"
+      cDoc := "complemento de pago"
+   CASE cTipo == "T"
+      cDoc := "traslado"
+   OTHERWISE
+      cDoc := "factura"
+   ENDCASE
+   cFolio := IIF( HB_ISCHAR( oHist:folio_factura ), AllTrim( oHist:folio_factura ), "" )
+
+   AAdd( aLineas, { "Folio", cFolio, "V" } )
+   AAdd( aLineas, { "Fecha", oHist:fecha_factura } )
+   AAdd( aLineas, { "RFC", IIF( HB_ISCHAR( oHist:rfc_cliente ), AllTrim( oHist:rfc_cliente ), "" ) } )
+   AAdd( aLineas, { "Cliente", IIF( HB_ISCHAR( oHist:nom_cliente ), AllTrim( oHist:nom_cliente ), "" ), "V" } )
+   IF cTipo $ "I " .AND. oHist:FieldExist( "metodo_pago" ) .AND. HB_ISCHAR( oHist:metodo_pago ) .AND. ;
+      ! Empty( oHist:metodo_pago )
+      AAdd( aLineas, { "Método de pago", AllTrim( oHist:metodo_pago ) } )
+   ENDIF
+   IF cTipo != "P" .AND. oHist:FieldExist( "total" ) .AND. HB_ISNUMERIC( oHist:total )
+      AAdd( aLineas, { "Total", oHist:total, .T. } )
+   ENDIF
+   AAdd( aLineas, "" )
+   IF PacEsPruebas()
+      AAdd( aLineas, "AMBIENTE DE PRUEBAS del PAC: el CFDI no tiene validez fiscal." )
+   ELSE
+      AAdd( aLineas, "Se timbra ante el SAT. Ya timbrado, solo se anula con una cancelación." )
+   ENDIF
+
+   RETURN ConfirmarAccion( "Timbrar " + cDoc + " " + cFolio, aLineas, "Timbrar", "Regresar", .F. )
+
+//------------------------------------------------------------------------------
 // Texto de un Msg* -> renglones (los CRLF separan renglones).
 //------------------------------------------------------------------------------
 STATIC FUNCTION ConfLineasTexto( xTexto )

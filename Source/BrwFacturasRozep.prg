@@ -1817,13 +1817,9 @@ METHOD Timbrar_XML( oSender ) CLASS TFormFacturaRozep
             RETURN .F.
          ENDIF
       ENDIF
-      IF !MsgBoxOG( "Timbrar Factura Electónica Versión 4.0", ;
-                    "FOLIO.: "+::oSQLHistorico:folio_factura+CRLF+;
-                    "FECHA.: "+DToC(::oSQLHistorico:fecha_factura)+CRLF+;
-                    "RFC...: "+::oSQLHistorico:rfc_cliente+CRLF+;
-                    "NOMBRE: "+::oSQLHistorico:nom_cliente,,"YESNO" )
-            RETURN .F.
-       ENDIF
+      IF !ConfirmarTimbradoCFDI( ::oSQLHistorico )
+         RETURN .F.
+      ENDIF
        ::oTimerCount:Stop()
        lCodigoPostal:= .F.
        Wait_On("Iniciando timbrado.. Por Favor Espere..","CFDI Oregano")
