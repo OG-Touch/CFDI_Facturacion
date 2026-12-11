@@ -701,7 +701,7 @@ CLASS TFormFacturaSIA FROM TForm
    METHOD ChkRelojFacturaGlobalChange( oSender )
    METHOD TimerFacturaGlobal( oSender )
    METHOD BrwFacturasFiltroContextMenu( oSender, nPosX, nPosY )
-   METHOD GenerarCargoCxC()
+   METHOD GenerarCargoCxC( oDS )
    METHOD RecuperarCFDIPendiente()
    METHOD ActualizarMaestroCxC()
    METHOD BtnVerTotalesBottomClick( oSender )
@@ -10885,7 +10885,7 @@ METHOD BrwFacturasFiltroContextMenu( oSender, nPosX, nPosY ) CLASS TFormFacturaS
 RETURN Nil
 
 //------------------------------------------------------------------------------
-METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
+METHOD GenerarCargoCxC( oDS ) CLASS TFormFacturaSIA
 
    LOCAL cSQLQuery
    LOCAL cUUID
@@ -10896,6 +10896,10 @@ METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
    LOCAL nTotal
    LOCAL dFechaVencimiento
 
+   // oDS: lista de donde se toma la factura (por omision oSQLHistorico; desde
+   // "Agregar a Cuentas por Cobrar" puede ser la de Facturas filtradas).
+   DEFAULT oDS TO ::oSQLHistorico
+
    // Empresa sin Cuentas por Cobrar: no se toca ninguna tabla de CxC.
    IF ! CxCHabilitado()
       RETURN NIL
@@ -10905,29 +10909,29 @@ METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
    // CxC solamente se genera para facturas normales PPD.
    // Complementos de Pago y Facturas Globales no generan cargo.
    // -----------------------------------------------------------------
-   IF ::oSQLHistorico:tipo_cfdi == NIL
+   IF oDS:tipo_cfdi == NIL
       RETURN NIL
    ENDIF
 
-   IF Upper( SIA_Txt( ::oSQLHistorico:tipo_cfdi ) ) != "NORMAL"
+   IF Upper( SIA_Txt( oDS:tipo_cfdi ) ) != "NORMAL"
       RETURN NIL
    ENDIF
 
    // Nunca hay cargo de una nota de credito (E) ni de un complemento de pago (P),
    // aunque se capturen con metodo PPD.
-   IF AllTrim( hb_ValToStr( ::oSQLHistorico:tipo_comprobante ) ) == "E" .OR. ;
-      AllTrim( hb_ValToStr( ::oSQLHistorico:tipo_comprobante ) ) == "P"
+   IF AllTrim( hb_ValToStr( oDS:tipo_comprobante ) ) == "E" .OR. ;
+      AllTrim( hb_ValToStr( oDS:tipo_comprobante ) ) == "P"
       RETURN NIL
    ENDIF
 
    // -----------------------------------------------------------------
    // Validar método de pago
    // -----------------------------------------------------------------
-   IF ::oSQLHistorico:metodo_pago == NIL
+   IF oDS:metodo_pago == NIL
       RETURN NIL
    ENDIF
 
-   cMetodoPago := Upper( SIA_Txt( ::oSQLHistorico:metodo_pago ) )
+   cMetodoPago := Upper( SIA_Txt( oDS:metodo_pago ) )
 
    IF Left( cMetodoPago, 3 ) != "PPD"
       RETURN NIL
@@ -10936,11 +10940,11 @@ METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
    // -------------------------------------------------------------------------
    // El CFDI debe estar timbrado y tener UUID
    // -------------------------------------------------------------------------
-   IF ValType( ::oSQLHistorico:uuid ) != "C"
+   IF ValType( oDS:uuid ) != "C"
       RETURN NIL
    ENDIF
 
-   cUUID := SIA_Txt( ::oSQLHistorico:uuid )
+   cUUID := SIA_Txt( oDS:uuid )
 
    IF Empty( cUUID )
       RETURN NIL
@@ -10970,12 +10974,12 @@ METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
    // -------------------------------------------------------------------------
    // Fecha de vencimiento
    // -------------------------------------------------------------------------
-   nDiasCredito      := ::oSQLHistorico:dias_credito
+   nDiasCredito      := oDS:dias_credito
    IF ValType( nDiasCredito ) != "N"
       nDiasCredito := 0     // NULL: sin esto la suma de la fecha truena despues de timbrar
    ENDIF
-   dFechaVencimiento := ::oSQLHistorico:fecha_factura + nDiasCredito
-   nTotal            := ::oSQLHistorico:total
+   dFechaVencimiento := oDS:fecha_factura + nDiasCredito
+   nTotal            := oDS:total
 
    // -------------------------------------------------------------------------
    // Crear el cargo de CxC
@@ -11010,27 +11014,27 @@ METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
 
    cSQLQuery := AppData:oMySqlMain:BuildSQLSt( cSQLQuery, ;
                   cClaveMovimiento, ;
-                  ::oSQLHistorico:id_empresa, ;
-                  ::oSQLHistorico:id_cliente, ;
-                  ::oSQLHistorico:rfc_cliente, ;
-                  ::oSQLHistorico:nom_cliente, ;
-                  ::oSQLHistorico:folio_factura, ;
+                  oDS:id_empresa, ;
+                  oDS:id_cliente, ;
+                  oDS:rfc_cliente, ;
+                  oDS:nom_cliente, ;
+                  oDS:folio_factura, ;
                   cUUID, ;
-                  ::oSQLHistorico:fecha_factura, ;
-                  ::oSQLHistorico:forma_pago, ;
+                  oDS:fecha_factura, ;
+                  oDS:forma_pago, ;
                   nDiasCredito, ;
-                  ::oSQLHistorico:id_vendedor, ;
+                  oDS:id_vendedor, ;
                   Date(), ;
                   "CARGO", ;
                   "FACTURA", ;
-                  "FACTURA " + SIA_Txt( ::oSQLHistorico:folio_factura ), ;
+                  "FACTURA " + SIA_Txt( oDS:folio_factura ), ;
                   dFechaVencimiento, ;
                   nTotal, ;                         // importe_cargo
                   0, ;                              // importe_abono
                   nTotal, ;                         // saldo_documento
-                  ::oSQLHistorico:sumatoria, ;      // subtotal
-                  ::oSQLHistorico:descuentos, ;     // descuento
-                  ::oSQLHistorico:iva, ;            // iva
+                  oDS:sumatoria, ;      // subtotal
+                  oDS:descuentos, ;     // descuento
+                  oDS:iva, ;            // iva
                   nTotal, ;                         // total
                   "PENDIENTE" )                     // estatus
 
@@ -11044,7 +11048,7 @@ METHOD GenerarCargoCxC() CLASS TFormFacturaSIA
 
    ELSE
 
-      MsgStop( "La factura " + SIA_Txt( ::oSQLHistorico:folio_factura ) + " quedó TIMBRADA, " + ;
+      MsgStop( "La factura " + SIA_Txt( oDS:folio_factura ) + " quedó TIMBRADA, " + ;
                "pero NO se pudo crear su cargo en Cuentas por Cobrar." + CRLF + CRLF + ;
                "Anote el folio y avise a sistemas.", "Cuentas por Cobrar" )
 
@@ -11219,30 +11223,38 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    LOCAL aReps, nPagadoRep, nSaldoRep, nParcRep, i, dUltRep, aLinRep, cFoliosRep
    LOCAL aNCs, nNC, aLinNC, lInsoluto0, nSaldo, aDesglose, cError, nSaldoFin
    LOCAL aLineas, aHecho, aPendiente
+   LOCAL oDS
 
-   IF ::oSQLHistorico:RecCount() == 0 .OR. ! CxCHabilitado()
+   // La factura de la pestana activa (Ultimas facturas o Facturas filtradas):
+   // desde Facturas filtradas revisaba la de la lista principal (2026-12-11).
+   oDS := ::DatasetActivo()
+   IF ! ( oDS == ::oSQLHistorico .OR. oDS == ::oSQLFiltro )
+      oDS := ::oSQLHistorico
+   ENDIF
+
+   IF oDS:RecCount() == 0 .OR. ! CxCHabilitado()
       RETURN NIL
    ENDIF
 
-   cFolio := SIA_Txt( ::oSQLHistorico:folio_factura )
-   cUUID  := SIA_Txt( ::oSQLHistorico:uuid )
-   cTipo  := Upper( SIA_Txt( ::oSQLHistorico:tipo_comprobante ) )
+   cFolio := SIA_Txt( oDS:folio_factura )
+   cUUID  := SIA_Txt( oDS:uuid )
+   cTipo  := Upper( SIA_Txt( oDS:tipo_comprobante ) )
 
    DO CASE
-   CASE cTipo == "P" .OR. Upper( SIA_Txt( ::oSQLHistorico:tipo_cfdi ) ) == "PAGOS"
+   CASE cTipo == "P" .OR. Upper( SIA_Txt( oDS:tipo_cfdi ) ) == "PAGOS"
       cMotivo := "Es un complemento de pago (REP), no una factura." + ;
-                 SIA_RepPaga( ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura, ::oSQLHistorico:fecha_factura )
-   CASE Upper( SIA_Txt( ::oSQLHistorico:tipo_cfdi ) ) != "NORMAL"
+                 SIA_RepPaga( oDS:id_empresa, oDS:folio_factura, oDS:fecha_factura )
+   CASE Upper( SIA_Txt( oDS:tipo_cfdi ) ) != "NORMAL"
       cMotivo := "No es una factura normal (global o complemento)."
    CASE ! ( cTipo == "I" .OR. Empty( cTipo ) )
       cMotivo := "No es un comprobante de ingreso (tipo " + cTipo + ")."
-   CASE Left( Upper( SIA_Txt( ::oSQLHistorico:metodo_pago ) ), 3 ) != "PPD"
+   CASE Left( Upper( SIA_Txt( oDS:metodo_pago ) ), 3 ) != "PPD"
       cMotivo := "No es PPD: las facturas PUE no llevan cargo en Cuentas por Cobrar."
-   CASE SIA_Txt( ::oSQLHistorico:estatus ) != "T" .OR. Empty( cUUID )
+   CASE SIA_Txt( oDS:estatus ) != "T" .OR. Empty( cUUID )
       cMotivo := "No está timbrada."
-   CASE Upper( SIA_Txt( ::oSQLHistorico:vigente ) ) == "X"
+   CASE Upper( SIA_Txt( oDS:vigente ) ) == "X"
       cMotivo := "Está cancelada."
-   CASE ::oSQLHistorico:FieldExist( "por_cancelar" ) .AND. Upper( SIA_Txt( ::oSQLHistorico:por_cancelar ) ) == "S"
+   CASE oDS:FieldExist( "por_cancelar" ) .AND. Upper( SIA_Txt( oDS:por_cancelar ) ) == "S"
       cMotivo := "Tiene una cancelación en proceso ante el SAT."
    ENDCASE
 
@@ -11258,7 +11270,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
       "WHERE id_empresa=? AND tipo_movimiento='CARGO' " + ;
       "AND ( clave_movimiento=? OR UPPER(TRIM(uuid))=? ) " + ;
       "ORDER BY id_fila LIMIT 1", ;
-      ::oSQLHistorico:id_empresa, "FACTURA|" + cUUID, Upper( cUUID ) ) )
+      oDS:id_empresa, "FACTURA|" + cUUID, Upper( cUUID ) ) )
    IF HB_ISARRAY( aCargo ) .AND. Len( aCargo ) > 0
       MsgInfo( "La factura " + cFolio + " ya tiene su cargo en Cuentas por Cobrar" + ;
                " (estatus " + AllTrim( hb_ValToStr( HB_HGetDef( aCargo[ 1 ], "estatus", "" ) ) ) + ;
@@ -11270,18 +11282,18 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    // Saldo del cargo = total - REP vigentes - NC vigentes (como el script 14,
    // criterio b de MOEL). Si el ultimo REP dejo saldo insoluto 0 (por ejemplo
    // descuento por pronto pago), el saldo es 0.
-   nDias  := ::oSQLHistorico:dias_credito
+   nDias  := oDS:dias_credito
    IF ! HB_ISNUMERIC( nDias )
       nDias := 0
    ENDIF
-   nTotal := ::oSQLHistorico:total
+   nTotal := oDS:total
    IF ! HB_ISNUMERIC( nTotal )
       nTotal := 0
    ENDIF
    nTotal := Round( nTotal, 2 )
-   dVence := ::oSQLHistorico:fecha_factura + nDias
+   dVence := oDS:fecha_factura + nDias
 
-   aReps      := SIA_RepsDeFactura( ::oSQLHistorico:id_empresa, cUUID )
+   aReps      := SIA_RepsDeFactura( oDS:id_empresa, cUUID )
    nPagadoRep := 0
    nParcRep   := 0
    nSaldoRep  := 0
@@ -11303,7 +11315,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    NEXT
    nPagadoRep := Round( nPagadoRep, 2 )
 
-   aNCs    := SIA_NCsDeFactura( ::oSQLHistorico:id_empresa, cUUID )
+   aNCs    := SIA_NCsDeFactura( oDS:id_empresa, cUUID )
    nNC     := 0
    aLinNC  := {}
    FOR i := 1 TO Len( aNCs )
@@ -11340,7 +11352,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    // Saldo 0 (o negativo): no se crea el cargo.
    IF nSaldo <= 0
       aLineas := { { "Factura", cFolio }, ;
-                   { "Cliente", SIA_Txt( ::oSQLHistorico:nom_cliente ) }, "" }
+                   { "Cliente", SIA_Txt( oDS:nom_cliente ) }, "" }
       AEval( aDesglose, {| a | AAdd( aLineas, a ) } )
       AAdd( aLineas, "" )
       AAdd( aLineas, IIF( lInsoluto0, ;
@@ -11357,8 +11369,8 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    ENDIF
 
    aLineas := { { "Factura", cFolio }, ;
-                { "Fecha", ::oSQLHistorico:fecha_factura }, ;
-                { "Cliente", SIA_Txt( ::oSQLHistorico:id_cliente ) + " " + SIA_Txt( ::oSQLHistorico:nom_cliente ) }, ;
+                { "Fecha", oDS:fecha_factura }, ;
+                { "Cliente", SIA_Txt( oDS:id_cliente ) + " " + SIA_Txt( oDS:nom_cliente ) }, ;
                 { "Vence", DToC( dVence ) + " (" + hb_NToS( nDias ) + " días)" }, "" }
    AEval( aDesglose, {| a | AAdd( aLineas, a ) } )
    AAdd( aLineas, "" )
@@ -11373,7 +11385,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
       RETURN NIL
    ENDIF
 
-   ::GenerarCargoCxC()
+   ::GenerarCargoCxC( oDS )
 
    // Confirmar que quedo grabado (GenerarCargoCxC avisa si fallo el INSERT).
    aCargo := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
