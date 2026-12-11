@@ -66,6 +66,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   partidas; el último del 01/12/2026). Hacían tronar el timer (BASE/2022, corregido bf8f52c) y ya no se ven en lista ni
   tarjetas (019aa0b). En pruebas no se reproduce (Nuevo + cerrar / pestaña / otra ventana): probablemente de versiones
   anteriores a de2c3dc. Decisión del usuario: dejar los 30 así. Solo vigilar en producción (fecha_remision >= 2026-12-08).
+- **Facturas OG: cancelación 201 y timbrado ADS** (e11b984, 2026-12-10): reloj/naranja, Consultar estatus de cancelación
+  (clic derecho) y no reenvía si ya hay una en proceso (SOS ya lo tenía). Timbrar ya no truena sin conexión a Orégano Touch
+  (restaurante con OG viejo en ADS: la factura sí se timbró, faltó el PDF). Falta: pruebas.
 - **Facturas OG: editar cliente** (2026-12-10, 941b078): Editar datos/domicilio del cliente sin cliente elegido tronaba
   con BASE/1081 (reporte de un cliente). Ahora valida clave y RFC. Falta prueba del usuario.
 - Correcciones 2026-12-08: fuentes de ventanas y folio grande (2f12b52), Aceptar relee el encabezado (2f12b52),
