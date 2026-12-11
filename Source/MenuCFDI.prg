@@ -861,6 +861,12 @@ METHOD ModRemisiones( oSender, nItem ) CLASS TFormMenu
                "No se encuentra la tabla de remisiones en la Base de Datos")
      RETURN .F.
   ENDIF
+  // Control de credito etapa 2: con usuarios activos, PIN de quien abre Remisiones
+  // (el VENDEDOR solo ve lo suyo). Sin usuarios no pide nada.
+  IF ! ChkFormOpened( "TFormRemisiones" ) .AND. ;
+     ! IdentificarUsuarioPantalla( "REMISIONES", "Remisiones - PIN de usuario" )
+     RETURN .F.
+  ENDIF
   ::oTabsMenu:lEnabled:= .F.
   IF ! ChkFormOpened( "TFormRemisiones" )
 

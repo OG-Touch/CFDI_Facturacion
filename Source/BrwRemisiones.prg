@@ -1429,6 +1429,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormRemisiones
    LOCAL nn
    LOCAL cFolioSel, dFechaSel
    LOCAL lCredito, cCreIdCli, cCreRFC
+   LOCAL cCapturo, cVendCli, cVendDoc, lDisplay
 
    HB_SYMBOL_UNUSED( oSender )
 
@@ -1436,6 +1437,13 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormRemisiones
       AvisoGrande( ;
          "ES NECESARIO QUE PASE POR EL RFC.. PARA OBTENER LOS DATOS DEL CLIENTE", ;
          "Remisiones" )
+      RETURN .F.
+   ENDIF
+
+   // Quien captura (control de credito etapa 2): con usuarios activos se pide su
+   // PIN; si no se da, la captura sigue abierta. Sin usuarios cCapturo = "".
+   cCapturo := UsuarioQueCaptura( "Grabar remisión - PIN de quien captura" )
+   IF cCapturo == NIL
       RETURN .F.
    ENDIF
 
@@ -1500,6 +1508,11 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormRemisiones
 
    ENDIF
 
+   // Vendedor del cliente (Cargo, al elegir el cliente; NIL al editar) y el de la
+   // remision: si son distintos queda en la bitacora quien lo cambio.
+   cVendCli := IIF( HB_ISCHAR( ::oED_Vendedor:Cargo ), Rem_ClaveVendedor( ::oED_Vendedor:Cargo ), "" )
+   cVendDoc := Rem_ClaveVendedor( ::oED_Vendedor:Value )
+
    // Vendedor al catalogo del cliente SOLO si el cliente no tenia (Cargo = el del
    // catalogo al elegir el cliente, "" = sin vendedor). Si ya tenia, no se cambia.
    IF HB_ISCHAR( ::oED_Vendedor:Cargo ) .AND. Empty( ::oED_Vendedor:Cargo ) .AND. ;
@@ -1532,6 +1545,24 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormRemisiones
    END WITH
 
    ::CalculaTotal( .T. )
+
+   // capturado_por: el primero que la grabo con su PIN (no se sobreescribe).
+   IF ! Empty( cCapturo ) .AND. ! Empty( cFolioSel )
+      lDisplay := AppData:oMySQLMain:lDisplayErrors
+      AppData:oMySQLMain:lDisplayErrors := .F.
+      AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+         "UPDATE remisiones_historico SET capturado_por=? " + ;
+         "WHERE id_empresa=? AND folio_remision=? AND fecha_remision=? AND COALESCE(capturado_por,'')=''", ;
+         cCapturo, AppData:cIDCompany, cFolioSel, DToS( dFechaSel ) ) )
+      AppData:oMySQLMain:lDisplayErrors := lDisplay
+   ENDIF
+   IF ! Empty( cVendCli ) .AND. ! ( cVendDoc == cVendCli ) .AND. ! Empty( cFolioSel )
+      BitacoraRegistro( "CAMBIO_VENDEDOR", cCapturo, ;
+         { "tipo_documento" => "REMISION", "folio" => cFolioSel, "fecha_documento" => dFechaSel, ;
+           "id_cliente" => cCreIdCli, "rfc_cliente" => cCreRFC, ;
+           "motivo" => "Vendedor del cliente " + cVendCli + ", en la remision " + ;
+                       IIF( Empty( cVendDoc ), "sin vendedor", cVendDoc ) } )
+   ENDIF
 
    // Remision aplicada editada: el cargo en CxC toma el nuevo total.
    ::SincronizarCargoRemision()
@@ -2558,10 +2589,15 @@ STATIC FUNCTION Rem_ClaveVendedor( x )
 // Nombre del vendedor en cat_empleados ("" si no existe).
 STATIC FUNCTION Rem_VendedorDelUsuario()
 
-   // Etapa 2 (PIN por usuario, pedido MOEL 2026-12-09): devolver aqui la clave de
-   // vendedor del usuario que entro al sistema cuando su rol sea VENDEDOR; el
-   // encargado y la contadora devuelven "" (ven todas). Hoy todos ven todas.
+   // Control de credito etapa 2: el usuario que abrio Remisiones con su PIN
+   // (UsuarioSesion, ModAutorizaciones). Si su rol es VENDEDOR devuelve su clave
+   // de vendedor y solo ve lo suyo; los demas roles, o sin usuarios, "" (todas).
    // La usan FiltroRemisiones (lista y tarjetas) y ReportesRemisiones.
+   LOCAL hUsu := UsuarioSesion( "REMISIONES" )
+
+   IF HB_ISHASH( hUsu ) .AND. hb_HGetDef( hUsu, "rol", "" ) == "VENDEDOR"
+      RETURN Rem_ClaveVendedor( hb_HGetDef( hUsu, "id_vendedor", "" ) )
+   ENDIF
 
 RETURN ""
 

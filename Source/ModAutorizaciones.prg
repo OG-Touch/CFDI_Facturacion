@@ -31,6 +31,9 @@
 
 #define AUT_INTENTOS  3
 
+// Usuario identificado con PIN en cada pantalla (UsuarioSesion): { cPantalla => hUsu }.
+STATIC s_hSesion := NIL
+
 //------------------------------------------------------------------------------
 // AutorizarOperacion( cOperacion, @cAutorizo, hDatos ) -> lOk
 //   cAutorizo: quien autorizo ("CxC" hoy; el usuario en la etapa 2). "" si no.
@@ -243,6 +246,63 @@ FUNCTION UsuarioRolNombre( cRol )
       RETURN "vendedor"
    ENDCASE
 RETURN Lower( cRol )
+
+//------------------------------------------------------------------------------
+// USUARIO DE CADA PANTALLA (etapa 2, pasos 4 y 5)
+//   IdentificarUsuarioPantalla( cPantalla, cTitulo ) -> lOk   al abrir la pantalla
+//   UsuarioSesion( cPantalla [, hUsu] ) -> hUsu o NIL         quien la abrio
+//   UsuarioQueCaptura( cTitulo ) -> cUsuario / "" / NIL       al grabar un documento
+//   BitacoraRegistro( cOperacion, cUsuario, hDatos )          algo que hizo un usuario
+// Sin usuarios activos no se pide nada: todo sigue como antes.
+//------------------------------------------------------------------------------
+FUNCTION UsuarioSesion( cPantalla, hUsu )
+
+   IF s_hSesion == NIL
+      s_hSesion := { => }
+   ENDIF
+   cPantalla := Upper( AllTrim( hb_ValToStr( cPantalla ) ) )
+   IF PCount() > 1
+      s_hSesion[ cPantalla ] := hUsu
+   ENDIF
+
+RETURN hb_HGetDef( s_hSesion, cPantalla, NIL )
+
+// Al abrir una pantalla: con usuarios activos pide el PIN y guarda al usuario.
+// .F. si no se identifica (la pantalla no se abre).
+FUNCTION IdentificarUsuarioPantalla( cPantalla, cTitulo )
+   LOCAL hUsu
+
+   IF ! UsuariosHayActivos()
+      UsuarioSesion( cPantalla, NIL )
+      RETURN .T.
+   ENDIF
+   hUsu := PedirUsuarioPIN( cTitulo )
+   UsuarioSesion( cPantalla, hUsu )
+
+RETURN hUsu != NIL
+
+// Al grabar: con usuarios activos pide el PIN de quien captura y devuelve su
+// usuario; "" si la empresa no tiene usuarios; NIL si cancela o falla el PIN.
+FUNCTION UsuarioQueCaptura( cTitulo )
+   LOCAL hUsu
+
+   IF ! UsuariosHayActivos()
+      RETURN ""
+   ENDIF
+   hUsu := PedirUsuarioPIN( cTitulo )
+
+RETURN IIF( hUsu == NIL, NIL, hUsu[ "usuario" ] )
+
+// Deja en bitacora_autorizaciones algo que hizo un usuario (no es una
+// autorizacion), por ejemplo el cambio de vendedor de un documento.
+FUNCTION BitacoraRegistro( cOperacion, cUsuario, hDatos )
+
+   IF ! HB_ISHASH( hDatos )
+      hDatos := { => }
+   ENDIF
+   cUsuario := AllTrim( hb_ValToStr( IIF( cUsuario == NIL, "", cUsuario ) ) )
+
+RETURN AutorizacionBitacora( cOperacion, "REGISTRO", cUsuario, hDatos, IIF( Empty( cUsuario ), "EQUIPO", "PIN" ) )
 
 //------------------------------------------------------------------------------
 // Nombre de la operacion para los mensajes.
