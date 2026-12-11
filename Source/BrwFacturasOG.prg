@@ -581,6 +581,8 @@ CLASS TFormFacturasOG FROM TForm
    METHOD BrwFacturasColumn1GetData( oSender, @Value, @nImage )
    METHOD BrwFacturasColumn2GetData( oSender, @Value, @nImage )
    METHOD Cancelar_CFDI( oSender )
+   METHOD ConsultarEstatusCancelacion()
+   METHOD RefrescarFacturaActual()
    METHOD Cancelar_Folio()
    METHOD CalculaLinea( nLinea, lRefresh )
    METHOD CalculaTotal( lRefreshBrowse, lGetDto )
@@ -1095,6 +1097,12 @@ METHOD FormInitialize( oSender ) CLASS TFormFacturasOG
   ::oPM_BrowseMain:aItems[13]:OnClick:= {|| ::CrearComplementoPago() }
   ::oPM_BrowseMain:aItems[15]:OnClick:= {|| ::EditarNotas() }
   ::oPM_BrowseMain:aItems[17]:OnClick:= {|| ::ActualizarTotales() }
+  // Estatus de cancelacion ante el SAT del registro actual (igual que SIA, Rozep y SOS).
+  ::oPM_BrowseMain:AddSeparator()
+  ::oPM_BrowseMain:AddItem( "Consultar estatus de cancelación" )
+  ATail( ::oPM_BrowseMain:aItems ):OnClick:= {|| ::ConsultarEstatusCancelacion() }
+  // Icono 14 = cancelacion en proceso (reloj de arena). En Rozep/SOS esta en el .xfm.
+  ::oBrwFacturasMod:oImageList:Add( "Por_Cancelar_20x20" )
 
   ::oPM_PDF:aItems[1]:OnClick:= {|| ::CrearPDFConFolio() }
 
@@ -3438,15 +3446,23 @@ RETURN NIL
 
 //------------------------------------------------------------------------------
 METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasOG
-  LOCAL cAcuse, cUUID, cSQLQuery
+  LOCAL cAcuse, cUUID, cSQLQuery, hRes
 
-  // Cancelacion ante el SAT con VirtualXML, igual que BrwFacturasSIA (OreganoCancelar.prg).
-  // Solo se marca cancelada si el SAT confirma (202). Si queda pendiente de aceptacion
-  // del receptor (201), la factura sigue vigente y se puede volver a cancelar despues.
+  // Cancelacion ante el SAT (CancelarCFDI_SAT, OreganoCancelar.prg; SW o VirtualXML
+  // segun el PAC). Solo se marca cancelada si el SAT confirma (202). Con 201 queda
+  // por_cancelar='S' (reloj de arena y texto naranja) y la factura sigue vigente.
   IF ValType( ::oSQLHistorico:uuid ) != "C" .OR. At( "-", ::oSQLHistorico:uuid ) == 0
      RETURN NIL
   ENDIF
   cUUID := AllTrim( ::oSQLHistorico:uuid )
+
+  // Ya hay una solicitud de cancelacion en proceso: no se manda otra (OreganoCancelar).
+  IF CancelacionEnProcesoConsultar( cUUID, ::oSQLHistorico:folio_factura, @hRes )
+     IF hRes != NIL
+        ::RefrescarFacturaActual()
+     ENDIF
+     RETURN NIL
+  ENDIF
 
   cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
                               AllTrim( ::oSQLHistorico:folio_factura ), ;
@@ -3459,9 +3475,43 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasOG
                      "WHERE uuid=? AND id_empresa=?", cAcuse, cUUID, AppData:cIDCompany )
      AppData:oMySqlMain:Execute( cSQLQuery )
      MsgBoxOG( "Factura", "La Cancelación del CFDI " + cUUID + CRLF + cAcuse, "CANCELACIÓN EXITOSA!",,, .F. )
-     ::oSQLHistorico:RefreshCurrent()
-     ::oBrwFacturasMod:Refresh()
   ENDIF
+
+  // 201 (pendiente: reloj y naranja) o 202 (cancelado): redibujar el renglon.
+  ::RefrescarFacturaActual()
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Menu contextual: estatus de cancelacion del registro actual ante el SAT
+// (ConsultarCancelacionCFDI, OreganoCancelar.prg; la misma que SIA, Rozep y SOS).
+//------------------------------------------------------------------------------
+METHOD ConsultarEstatusCancelacion() CLASS TFormFacturasOG
+   LOCAL hRes
+
+   IF ! ::oSQLHistorico:lOpen .OR. ::oSQLHistorico:RecCount() == 0 .OR. ::oSQLHistorico:Eof()
+      MsgStop( "Seleccione el CFDI que desea consultar.", "Estatus de cancelación" )
+      RETURN NIL
+   ENDIF
+
+   hRes := ConsultarCancelacionCFDI( ::oSQLHistorico:uuid, ::oSQLHistorico:folio_factura )
+   IF hRes != NIL
+      ::RefrescarFacturaActual()
+   ENDIF
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Vuelve a leer el registro actual y redibuja solo ese renglon (despues de
+// cancelar con 201/202 o de consultar), sin recargar el browse.
+//------------------------------------------------------------------------------
+METHOD RefrescarFacturaActual() CLASS TFormFacturasOG
+
+   TRY
+      ::oSQLHistorico:RefreshCurrent()
+   CATCH
+   END TRY
+   ::oBrwFacturasMod:RefreshCurrent()
 
 RETURN NIL
 
@@ -12083,9 +12133,18 @@ RETURN Nil
 METHOD ActualizaMesasTimbrado() CLASS TFormFacturasOG
    LOCAL cSQLQuery,oSQLPagos,cNumeroMes,cPeriocidad,cNumeroAnio,cTipoCFDI
 
+   // Sin conexion a Oregano Touch (cliente sin punto de venta OG en Parametros.db, o con
+   // ADS) o sin venta ligada no hay mesa que marcar. Antes tronaba con NIL:QUERY despues
+   // de timbrar y no salia el PDF.
+   IF ValType( AppData:oDSOreGTouch ) != "O" .OR. ;
+      ValType( ::oSQLHistorico:fecha_venta ) != "D" .OR. Empty( ::oSQLHistorico:fecha_venta ) .OR. ;
+      Empty( AllTrim( hb_ValToStr( ::oSQLHistorico:folio_venta ) ) )
+      RETURN Nil
+   ENDIF
+
    cSQLQuery:= "SELECT * FROM mesas_historico WHERE " + ;
                "fecha_venta='" + DToS(::oSQLHistorico:fecha_venta)    + "' AND "+ ;
-               "folio_venta='" + AllTrim(::oSQLHistorico:folio_venta) + "' AND " + ;
+               "folio_venta='" + AllTrim(hb_ValToStr(::oSQLHistorico:folio_venta)) + "' AND " + ;
                "left(sta_cobrada,7)='Cobrado'"
 
    ::oSQLMesas:= AppData:oDSOreGTouch:Query(cSQLQuery)
@@ -13476,7 +13535,12 @@ METHOD BrwFacturasModDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nC
    IF oCol:cHeader=="Sta"
       DO CASE
          CASE cValue == "P"; nImage := 1; cValue := ""
-         CASE cValue == "T"; nImage := 4; cValue := ""
+         CASE cValue == "T"
+              nImage := 4; cValue := ""
+              // Cancelacion solicitada y pendiente (por_cancelar='S'): icono 14.
+              IF CfdiPorCancelar( ::oBrwFacturasMod:oDataSet )
+                 nImage := 14
+              ENDIF
          CASE cValue == "X"; nImage := 5; cValue := ""
       ENDCASE
    ELSEIF oCol:cHeader=="Send"
@@ -13506,9 +13570,9 @@ METHOD BrwFacturasModDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nC
          nImage :=13; cValue := ""
       ENDIF
    ENDIF
-   IF ::oSQLHistorico:estatus == "X"
-      // nClrPane:= 0xB9CBD2
-      nClrText:= clRed
+   // Rojo = cancelado, naranja = cancelacion en proceso (OreganoCancelar).
+   IF CfdiColorCancelacion( ::oSQLHistorico ) != NIL
+      nClrText:= CfdiColorCancelacion( ::oSQLHistorico )
    ELSE
       IF ::oSQLHistorico:forma_pago     == "01" // efectivo
          nClrText:= clBlack
