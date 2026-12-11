@@ -125,13 +125,9 @@ METHOD FormInitialize( oSender ) CLASS TFormAbonosCxC
 
    HB_SYMBOL_UNUSED( oSender )
 
-   // Monitores de 1024 x 768 (MOEL): la ventana mide 733 de alto y no cabia. El
-   // panel central se ajusta al alto de la ventana (antes alTOP de alto fijo) y la
-   // ventana no pasa del alto de la principal; la lista de facturas queda mas baja.
-   ::oShape1:nAlign := alCLIENT
-   IF ::nHeight > Application:oMainForm:nHeight - 20
-      ::nHeight := Max( 560, Application:oMainForm:nHeight - 20 )
-   ENDIF
+   // Sin ajustes por codigo al tamano de la pantalla: la ventana queda como se
+   // diseno (decision del usuario 2026-12-11; el ajuste para 1024 x 768 dejaba
+   // los botones fuera de la ventana).
 
    // ------------------------------------------------------------
    // Datos del cliente seleccionado en el Maestro.
