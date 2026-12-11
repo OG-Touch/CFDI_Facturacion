@@ -3467,7 +3467,8 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasOG
   cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
                               AllTrim( ::oSQLHistorico:folio_factura ), ;
                               AllTrim( ::oSQLHistorico:rfc_cliente ), ;
-                              ::oSQLHistorico:total )
+                              ::oSQLHistorico:total, ;
+                              ::oSQLHistorico:nom_cliente )
 
   IF !Empty( cAcuse )
      cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
@@ -13646,13 +13647,9 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturasOG
          MsgStop("POR ALGUNA RAZON SE PERDIO EL NOMBRE DEL CLIENTE EN LA FACTURA..")
          RETURN .F.
       ENDIF
-      IF !MsgBoxOG( "Timbrar Factura Electónica Versión 4.0", ;
-                "FOLIO.: "+::oSQLHistorico:folio_factura+CRLF+;
-                "FECHA.: "+DToC(::oSQLHistorico:fecha_factura)+CRLF+;
-                "RFC...: "+::oSQLHistorico:rfc_cliente+CRLF+;
-                "NOMBRE: "+::oSQLHistorico:nom_cliente,,"YESNO" )
-            RETURN .F.
-       ENDIF
+      IF !OG_ConfirmarTimbrado( ::oSQLHistorico )
+         RETURN .F.
+      ENDIF
        ::oTimerCount:Stop()
        // lTimbrado := Crear_CFDI( ::oSQLHistorico:FOLIO_FACTURA, ::cType_Customer )
        lCodigoPostal:= .F.
@@ -13751,6 +13748,9 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    lTimbrado := .F.
    lNoSeTimbro:= .F.
    IF ::oBrwFacturasMod:oDataSet:RecCount() > 0
+      IF !OG_ConfirmarTimbrarVarias( ::oSQLHistorico, ::oBrwFacturasMod:aSelected )
+         RETURN .F.
+      ENDIF
       ::oTimerCount:Stop()
       aSelected:= AClone(::oBrwFacturasMod:aSelected)
       nLenSelected:= Len( aSelected )
@@ -15213,3 +15213,95 @@ METHOD BtnToExcelClick( oSender ) CLASS TFormFacturasOG
 RETURN Nil
 
 //------------------------------------------------------------------------------
+
+//------------------------------------------------------------------------------
+// Confirmacion antes de timbrar una factura (ventana ConfirmarAccion): folio,
+// cliente, total y ambiente del PAC. Las validaciones ya se hicieron.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_ConfirmarTimbrado( oHist )
+   LOCAL cTipo := OG_Txt( oHist:tipo_comprobante )
+   LOCAL cDoc, aLineas := {}
+
+   DO CASE
+   CASE cTipo == "E"
+      cDoc := "nota de crédito"
+   CASE cTipo == "P"
+      cDoc := "complemento de pago"
+   OTHERWISE
+      cDoc := "factura"
+   ENDCASE
+
+   AAdd( aLineas, { "Folio", OG_Txt( oHist:folio_factura ), "V" } )
+   AAdd( aLineas, { "Fecha", oHist:fecha_factura } )
+   AAdd( aLineas, { "RFC", OG_Txt( oHist:rfc_cliente ) } )
+   AAdd( aLineas, { "Cliente", OG_Txt( oHist:nom_cliente ), "V" } )
+   IF cTipo != "P" .AND. HB_ISNUMERIC( oHist:total )
+      AAdd( aLineas, { "Total", oHist:total, .T. } )
+   ENDIF
+   AAdd( aLineas, "" )
+   AAdd( aLineas, OG_TextoAmbientePAC() )
+
+RETURN ConfirmarAccion( "Timbrar " + cDoc + " " + OG_Txt( oHist:folio_factura ), aLineas, ;
+                        "Timbrar", "Regresar", .F. )
+
+//------------------------------------------------------------------------------
+// Confirmacion antes de timbrar varias facturas seleccionadas: cuantas, total
+// y los primeros folios. Las ya timbradas no se cuentan (el ciclo las salta).
+// Deja el registro donde estaba.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_ConfirmarTimbrarVarias( oHist, aSelected )
+   LOCAL nRecNo := oHist:RecNo()
+   LOCAL nFacturas := 0, nTotal := 0, aFolios := {}, nYa := 0
+   LOCAL aLineas := {}, n
+
+   FOR n := 1 TO Len( aSelected )
+      oHist:GoTo( aSelected[ n ] )
+      IF oHist:UUID == NIL .OR. Empty( oHist:UUID )
+         nFacturas++
+         IF HB_ISNUMERIC( oHist:total )
+            nTotal += oHist:total
+         ENDIF
+         IF Len( aFolios ) < 5
+            AAdd( aFolios, OG_Txt( oHist:folio_factura ) + "  " + Left( OG_Txt( oHist:nom_cliente ), 40 ) )
+         ENDIF
+      ELSE
+         nYa++
+      ENDIF
+   NEXT
+   oHist:GoTo( nRecNo )
+
+   IF nFacturas == 0
+      InfoGrande( "Las facturas seleccionadas ya están timbradas.", "Timbrar facturas" )
+      RETURN .F.
+   ENDIF
+
+   AAdd( aLineas, { "Facturas a timbrar", AllTrim( Str( nFacturas ) ), "V" } )
+   IF nYa > 0
+      AAdd( aLineas, { "Ya timbradas (se omiten)", AllTrim( Str( nYa ) ) } )
+   ENDIF
+   AAdd( aLineas, { "Total", nTotal, .T. } )
+   AAdd( aLineas, "" )
+   FOR n := 1 TO Len( aFolios )
+      AAdd( aLineas, aFolios[ n ] )
+   NEXT
+   IF nFacturas > Len( aFolios )
+      AAdd( aLineas, "... y " + AllTrim( Str( nFacturas - Len( aFolios ) ) ) + " más" )
+   ENDIF
+   AAdd( aLineas, "" )
+   AAdd( aLineas, OG_TextoAmbientePAC() )
+
+RETURN ConfirmarAccion( "Timbrar " + AllTrim( Str( nFacturas ) ) + " facturas", aLineas, ;
+                        "Timbrar " + AllTrim( Str( nFacturas ) ), "Regresar", .F. )
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_TextoAmbientePAC()
+
+   IF PacEsPruebas()
+      RETURN "AMBIENTE DE PRUEBAS del PAC: el CFDI no tiene validez fiscal."
+   ENDIF
+
+RETURN "Se timbra ante el SAT. Ya timbrado, solo se anula con una cancelación."
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_Txt( xValor )
+RETURN IIF( HB_ISCHAR( xValor ), AllTrim( xValor ), "" )

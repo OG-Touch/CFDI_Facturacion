@@ -18,7 +18,7 @@
 // Devuelve "" si no se cancelo, si sigue pendiente de aceptacion o si el usuario desistio.
 // Quien llama decide que hacer con su registro: solo debe marcarlo cancelado si recibe la ruta.
 //------------------------------------------------------------------------------
-FUNCTION CancelarCFDI_SAT( oParent, cUUID, cFolio, cRFCReceptor, nTotal )
+FUNCTION CancelarCFDI_SAT( oParent, cUUID, cFolio, cRFCReceptor, nTotal, cNombre )
    LOCAL cMotivo := "", lCancelar := .F.
    LOCAL cRFC_Emisor, cDir_TMP, cFileLog, cAcuseXML
    LOCAL cFolioSust := ""
@@ -60,8 +60,7 @@ FUNCTION CancelarCFDI_SAT( oParent, cUUID, cFolio, cRFCReceptor, nTotal )
    cFileLog  := cDir_TMP + "\" + cUUID + "_Folio_" + cFolio + ".LOG"
    cAcuseXML := cDir_TMP + "\" + cUUID + "_Folio_" + cFolio + ".XML"
 
-   IF !MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI" + CRLF + CRLF + ;
-                 "Folio: " + cFolio + CRLF + "UUID: " + cUUID, "Cancelación de UUID" )
+   IF !CancelarConfirmar( cFolio, cUUID, cRFCReceptor, nTotal, cMotivo, cFolioSust, cNombre )
       RETURN ""
    ENDIF
 
@@ -78,6 +77,57 @@ FUNCTION CancelarCFDI_SAT( oParent, cUUID, cFolio, cRFCReceptor, nTotal )
    ENDIF
 
    RETURN ""
+
+//------------------------------------------------------------------------------
+// Confirmacion antes de cancelar ante el SAT (irreversible: Enter = Regresar).
+// Usa ConfirmarAccion (ModConfirmarAccion.prg) con llamada dinamica: si el
+// ejecutable no la incluye (FyV se compila aparte), pregunta con MsgNoYes.
+//------------------------------------------------------------------------------
+STATIC FUNCTION CancelarConfirmar( cFolio, cUUID, cRFC, nTotal, cMotivo, cUUIDSust, cNombre )
+   LOCAL aLineas := {}, cDesMotivo
+
+   cMotivo := AllTrim( hb_ValToStr( cMotivo ) )
+   DO CASE
+   CASE cMotivo == "01"
+      cDesMotivo := "01 Con errores, con relación"
+   CASE cMotivo == "02"
+      cDesMotivo := "02 Con errores, sin relación"
+   CASE cMotivo == "03"
+      cDesMotivo := "03 No se llevó a cabo la operación"
+   CASE cMotivo == "04"
+      cDesMotivo := "04 Operación nominativa en factura global"
+   OTHERWISE
+      cDesMotivo := cMotivo
+   ENDCASE
+
+   IF !hb_IsFunction( "CONFIRMARACCION" )
+      RETURN MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI" + CRLF + CRLF + ;
+                       "Folio: " + cFolio + CRLF + "UUID: " + cUUID + CRLF + ;
+                       "Motivo: " + cDesMotivo, "Cancelación de UUID" )
+   ENDIF
+
+   AAdd( aLineas, { "Folio", cFolio, "V" } )
+   AAdd( aLineas, { "UUID", cUUID } )
+   AAdd( aLineas, { "RFC receptor", IIF( HB_ISCHAR( cRFC ), AllTrim( cRFC ), "" ) } )
+   IF HB_ISCHAR( cNombre ) .AND. !Empty( cNombre )
+      AAdd( aLineas, { "Cliente", AllTrim( cNombre ), "V" } )
+   ENDIF
+   IF HB_ISNUMERIC( nTotal )
+      AAdd( aLineas, { "Total", nTotal, .T. } )
+   ENDIF
+   AAdd( aLineas, { "Motivo", cDesMotivo, "V" } )
+   IF HB_ISCHAR( cUUIDSust ) .AND. !Empty( cUUIDSust )
+      AAdd( aLineas, { "UUID que sustituye", cUUIDSust } )
+   ENDIF
+   AAdd( aLineas, "" )
+   IF PacEsPruebas()
+      AAdd( aLineas, "AMBIENTE DE PRUEBAS del PAC." )
+   ENDIF
+   AAdd( aLineas, "La cancelación ante el SAT no se puede deshacer. Si el receptor debe " + ;
+                  "aceptarla, queda pendiente (reloj naranja) hasta que responda." )
+
+RETURN Do( "CONFIRMARACCION", "Cancelar ante el SAT el CFDI " + cFolio, aLineas, ;
+           "Cancelar CFDI", "Regresar", .T. )
 
 //------------------------------------------------------------------------------
 // Cancelacion central (pendiente #27). Elige el PAC con EsPacSW():
