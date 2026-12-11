@@ -591,6 +591,30 @@ STATIC FUNCTION EstructuraPasos()
                                  "ADD COLUMN IF NOT EXISTS subtotal_iva DECIMAL(13,3) DEFAULT 0.000, " + ;
                                  "ADD COLUMN IF NOT EXISTS subtotal_isr DECIMAL(13,3) DEFAULT 0.000, " + ;
                                  "ADD COLUMN IF NOT EXISTS subtotal_pago DECIMAL(13,3) DEFAULT 0.000" } } } )
+
+   // Paso 30: usuarios con PIN y rol (control de credito, etapa 2). Una fila por
+   // usuario de la empresa. El PIN se guarda como SHA-256 de sal + PIN (nunca el PIN).
+   // rol: ADMINISTRADOR | ENCARGADO | CONTADORA | VENDEDOR. id_vendedor liga al
+   // vendedor de cat_clientes/remisiones (el VENDEDOR solo ve lo suyo).
+   // Nombre usuarios_cfdi: la tabla usuarios ya existe en las bases de OG.
+   AAdd( aPasos, { 30, "Usuarios con PIN y rol", { ;
+      { "", "CREATE TABLE IF NOT EXISTS usuarios_cfdi ( " + ;
+            "id INT UNSIGNED NOT NULL AUTO_INCREMENT, " + ;
+            "id_empresa VARCHAR(5) NOT NULL, " + ;
+            "usuario VARCHAR(30) NOT NULL, " + ;
+            "nombre VARCHAR(80) NULL, " + ;
+            "rol VARCHAR(15) NOT NULL DEFAULT 'VENDEDOR', " + ;
+            "id_vendedor VARCHAR(10) NULL, " + ;
+            "pin_hash VARCHAR(64) NOT NULL, " + ;
+            "pin_sal VARCHAR(32) NOT NULL, " + ;
+            "activo VARCHAR(2) NOT NULL DEFAULT 'SI', " + ;
+            "fecha_alta DATETIME NULL, " + ;
+            "alta_por VARCHAR(30) NULL, " + ;
+            "fecha_cambio DATETIME NULL, " + ;
+            "cambio_por VARCHAR(30) NULL, " + ;
+            "PRIMARY KEY ( id ), " + ;
+            "UNIQUE KEY uk_empresa_usuario ( id_empresa, usuario ) " + ;
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" } } } )
    RETURN aPasos
 
 //------------------------------------------------------------------------------
