@@ -198,7 +198,11 @@ Ventana ConfirmarAccion (ModConfirmarAccion.prg, d0f6158): una confirmación con
 "Generar y timbrar el complemento al terminar" (si hay PPD y se abrió desde SIA o Cobranza PPD), y una
 ventana de resultado. Antes eran cinco mensajes.
 - Falta probar en pruebas: con la casilla, sin la casilla, "Regresar", y abono desde la pantalla de CxC.
-- Siguen pendientes de pasar a ConfirmarAccion: Timbrar complemento, Cancelar CFDI (irreversible) y Liquidar sin complemento.
+- Hecho (2026-12-11): Timbrar y Cancelar CFDI con ventana grande en SIA, OG (una y varias), Rozep y SOS; cancelar
+  ante el SAT (CancelarCFDI_SAT) para todas las pantallas; resultado del timbrado (SW y VirtualXML) con
+  ResultadoTimbradoCFDI; OG timbrar varias da un resumen al final (226a3bf, 3037a41, 9f3d26d, ab6f792, 2a16ec7, 2d31ec2).
+  Falta: pruebas en sw-sapiens@pruebas y con VirtualXML de pruebas. Quedan con mensaje viejo: Cancelar/Reactivar folio
+  interno y "CANCELACION EXITOSA".
 
 Las validaciones se hacen antes de "¿Desea continuar?".
 
