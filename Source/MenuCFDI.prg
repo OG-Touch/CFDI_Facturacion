@@ -594,6 +594,9 @@ METHOD ModFacturacion( oSender,nItem ) CLASS TFormMenu
         // Facturas (el VENDEDOR solo ve lo suyo). Sin usuarios no pide nada.
         Wait_Off()
         IF IdentificarUsuarioPantalla( "FACTURAS", "Facturación - PIN de usuario" )
+        // El Wait_Off de arriba (para pedir el PIN) quita la barra de avance
+        // y FormInitialize la usa: se vuelve a mostrar antes de abrir.
+        WaitOnMeter("Actualizando Tablas del Sistema y Abriendo DBFs SIA","Conectando..", 34 )
         WITH OBJECT ::oMenuFAC:= TFormFacturaSIA():New(Self)
              :nShowMode:= smMAXIMIZE
              :Show()
