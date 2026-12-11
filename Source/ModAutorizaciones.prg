@@ -2,9 +2,12 @@
  * ModAutorizaciones.prg
  * Autorizaciones de operaciones restringidas y su bitacora.
  *
- * TODA autorizacion pasa por AutorizarOperacion(). Hoy valida con la
- * contrasena de CxC (SeguridadCxC.prg) y el que autoriza queda como "CxC".
- * Etapa 2: se cambiara por PIN de usuario y rol SIN tocar a quien la llama.
+ * TODA autorizacion pasa por AutorizarOperacion().
+ *   - Empresa SIN usuarios en usuarios_cfdi (paso 30): contrasena de CxC
+ *     (SeguridadCxC.prg); el que autoriza queda como "CxC" (etapa 1).
+ *   - Empresa CON usuarios activos (etapa 2): PIN del que autoriza; su rol debe
+ *     permitir la operacion (UsuarioRolPuede) y queda su usuario. La contrasena
+ *     de CxC sigue valiendo como llave del administrador (respaldo).
  *
  * Operaciones (cOperacion):
  *   "LIBERAR_CREDITO"    grabar un documento a credito de un cliente que no
@@ -36,34 +39,210 @@
 //     "id_cliente", "rfc_cliente", "importe" (N), "motivo"
 //------------------------------------------------------------------------------
 FUNCTION AutorizarOperacion( cOperacion, cAutorizo, hDatos )
-   LOCAL cTitulo, cClave, nIntento
+   LOCAL cTitulo, cClave, nIntento, lConPIN, hUsu, cMsg
 
    IF ! HB_ISHASH( hDatos )
       hDatos := { => }
    ENDIF
    cAutorizo := ""
    cTitulo   := "Autorización: " + AutorizacionNombre( cOperacion )
+   lConPIN   := UsuariosHayActivos()
 
    FOR nIntento := 1 TO AUT_INTENTOS
-      cClave := CxCPedirPassword( cTitulo )
+      cClave := CxCPedirPassword( IIF( lConPIN, cTitulo + " - PIN de quien autoriza", cTitulo ) )
       IF cClave == NIL
          AutorizacionBitacora( cOperacion, "CANCELADA", "", hDatos )
          RETURN .F.
       ENDIF
+
+      IF lConPIN
+         hUsu := UsuarioPorPIN( cClave )
+         IF hUsu != NIL
+            IF UsuarioRolPuede( hUsu[ "rol" ], cOperacion )
+               cAutorizo := hUsu[ "usuario" ]
+               AutorizacionBitacora( cOperacion, "AUTORIZADA", cAutorizo, hDatos, "PIN" )
+               RETURN .T.
+            ENDIF
+            // PIN valido, pero su rol no autoriza esta operacion: no se reintenta.
+            AutorizacionBitacora( cOperacion, "RECHAZADA", hUsu[ "usuario" ], hDatos, "PIN" )
+            cMsg := "El usuario " + hUsu[ "usuario" ] + " (" + UsuarioRolNombre( hUsu[ "rol" ] ) + ;
+                    ") no puede autorizar: " + AutorizacionNombre( cOperacion ) + "." + CRLF + CRLF + ;
+                    "Pida la autorización a un encargado, la contadora o el administrador."
+            MsgStop( cMsg, cTitulo )
+            RETURN .F.
+         ENDIF
+      ENDIF
+
+      // Contrasena de CxC: unica forma sin usuarios; con usuarios, llave del administrador.
       IF CxCComprobarPassword( cClave )
          cAutorizo := "CxC"
-         AutorizacionBitacora( cOperacion, "AUTORIZADA", cAutorizo, hDatos )
+         AutorizacionBitacora( cOperacion, "AUTORIZADA", cAutorizo, hDatos, "CXC" )
          RETURN .T.
       ENDIF
-      AutorizacionBitacora( cOperacion, "RECHAZADA", "", hDatos )
+      AutorizacionBitacora( cOperacion, "RECHAZADA", "", hDatos, IIF( lConPIN, "PIN", "CXC" ) )
       IF nIntento < AUT_INTENTOS
-         MsgStop( "Contraseña incorrecta. Intente de nuevo.", cTitulo )
+         MsgStop( IIF( lConPIN, "PIN incorrecto.", "Contraseña incorrecta." ) + " Intente de nuevo.", cTitulo )
       ENDIF
    NEXT
 
-   MsgStop( "Contraseña incorrecta. La operación no fue autorizada.", cTitulo )
+   MsgStop( IIF( lConPIN, "PIN incorrecto.", "Contraseña incorrecta." ) + ;
+            " La operación no fue autorizada.", cTitulo )
 
 RETURN .F.
+
+//------------------------------------------------------------------------------
+// USUARIOS CON PIN Y ROL (control de credito, etapa 2; tabla usuarios_cfdi, paso 30)
+//
+// El PIN identifica al usuario (no se pide el nombre): no puede repetirse en la
+// empresa. Se guarda como SHA2( pin_sal + PIN, 256 ) y se compara en MariaDB,
+// igual que la contrasena de CxC. Roles:
+//   ADMINISTRADOR  todo; da de alta usuarios.
+//   ENCARGADO      autoriza credito, cancelaciones y devoluciones; ve resumenes y reportes.
+//   CONTADORA      lo del encargado mas liquidar sin complemento, revertir
+//                  liquidacion, eliminar pago sin timbrar y descartar facturas.
+//   VENDEDOR       captura; no autoriza; ve solo lo suyo.
+//------------------------------------------------------------------------------
+
+// .T. si la empresa tiene al menos un usuario activo (si no, todo sigue con la
+// contrasena de CxC). Sin la tabla (paso 30 no aplicado): .F.
+FUNCTION UsuariosHayActivos()
+   LOCAL oConn := AppData:oMySQLMain, lDisplay, oErr, nCuantos := 0
+
+   IF ValType( oConn ) != "O" .OR. ! UsuariosTablaExiste()
+      RETURN .F.
+   ENDIF
+   lDisplay := oConn:lDisplayErrors
+   oConn:lDisplayErrors := .F.
+   TRY
+      nCuantos := Val( hb_ValToStr( oConn:QueryValue( oConn:BuildSQLSt( ;
+                     "SELECT COUNT(*) FROM usuarios_cfdi WHERE id_empresa=? AND activo='SI'", ;
+                     AppData:cIDCompany ) ) ) )
+   CATCH oErr
+      nCuantos := 0
+   END TRY
+   oConn:lDisplayErrors := lDisplay
+
+RETURN nCuantos > 0
+
+// .T. si existe la tabla usuarios_cfdi.
+FUNCTION UsuariosTablaExiste()
+   LOCAL oConn := AppData:oMySQLMain
+
+   IF ValType( oConn ) != "O"
+      RETURN .F.
+   ENDIF
+
+RETURN Val( hb_ValToStr( oConn:QueryValue( ;
+          "SELECT COUNT(*) FROM information_schema.tables " + ;
+          "WHERE table_schema=DATABASE() AND table_name='usuarios_cfdi'" ) ) ) == 1
+
+// Usuario activo con ese PIN: hash con id, usuario, nombre, rol, id_vendedor;
+// NIL si no hay. El PIN solo lleva digitos (se valida al darlo de alta).
+FUNCTION UsuarioPorPIN( cPIN )
+   LOCAL oConn := AppData:oMySQLMain, lDisplay, oErr, aFila := NIL
+
+   cPIN := AllTrim( hb_ValToStr( cPIN ) )
+   IF Empty( cPIN ) .OR. ! UsuarioPINValido( cPIN ) .OR. ! UsuariosTablaExiste()
+      RETURN NIL
+   ENDIF
+   lDisplay := oConn:lDisplayErrors
+   oConn:lDisplayErrors := .F.
+   TRY
+      aFila := oConn:QueryArray( oConn:BuildSQLSt( ;
+                  "SELECT id, usuario, nombre, rol, id_vendedor FROM usuarios_cfdi " + ;
+                  "WHERE id_empresa=? AND activo='SI' AND pin_hash=SHA2(CONCAT(pin_sal,?),256) LIMIT 1", ;
+                  AppData:cIDCompany, cPIN ) )
+   CATCH oErr
+      aFila := NIL
+   END TRY
+   oConn:lDisplayErrors := lDisplay
+   IF ! HB_ISARRAY( aFila ) .OR. Len( aFila ) == 0
+      RETURN NIL
+   ENDIF
+
+RETURN { "id"          => aFila[ 1, 1 ], ;
+         "usuario"     => AllTrim( hb_ValToStr( aFila[ 1, 2 ] ) ), ;
+         "nombre"      => AllTrim( hb_ValToStr( aFila[ 1, 3 ] ) ), ;
+         "rol"         => Upper( AllTrim( hb_ValToStr( aFila[ 1, 4 ] ) ) ), ;
+         "id_vendedor" => AllTrim( hb_ValToStr( aFila[ 1, 5 ] ) ) }
+
+// PIN valido: de 4 a 8 digitos.
+FUNCTION UsuarioPINValido( cPIN )
+   LOCAL n
+
+   cPIN := AllTrim( hb_ValToStr( cPIN ) )
+   IF Len( cPIN ) < 4 .OR. Len( cPIN ) > 8
+      RETURN .F.
+   ENDIF
+   FOR n := 1 TO Len( cPIN )
+      IF ! SubStr( cPIN, n, 1 ) $ "0123456789"
+         RETURN .F.
+      ENDIF
+   NEXT
+
+RETURN .T.
+
+// Pide el PIN (hasta 3 intentos) y devuelve el usuario (hash) o NIL si cancela
+// o falla. Para identificar a quien abre una pantalla o graba un documento.
+FUNCTION PedirUsuarioPIN( cTitulo )
+   LOCAL cPIN, hUsu, nIntento
+
+   IF ! HB_ISCHAR( cTitulo ) .OR. Empty( cTitulo )
+      cTitulo := "PIN de usuario"
+   ENDIF
+   FOR nIntento := 1 TO AUT_INTENTOS
+      cPIN := CxCPedirPassword( cTitulo )
+      IF cPIN == NIL
+         RETURN NIL
+      ENDIF
+      hUsu := UsuarioPorPIN( cPIN )
+      IF hUsu != NIL
+         RETURN hUsu
+      ENDIF
+      IF nIntento < AUT_INTENTOS
+         MsgStop( "PIN incorrecto. Intente de nuevo.", cTitulo )
+      ENDIF
+   NEXT
+   MsgStop( "PIN incorrecto.", cTitulo )
+
+RETURN NIL
+
+// .T. si el rol puede autorizar la operacion. Operacion no listada: solo el administrador.
+FUNCTION UsuarioRolPuede( cRol, cOperacion )
+   LOCAL aEncargado := { "LIBERAR_CREDITO", "FACTURAR_REMISION", "CANCELAR_REMISION", ;
+                         "DEVOLUCION_REMISION", "CANCELAR_DEVOLUCION_REMISION", "CANCELAR_CFDI", ;
+                         "VER_RESUMEN_REMISIONES", "REPORTE_VENTAS", "EDITAR_REMISION_APLICADA" }
+   LOCAL aContadora := { "LIQUIDAR_SIN_COMPLEMENTO", "REVERTIR_LIQUIDACION", ;
+                         "ELIMINAR_PAGO_SIN_TIMBRAR", "DESCARTAR_FACTURA" }
+
+   cRol       := Upper( AllTrim( hb_ValToStr( cRol ) ) )
+   cOperacion := Upper( AllTrim( hb_ValToStr( cOperacion ) ) )
+
+   DO CASE
+   CASE cRol == "ADMINISTRADOR"
+      RETURN .T.
+   CASE cRol == "ENCARGADO"
+      RETURN AScan( aEncargado, cOperacion ) > 0
+   CASE cRol == "CONTADORA"
+      RETURN AScan( aEncargado, cOperacion ) > 0 .OR. AScan( aContadora, cOperacion ) > 0
+   ENDCASE
+
+RETURN .F.
+
+// Nombre del rol para los mensajes.
+FUNCTION UsuarioRolNombre( cRol )
+   cRol := Upper( AllTrim( hb_ValToStr( cRol ) ) )
+   DO CASE
+   CASE cRol == "ADMINISTRADOR"
+      RETURN "administrador"
+   CASE cRol == "ENCARGADO"
+      RETURN "encargado"
+   CASE cRol == "CONTADORA"
+      RETURN "contadora"
+   CASE cRol == "VENDEDOR"
+      RETURN "vendedor"
+   ENDCASE
+RETURN Lower( cRol )
 
 //------------------------------------------------------------------------------
 // Nombre de la operacion para los mensajes.
@@ -108,7 +287,7 @@ RETURN cNombre
 // Registra un intento en bitacora_autorizaciones. Nunca detiene al que llama:
 // si la tabla no existe o falla el INSERT, se ignora.
 //------------------------------------------------------------------------------
-STATIC FUNCTION AutorizacionBitacora( cOperacion, cResultado, cAutorizo, hDatos )
+STATIC FUNCTION AutorizacionBitacora( cOperacion, cResultado, cAutorizo, hDatos, cMetodo )
    LOCAL oConn := AppData:oMySQLMain, lDisplay, cSQL, dFecha, nImporte, oErr
 
    IF ValType( oConn ) != "O"
@@ -141,7 +320,7 @@ STATIC FUNCTION AutorizacionBitacora( cOperacion, cResultado, cAutorizo, hDatos 
                  Left( AllTrim( hb_ValToStr( hb_HGetDef( hDatos, "rfc_cliente", "" ) ) ), 20 ), ;
                  Left( AutorizacionTexto( hb_HGetDef( hDatos, "motivo", "" ) ), 500 ), ;
                  Left( cAutorizo, 30 ), ;
-                 "CXC", ;
+                 IIF( HB_ISCHAR( cMetodo ), Left( cMetodo, 10 ), "CXC" ), ;
                  Left( NetName(), 60 ), ;
                  Left( GetEnv( "USERNAME" ), 60 ) )
       oConn:Execute( cSQL )
