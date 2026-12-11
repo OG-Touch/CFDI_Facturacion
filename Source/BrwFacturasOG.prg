@@ -3051,7 +3051,7 @@ METHOD CalculaTotal( lGrabarTotales ) CLASS TFormFacturasOG
          IF :iva_importe > 0
             // OJO CON EL ISR
             IF ::oSQLDetalle:isr_retenido > 0
-               ::oNE_Sumatoria:Value += ::oSQLDetalle:precio
+               ::oNE_Sumatoria:Value += ::oSQLDetalle:subtotal
             ELSE
                ::oNE_Sumatoria:Value += ::oSQLDetalle:subtotal_coniva
             ENDIF
@@ -9644,6 +9644,7 @@ METHOD ImportarVentasGtWvW() CLASS TFormFacturasOG
          :Close()
          :lOpen := .T.
       END WITH
+      OG_RetencionISRAutomatica( Self )
       ::oBrwDetalle:ReDraw()
       ::CalculaTotal( .T. )
       ::lExisteVenta:= .T.
@@ -12826,6 +12827,7 @@ METHOD ImportarVentasOGTouch( oSender ) CLASS TFormFacturasOG
       :lOpen := .T.
    END WITH
    Wait_Off()
+   OG_RetencionISRAutomatica( Self )
    ::CalculaTotal( .T. )
 
 RETURN NIL
@@ -15359,3 +15361,79 @@ RETURN NIL
 // en algunas bases anticipo_concepto no es texto y "==" daba BASE/1070)
 STATIC FUNCTION OG_EsManual( xValor )
 RETURN HB_ISSTRING( xValor ) .AND. AllTrim( xValor ) == "Manual"
+
+//------------------------------------------------------------------------------
+// Empresa RESICO (regimen 626) que factura un ticket a una persona moral (RFC de
+// 12 caracteres): retiene 1.25% de ISR en cada renglon, igual que la Captura manual.
+// Se conserva el total del ticket: total = base + IVA - ISR, con
+// base = total / ( 1 + tasa IVA - 0.0125 ).
+STATIC FUNCTION OG_RetencionISRAutomatica( Self )
+   LOCAL cRFC, cRegimen, nTasaISR, nTasaIVA, nCant, nUnitario, nBase, nIVA, nISR
+   LOCAL nRenglones, lDescuento, nTotalISR
+
+   nTasaISR := 0.0125
+   cRFC     := IIF( HB_ISSTRING( ::oED_RFC:Value ), AllTrim( ::oED_RFC:Value ), "" )
+   cRegimen := ""
+   IF ::oSQLEmpresas:FieldExist( "regimen_fiscal" ) .AND. HB_ISSTRING( ::oSQLEmpresas:regimen_fiscal )
+      cRegimen := AllTrim( ::oSQLEmpresas:regimen_fiscal )
+   ENDIF
+   IF Len( cRFC ) != 12 .OR. cRegimen != "626"
+      RETURN NIL
+   ENDIF
+
+   nRenglones := 0
+   lDescuento := .F.
+   WITH OBJECT ::oSQLDetalle
+      :GoTop()
+      DO WHILE ! :Eof()
+         nRenglones++
+         IF OG_Num( :descuento ) > 0
+            lDescuento := .T.
+         ENDIF
+         :Skip()
+      ENDDO
+   END WITH
+   IF nRenglones == 0
+      RETURN NIL
+   ENDIF
+   IF lDescuento
+      MsgAlert( "El ticket tiene descuentos: la retenci" + Chr( 243 ) + "n de ISR (1.25%) " + ;
+                "no se calcul" + Chr( 243 ) + " autom" + Chr( 225 ) + "ticamente." + CRLF + ;
+                "Capt" + Chr( 250 ) + "rela en la pesta" + Chr( 241 ) + "a Captura manual.", "Retenci" + Chr( 243 ) + "n de ISR" )
+      RETURN NIL
+   ENDIF
+
+   nTotalISR := 0
+   WITH OBJECT ::oSQLDetalle
+      :GoTop()
+      DO WHILE ! :Eof()
+         nCant := OG_Num( :cantidad )
+         IF nCant <= 0
+            nCant := 1
+         ENDIF
+         nTasaIVA  := IIF( OG_Num( :iva_importe ) > 0, OG_Num( ::oED_IVA:Value ) / 100, 0 )
+         nUnitario := Round( ( OG_Num( :total ) / nCant ) / ( 1 + nTasaIVA - nTasaISR ), 2 )
+         nBase     := Round( nUnitario * nCant, 2 )
+         nIVA      := Round( nBase * nTasaIVA, 2 )
+         nISR      := Round( nBase * nTasaISR, 2 )
+         nTotalISR += nISR
+         :Edit()
+         :precio          := nUnitario
+         :precio_iva      := Round( nUnitario * ( 1 + nTasaIVA ), 2 )
+         :subtotal        := nBase
+         :subtotal_coniva := nBase + nIVA
+         :iva_importe     := nIVA
+         :total           := nBase + nIVA - nISR
+         :retener_isr     := nTasaISR
+         :isr_retenido    := nISR
+         :Update()
+         :Skip()
+      ENDDO
+      :GoTop()
+   END WITH
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_Num( xValor )
+RETURN IIF( HB_ISNUMERIC( xValor ), xValor, 0 )
