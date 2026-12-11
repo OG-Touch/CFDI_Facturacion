@@ -2479,7 +2479,7 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
      oSQLEmpresa:nLockType:= adLockOptimistic
      oSQLEmpresa:Open()
 
-     IF MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI", "Cancelación de UUID" )
+     IF SIA_ConfirmarCancelacion( oFact, cFolio, cUUID, cRFCReceptor, nTotalFact, cMotivo, cFolioSust )
         Wait_On("Cancelando.. " +cUUID )
 
         // Cancelacion central (#27): SW o VirtualXML segun proveedor_pac.
@@ -9551,11 +9551,7 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
             RETURN .F.
          ENDIF
       ENDIF
-      IF ! ::lTimbrarSinPreguntar .AND. !MsgBoxOG( "Timbrar Factura Electónica Versión 4.0", ;
-                    "FOLIO.: "+::oSQLHistorico:folio_factura+CRLF+;
-                    "FECHA.: "+DToC(::oSQLHistorico:fecha_factura)+CRLF+;
-                    "RFC...: "+::oSQLHistorico:rfc_cliente+CRLF+;
-                    "NOMBRE: "+::oSQLHistorico:nom_cliente,,"YESNO" )
+      IF ! ::lTimbrarSinPreguntar .AND. ! SIA_ConfirmarTimbrado( ::oSQLHistorico )
             ::SetFocus(.T.)
             RETURN .F.
        ENDIF
@@ -13311,3 +13307,87 @@ METHOD TimbrarSinPreguntar() CLASS TFormFacturaSIA
    ::lTimbrarSinPreguntar := .F.
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// Confirmacion antes de timbrar (ventana ConfirmarAccion): tipo de documento,
+// folio, cliente, total y ambiente del PAC. Las validaciones ya se hicieron.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_ConfirmarTimbrado( oHist )
+   LOCAL cTipo := SIA_Txt( oHist:tipo_comprobante )
+   LOCAL cDoc, aLineas := {}
+
+   DO CASE
+   CASE cTipo == "E"
+      cDoc := "nota de crédito"
+   CASE cTipo == "P"
+      cDoc := "complemento de pago"
+   CASE cTipo == "T"
+      cDoc := "traslado"
+   OTHERWISE
+      cDoc := "factura"
+   ENDCASE
+
+   AAdd( aLineas, { "Folio", SIA_Txt( oHist:folio_factura ), "V" } )
+   AAdd( aLineas, { "Fecha", oHist:fecha_factura } )
+   AAdd( aLineas, { "RFC", SIA_Txt( oHist:rfc_cliente ) } )
+   AAdd( aLineas, { "Cliente", SIA_Txt( oHist:nom_cliente ), "V" } )
+   IF cTipo == "I"
+      AAdd( aLineas, { "Método de pago", SIA_Txt( oHist:metodo_pago ) } )
+   ENDIF
+   IF cTipo != "P" .AND. HB_ISNUMERIC( oHist:total )
+      AAdd( aLineas, { "Total", oHist:total, .T. } )
+   ENDIF
+   AAdd( aLineas, "" )
+   IF PacEsPruebas()
+      AAdd( aLineas, "AMBIENTE DE PRUEBAS del PAC: el CFDI no tiene validez fiscal." )
+   ELSE
+      AAdd( aLineas, "Se timbra ante el SAT. Ya timbrado, solo se anula con una cancelación." )
+   ENDIF
+
+RETURN ConfirmarAccion( "Timbrar " + cDoc + " " + SIA_Txt( oHist:folio_factura ), aLineas, ;
+                        "Timbrar", "Regresar", .F. )
+
+//------------------------------------------------------------------------------
+// Confirmacion antes de cancelar ante el SAT (irreversible: Enter = Regresar).
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_ConfirmarCancelacion( oFact, cFolio, cUUID, cRFC, nTotal, cMotivo, cUUIDSust )
+   LOCAL aLineas := {}, cNombre := "", cDesMotivo
+
+   IF oFact:FieldExist( "nom_cliente" )
+      cNombre := SIA_Txt( oFact:nom_cliente )
+   ENDIF
+
+   cMotivo := AllTrim( hb_ValToStr( cMotivo ) )
+   DO CASE
+   CASE cMotivo == "01"
+      cDesMotivo := "01 Con errores, con relación"
+   CASE cMotivo == "02"
+      cDesMotivo := "02 Con errores, sin relación"
+   CASE cMotivo == "03"
+      cDesMotivo := "03 No se llevó a cabo la operación"
+   CASE cMotivo == "04"
+      cDesMotivo := "04 Operación nominativa en factura global"
+   OTHERWISE
+      cDesMotivo := cMotivo
+   ENDCASE
+
+   AAdd( aLineas, { "Folio", cFolio, "V" } )
+   AAdd( aLineas, { "UUID", cUUID } )
+   AAdd( aLineas, { "RFC receptor", cRFC } )
+   IF ! Empty( cNombre )
+      AAdd( aLineas, { "Cliente", cNombre, "V" } )
+   ENDIF
+   AAdd( aLineas, { "Total", nTotal, .T. } )
+   AAdd( aLineas, { "Motivo", cDesMotivo, "V" } )
+   IF ! Empty( cUUIDSust )
+      AAdd( aLineas, { "UUID que sustituye", cUUIDSust } )
+   ENDIF
+   AAdd( aLineas, "" )
+   IF PacEsPruebas()
+      AAdd( aLineas, "AMBIENTE DE PRUEBAS del PAC." )
+   ENDIF
+   AAdd( aLineas, "La cancelación ante el SAT no se puede deshacer. Si el receptor debe " + ;
+                  "aceptarla, queda pendiente (reloj naranja) hasta que responda." )
+
+RETURN ConfirmarAccion( "Cancelar ante el SAT el CFDI " + cFolio, aLineas, ;
+                        "Cancelar CFDI", "Regresar", .T. )
