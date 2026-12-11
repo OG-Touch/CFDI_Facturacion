@@ -51,6 +51,7 @@ CLASS TFacturaPDF FROM TImprimePDF
     DATA nHoja           INIT 0     // Hoja actual (Rows_Factura)
     DATA nHojas          INIT 0     // Total de hojas; 0 = no imprimir "Hoja X de Y"
     DATA lSinXML         INIT .F.   // Timbrada sin XML: se imprime desde la BD
+    DATA lVistaPrevia    INIT .F.   // Sin timbrar: VISTA PREVIA, sin QR (sin validez fiscal)
     DATA cPdf2Zip INIT .F.
 
     METHOD Create( ) INLINE Self
@@ -149,6 +150,8 @@ METHOD ImprimeFactura() CLASS TFacturaPDF
   ELSE
      ::LoadSQLData()
   ENDIF
+  // Sin XML y sin UUID = documento sin timbrar: se imprime como vista previa.
+  ::lVistaPrevia:= !::lExisteXML .AND. !::lSinXML .AND. OG_Fac_SinTimbrar( Self )
   // La factura (con XML o desde la BD) usa Rows_Factura y las columnas nuevas;
   // Budget, Honorarios e ISR-OG siguen con los titulos de antes.
   ::lColumnasCFDI:= ( ::cEsComplemento=="NO" )
@@ -1911,6 +1914,7 @@ METHOD Head_Factura_Bonito() CLASS TFacturaPDF
      UTILPDF ::oUtil 0.90, 19.30 SAY ::hCFD["cfdi_folio_factura"] FONT ::aFonts[6] SIZE 9 // COLOR RGB (150/255),(0/255),(0/255)
   ENDIF
   // Documento timbrado impreso desde la BD porque no hay XML.
+  OG_Fac_MarcaVistaPrevia( Self )
   IF ::lSinXML
      UTILPDF ::oUtil 0.95, 11.50 SAY "Reimpresión sin XML" FONT ::aFonts[5] SIZE 7 COLOR RGB (150/255),(0/255),(0/255)
   ENDIF
@@ -2029,6 +2033,7 @@ METHOD Head_Pagos_Bonito( lContinua ) CLASS TFacturaPDF
   LOCAl oSQLClientes,cDomiCliente
 
   // Documento timbrado impreso desde la BD porque no hay XML.
+  OG_Fac_MarcaVistaPrevia( Self )
   IF ::lSinXML
      UTILPDF ::oUtil 0.40, 12.80 SAY "Reimpresión sin XML" FONT ::aFonts[5] SIZE 7 COLOR RGB (150/255),(0/255),(0/255)
   ENDIF
@@ -3099,7 +3104,9 @@ METHOD Foot_ComplePagos CLASS TFacturaPDF
      FErase( ::cFileQR )
   ENDIF
 
-  ::DrawQR( cCadenaQR, nLinea+2.5,17.00, nLinea+4, 20.5 )
+  IF !::lVistaPrevia
+     ::DrawQR( cCadenaQR, nLinea+2.5,17.00, nLinea+4, 20.5 )
+  ENDIF
 
   UTILPDF ::oUtil nLinea, 0.7 SAY "Sello Digital CFDI" FONT ::aFonts[6] SIZE 7
   nLinea:= nLinea+0.35
@@ -3324,7 +3331,9 @@ METHOD Foot_Arrendamiento CLASS TFacturaPDF
      FErase( ::cFileQR )
   ENDIF
 
-  ::DrawQR( cCadenaQR, 26-nMenos,17.00, 28.5-nMenos, 20.5 )
+  IF !::lVistaPrevia
+     ::DrawQR( cCadenaQR, 26-nMenos,17.00, 28.5-nMenos, 20.5 )
+  ENDIF
 
 RETURN Nil
 
@@ -3440,7 +3449,9 @@ METHOD Foot_Budget CLASS TFacturaPDF
      FErase( ::cFileQR )
   ENDIF
 
-  ::DrawQR( cCadenaQR, 20.5,17.00, 23, 20.5 )
+  IF !::lVistaPrevia
+     ::DrawQR( cCadenaQR, 20.5,17.00, 23, 20.5 )
+  ENDIF
 
 RETURN Nil
 
@@ -3815,7 +3826,9 @@ METHOD Foot_Factura CLASS TFacturaPDF
      FErase( ::cFileQR )
   ENDIF
   // Generar_QR( ::cFileQR, cCadenaQR )
-  IF ::oSQLEmpresas:tipo_empresa=="OT"
+  IF ::lVistaPrevia
+     // Sin timbrar: sin QR.
+  ELSEIF ::oSQLEmpresas:tipo_empresa=="OT"
      ::DrawQR( cCadenaQR, 15.10,17.15,18.50,20.55 )
   ELSE
      ::DrawQR( cCadenaQR, 27,17,27,18 )
@@ -5250,6 +5263,25 @@ STATIC FUNCTION OG_Fac_Campo( oDS, cCampo )
      xValor:= __objSendMsg( oDS, cCampo )
   ENDIF
   RETURN IIF( xValor == NIL, "", xValor )
+
+// Documento sin timbrar: el registro de facturas_historico no tiene UUID.
+STATIC FUNCTION OG_Fac_SinTimbrar( oPDF )
+  LOCAL cUUID:= OG_Fac_Campo( oPDF:oSQLFacturas, "uuid" )
+  IF oPDF:oSQLFacturas == NIL .OR. !oPDF:oSQLFacturas:FieldExist( "uuid" )
+     RETURN .F.
+  ENDIF
+  RETURN !HB_ISCHAR( cUUID ) .OR. Empty( cUUID ) .OR. At( "-", cUUID ) == 0
+
+// Marca de agua de la vista previa; va en el encabezado para salir en cada hoja
+// (se dibuja antes que el contenido, en color claro).
+STATIC FUNCTION OG_Fac_MarcaVistaPrevia( oPDF )
+  IF !oPDF:lVistaPrevia
+     RETURN NIL
+  ENDIF
+  oPDF:CMSAY( 19.00, 3.20, "VISTA PREVIA", oPDF:aFonts[2], 60, 1, (200/255), (200/255), 45 )
+  oPDF:CMSAY( 20.60, 6.20, "SIN VALIDEZ FISCAL", oPDF:aFonts[2], 30, 1, (200/255), (200/255), 45 )
+  UTILPDF oPDF:oUtil 0.40, 9.00 SAY "VISTA PREVIA - SIN VALIDEZ FISCAL (no timbrado)" FONT oPDF:aFonts[6] SIZE 8 COLOR RGB (180/255),(0/255),(0/255)
+  RETURN NIL
 
 // UUID del registro si es factura o REP de facturas_historico; "" si no aplica.
 STATIC FUNCTION OG_Fac_UUID( oPDF )
