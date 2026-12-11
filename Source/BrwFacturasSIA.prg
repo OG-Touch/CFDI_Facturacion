@@ -3740,7 +3740,7 @@ METHOD CopyRFC() CLASS TFormFacturaSIA
       WITH OBJECT TClipBoard():Create( Self )
          IF :Open()
             :Empty()
-            :SetText( ::oSQLFiltro:uuid )
+            :SetText( ::oSQLFiltro:rfc_cliente )
          ENDIF
          :Destroy()
       END
@@ -4192,7 +4192,13 @@ METHOD AddFacturaPagos(nDesdeMenu) CLASS TFormFacturaSIA
 METHOD EditarFechaHora() CLASS TFormFacturaSIA
   LOCAL cSQLQuery,lEditarCliente,dFecha,cHora,nRecno
 
-  IF ::oTF_Browses:nIndex==1
+  // Trabajar sobre la factura seleccionada en la pestana activa (desde
+  // Facturas filtradas se posiciona Ultimas facturas en esa factura).
+  IF ! ::FacturaEnHistorico()
+     RETURN NIL
+  ENDIF
+
+  IF .T.
      IF ::oSQLHistorico:UUID!=NIL
         IF !Empty(SIA_Txt( ::oSQLHistorico:UUID ))
            MsgStop( "La Factura esta <TIMBRADA>..", "SoftAdmin" )
@@ -4239,53 +4245,6 @@ METHOD EditarFechaHora() CLASS TFormFacturaSIA
         ::oSQLHistorico:Refresh()
 
      ENDIF
-  ELSE
-     IF ::oSQLFiltro:UUID!=NIL
-        IF !Empty(AllTrim(::oSQLFiltro:UUID))
-           MsgStop( "La Factura esta <TIMBRADA>..", "SoftAdmin" )
-           RETURN NIL
-        ENDIF
-     ENDIF
-     lEditarCliente:= .F.
-     WITH OBJECT TFormRangoFechas():New(Self)
-          :cSerieFactura:= ::oSQLEmpresas:serie_factura
-          :oED_FechaFactura:dValue:= ::oBrwFacturasMod:oDataSet:fecha_factura
-          :oNE_TimeFactura:cTime := ::oBrwFacturasMod:oDataSet:hora_factura
-          :oNE_FolioActual:Value := ::oBrwFacturasMod:oDataSet:folio_factura
-          :ShowModal()
-          IF :nModalResult == mrOK
-             lEditarCliente:= .T.
-             dFecha:= :oED_FechaFactura:dValue
-             cHora:= :oNE_TimeFactura:cTime
-          ENDIF
-     END WITH
-     IF lEditarCliente
-        nRecno:= ::oBrwFacturasFiltro:oDataSet:Recno()
-        cSQLQuery:= "UPDATE facturas_detalle SET "+;
-                    "fecha_factura='"+DToS(dFecha)+"' WHERE "+ ;
-                    "id_empresa='"+::oBrwFacturasFiltro:oDataSet:id_empresa+"' AND "+;
-                    "folio_factura='"+::oBrwFacturasFiltro:oDataSet:folio_factura+"' AND "+;
-                    "fecha_factura='"+DToS(::oBrwFacturasFiltro:oDataSet:fecha_factura)+"'"
-        AppData:oMySQLMain:Execute(cSQLQuery)
-
-        cSQLQuery:= "UPDATE facturas_historico SET "+;
-                    "fecha_factura='"+DToS(dFecha)+"',"+;
-                    "hora_factura='"+cHora+"' WHERE "+ ;
-                    "id_empresa='"+::oBrwFacturasFiltro:oDataSet:id_empresa+"' AND "+;
-                    "folio_factura='"+::oBrwFacturasFiltro:oDataSet:folio_factura+"' AND "+;
-                    "fecha_factura='"+DToS(::oBrwFacturasFiltro:oDataSet:fecha_factura)+"'"
-        AppData:oMySQLMain:Execute(cSQLQuery)
-
-        cSQLQuery:= "UPDATE det_complemento_pagos SET "+;
-                    "fecha_factura='"+DToS(dFecha)+"' WHERE "+ ;
-                    "id_empresa='"+::oBrwFacturasFiltro:oDataSet:id_empresa+"' AND "+;
-                    "folio_factura='"+::oBrwFacturasFiltro:oDataSet:folio_factura+"' AND "+;
-                    "fecha_factura='"+DToS(::oBrwFacturasFiltro:oDataSet:fecha_factura)+"'"
-        AppData:oMySQLMain:Execute(cSQLQuery)
-
-        ::oSQLFiltro:Refresh()
-
-     ENDIF
   ENDIF
 
  RETURN NIL
@@ -4294,6 +4253,12 @@ METHOD EditarFechaHora() CLASS TFormFacturaSIA
 METHOD EditarDatosCliente() CLASS TFormFacturaSIA
   LOCAL cSQLQuery,lEditarCliente,cFolioFactura,dFechaFactura,cID_Cliente,cRFC_Cliente
   LOCAL cTipoCFDI,cTipoFactura
+
+  // Trabajar sobre la factura seleccionada en la pestana activa (desde
+  // Facturas filtradas se posiciona Ultimas facturas en esa factura).
+  IF ! ::FacturaEnHistorico()
+     RETURN NIL
+  ENDIF
 
   ::oTimerCount:Stop()
 
