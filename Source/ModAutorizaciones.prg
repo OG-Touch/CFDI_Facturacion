@@ -14,6 +14,8 @@
  *   "DEVOLUCION_REMISION" devolucion / ajuste no fiscal de una remision
  *   "CANCELAR_DEVOLUCION_REMISION" cancelar una devolucion / ajuste de remision
  *   "ELIMINAR_PAGO_SIN_TIMBRAR" eliminar un pago CxC cuyo REP no se timbro
+ *   "LIQUIDAR_SIN_COMPLEMENTO" liquidar el saldo de una factura PPD sin REP
+ *                        (Cobranza PPD, clic derecho)
  *   "DESCARTAR_FACTURA"  descartar facturas que nunca se timbraron
  *                        (ModFacturasNoTimbradas.prg)
  *   "CANCELAR_CFDI"      (etapa 2)
@@ -91,6 +93,8 @@ FUNCTION AutorizacionNombre( cOperacion )
       cNombre := "reporte de ventas"
    CASE cOperacion == "EDITAR_REMISION_APLICADA"
       cNombre := "editar una remisión aplicada a CxC"
+   CASE cOperacion == "LIQUIDAR_SIN_COMPLEMENTO"
+      cNombre := "liquidar factura sin complemento de pago"
    OTHERWISE
       cNombre := Lower( StrTran( hb_ValToStr( cOperacion ), "_", " " ) )
    ENDCASE

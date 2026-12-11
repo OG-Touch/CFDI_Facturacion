@@ -59,6 +59,7 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    COMPONENT oBrwPPD
 
    DATA oBtnAntiguedad                // boton creado en codigo (no esta en el .xfm)
+   DATA oPM_PPD                       // menu de clic derecho, creado en codigo
    DATA oSIA                          // formulario de facturación SIA que lo contiene
    DATA oFontBrw
    DATA cFiltro   INIT "CON_SALDO"    // filtro activo (FiltrosPPD())
@@ -82,6 +83,8 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD Dataset()
    METHOD AbrirAntiguedad()
    METHOD VerCliente( hCli )
+   METHOD MenuPPD( nX, nY )
+   METHOD LiquidarSinComplemento()
 
 ENDCLASS
 
@@ -163,6 +166,15 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
    NEXT
    ::oBrwPPD:OnDrawCell := {| oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect | ;
                            ::BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, @nImage, @nClrText, @nClrPane, nState, hDC, aRect ) }
+
+   // Clic derecho sobre la factura (creado en codigo para no tocar el .xfm).
+   WITH OBJECT ::oPM_PPD := TPopupMenu():New( Self )
+      :nStyle := msOFFICE2007EX
+      :Create()
+      :AddItem( "Liquidar sin complemento de pago..." )
+   END
+   ::oPM_PPD:aItems[ 1 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::LiquidarSinComplemento(), NIL ) }
+   ::oBrwPPD:OnContextMenu := {| oSender, nX, nY | ::MenuPPD( nX, nY ) }
 
 RETURN Self
 
@@ -949,3 +961,459 @@ RETURN "'" + StrTran( cTexto, "'", "''" ) + "'"
 //------------------------------------------------------------------------------
 STATIC FUNCTION PPD_Posicion( nIni, nTotal, nTam )
 RETURN Max( 0, nIni + Int( ( nTotal - nTam ) / 2 ) )
+
+//------------------------------------------------------------------------------
+// Menu de clic derecho de la lista de facturas PPD.
+//------------------------------------------------------------------------------
+METHOD MenuPPD( nX, nY ) CLASS TCobranzaPPD
+
+   IF ::oSQLPPD:lOpen .AND. ::oSQLPPD:RecCount() > 0 .AND. ! ::oSQLPPD:Eof()
+      ::oBrwPPD:ShowPopupMenu( ::oPM_PPD, nX, nY )
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// LIQUIDAR SIN COMPLEMENTO (clic derecho en Cobranza PPD).
+//
+// Cierra TODO el saldo de una factura PPD con un ABONO origen
+// LIQUIDACION_SIN_REP que nunca entra a un REP:
+//   - sin pago (id_pago NULL) y num_parcialidad 0;
+//   - uuid e id_fila_relacionada del cargo (asi cuenta al recalcular saldos);
+//   - clave LIQSINREP|id del cargo|fecha y hora.
+// Pide fecha, forma de pago y observacion; autoriza con AutorizarOperacion
+// ( "LIQUIDAR_SIN_COMPLEMENTO" ) y deja el abono y el saldo del cargo en
+// cxc_bitacora_ajustes (lote LIQSINREP-folio-fecha) para poder revertirlo.
+// No se permite con la factura cancelada o con cancelacion en proceso, ni si
+// tiene pagos con el complemento sin timbrar.
+//------------------------------------------------------------------------------
+METHOD LiquidarSinComplemento() CLASS TCobranzaPPD
+
+   LOCAL nIdCargo, hInfo := { => }, cError := ""
+   LOCAL dFecha, cForma, cFormaTxt, cObs, cAutorizo := "", hDatos, aLineas
+   LOCAL cStamp, cClave, cLote, cConcepto, cObsBD, cSQL, nIdAbono
+   LOCAL lTrans := .F., lCorrecto := .F., oErr
+
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+   IF ! ::HayFactura()
+      RETURN NIL
+   ENDIF
+
+   nIdCargo := NumeroValor( ::oSQLPPD:id_fila )
+
+   // 1. Revision previa, sin bloqueo.
+   IF ! PPD_RevisarLiquidar( nIdCargo, .F., @hInfo, @cError )
+      AvisoGrande( cError, "Liquidar sin complemento" )
+      RETURN NIL
+   ENDIF
+
+   // 2. Fecha, forma de pago y observacion.
+   IF ! PPD_PedirLiquidar( hInfo, @dFecha, @cForma, @cFormaTxt, @cObs )
+      RETURN NIL
+   ENDIF
+
+   // 3. Confirmacion con el detalle.
+   aLineas := { { "Factura", hInfo[ "folio" ], "V" }, ;
+                { "Fecha factura", hInfo[ "fecha_factura" ] }, ;
+                { "Cliente", hInfo[ "nombre" ], "V" }, ;
+                "", ;
+                { "Total del cargo", hInfo[ "importe_cargo" ] }, ;
+                { "Saldo que se liquida", hInfo[ "saldo" ], .T. }, ;
+                "", ;
+                { "Fecha de liquidación", dFecha }, ;
+                { "Forma de pago", cFormaTxt }, ;
+                { "Observación", cObs }, ;
+                "", ;
+                "La factura queda LIQUIDADA en Cuentas por Cobrar. NO se genera complemento de pago (REP)." }
+   IF ! ConfirmarAccion( "Liquidar sin complemento la factura " + hInfo[ "folio" ], aLineas, ;
+                         "Liquidar", "Regresar", .T. )
+      RETURN NIL
+   ENDIF
+
+   // 4. Autorizacion (contrasena de CxC; despues PIN) y su bitacora.
+   hDatos := { "tipo_documento"  => "FACTURA", ;
+               "folio"           => hInfo[ "folio" ], ;
+               "fecha_documento" => hInfo[ "fecha_factura" ], ;
+               "id_cliente"      => hInfo[ "id_cliente" ], ;
+               "rfc_cliente"     => hInfo[ "rfc" ], ;
+               "importe"         => hInfo[ "saldo" ], ;
+               "motivo"          => "LIQUIDAR SIN REP " + DToC( dFecha ) + " FP " + cForma + ": " + cObs }
+   IF ! AutorizarOperacion( "LIQUIDAR_SIN_COMPLEMENTO", @cAutorizo, hDatos )
+      RETURN NIL
+   ENDIF
+
+   cStamp    := DToS( Date() ) + StrTran( Time(), ":", "" )
+   cClave    := "LIQSINREP|" + hb_NToS( nIdCargo ) + "|" + cStamp
+   cLote     := Left( "LIQSINREP-" + hInfo[ "folio" ] + "-" + cStamp, 40 )
+   cConcepto := "LIQUIDACION SIN COMPLEMENTO"
+   cObsBD    := Left( TextoObservacionCxC( "Liquidada sin REP. FP " + cForma + ". " + cObs ), 250 )
+
+   // 5. Transaccion: se revisa otra vez con bloqueo y se aplica.
+   TRY
+      IF ! AppData:oMySQLMain:Execute( "START TRANSACTION" )
+         cError := "No fue posible iniciar la transacción: " + AppData:oMySQLMain:cLastError
+      ELSE
+         lTrans := .T.
+
+         BEGIN SEQUENCE
+
+            IF ! PPD_RevisarLiquidar( nIdCargo, .T., @hInfo, @cError )
+               BREAK
+            ENDIF
+
+            // Abono: datos del cargo, sin pago ni parcialidad.
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "INSERT INTO mov_clientes_detalle " + ;
+               "( clave_movimiento, id_empresa, id_cliente, rfc_cliente, nombre_cliente, " + ;
+               "folio_factura, uuid, fecha_factura, forma_pago, dias_credito, id_vendedor, " + ;
+               "fecha_movimiento, tipo_movimiento, origen, concepto, fecha_vencimiento, " + ;
+               "importe_cargo, importe_abono, saldo_documento, id_pago, id_fila_relacionada, " + ;
+               "uuid_relacionado, num_parcialidad, estatus, subtotal, descuento, iva, total, " + ;
+               "observaciones ) " + ;
+               "SELECT ?, c.id_empresa, c.id_cliente, c.rfc_cliente, c.nombre_cliente, " + ;
+               "c.folio_factura, c.uuid, c.fecha_factura, ?, c.dias_credito, c.id_vendedor, " + ;
+               "?, 'ABONO', 'LIQUIDACION_SIN_REP', ?, c.fecha_vencimiento, " + ;
+               "0, ?, 0, NULL, c.id_fila, " + ;
+               "c.uuid, 0, 'LIQUIDADA', 0, 0, 0, 0, ? " + ;
+               "FROM mov_clientes_detalle c " + ;
+               "WHERE c.id_fila=? AND c.id_empresa=? AND c.tipo_movimiento='CARGO'", ;
+               cClave, cForma, dFecha, cConcepto, hInfo[ "saldo" ], cObsBD, ;
+               nIdCargo, AppData:cIDCompany )
+            IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 1
+               cError := "No fue posible registrar el abono en CxC: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+            nIdAbono := NumeroValor( AppData:oMySQLMain:QueryValue( "SELECT LAST_INSERT_ID()" ) )
+
+            // Saldo del cargo a 0 (solo si no cambio desde la lectura).
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "UPDATE mov_clientes_detalle SET saldo_documento=0, estatus='LIQUIDADA' " + ;
+               "WHERE id_fila=? AND id_empresa=? AND tipo_movimiento='CARGO' " + ;
+               "AND ABS(saldo_documento - ?) < 0.005", ;
+               nIdCargo, AppData:cIDCompany, hInfo[ "saldo" ] )
+            IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 1
+               cError := "No fue posible actualizar el saldo de la factura en CxC: " + ;
+                         AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+
+            // Bitacora: el abono creado y el saldo anterior del cargo (para revertir).
+            cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+               "INSERT INTO cxc_bitacora_ajustes ( id_empresa, lote, fecha, origen, accion, id_fila, id_cargo, " + ;
+               "folio_factura, uuid, categoria, importe, saldo_anterior, estatus_anterior, saldo_nuevo, " + ;
+               "estatus_nuevo, usuario, observacion ) VALUES " + ;
+               "( ?, ?, NOW(), 'LIQUIDAR SIN COMPLEMENTO', 'ABONO_CREADO', ?, ?, ?, ?, 'LIQUIDACION_SIN_REP', ?, NULL, NULL, NULL, NULL, ?, ? ), " + ;
+               "( ?, ?, NOW(), 'LIQUIDAR SIN COMPLEMENTO', 'CARGO_LIQUIDADO', ?, ?, ?, ?, 'LIQUIDACION_SIN_REP', ?, ?, ?, 0, 'LIQUIDADA', ?, ? )", ;
+               AppData:cIDCompany, cLote, nIdAbono, nIdCargo, hInfo[ "folio" ], hInfo[ "uuid" ], hInfo[ "saldo" ], ;
+               Left( GetEnv( "USERNAME" ), 30 ), cObsBD, ;
+               AppData:cIDCompany, cLote, nIdCargo, nIdCargo, hInfo[ "folio" ], hInfo[ "uuid" ], hInfo[ "saldo" ], ;
+               hInfo[ "saldo" ], hInfo[ "estatus" ], Left( GetEnv( "USERNAME" ), 30 ), cObsBD )
+            IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 2
+               cError := "No fue posible grabar la bitácora de CxC: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+
+            ActualizarMaestroCxC( hInfo[ "id_cliente" ] )
+
+            IF ! AppData:oMySQLMain:Execute( "COMMIT" )
+               cError := "No fue posible confirmar la transacción: " + AppData:oMySQLMain:cLastError
+               BREAK
+            ENDIF
+            lTrans    := .F.
+            lCorrecto := .T.
+
+         END SEQUENCE
+      ENDIF
+   CATCH oErr
+      cError := "Error al liquidar la factura: " + ;
+                IIF( ValType( oErr ) == "O", oErr:Description + " " + hb_ValToStr( oErr:Operation ), hb_ValToStr( oErr ) )
+   END TRY
+
+   IF ! lCorrecto
+      IF lTrans
+         AppData:oMySQLMain:Execute( "ROLLBACK" )
+      ENDIF
+      AvisoGrande( cError + CRLF + CRLF + "No se hizo ningún cambio.", "Liquidar sin complemento" )
+      RETURN NIL
+   ENDIF
+
+   ::Cargar()
+   CxCRefrescarPantallaAbierta()
+
+   ResultadoAccion( "Factura " + hInfo[ "folio" ] + " liquidada sin complemento", ;
+                    { { "Cliente", hInfo[ "nombre" ], "V" }, ;
+                      { "Importe liquidado", hInfo[ "saldo" ], .T. }, ;
+                      { "Fecha", dFecha }, ;
+                      { "Forma de pago", cFormaTxt }, ;
+                      { "Saldo en Cuentas por Cobrar", 0, .T. } }, ;
+                    { "No se generó complemento de pago (REP).", ;
+                      "Lote de la bitácora: " + cLote } )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Revisa si el cargo se puede liquidar sin complemento. Con lBloquear lee con
+// FOR UPDATE. Llena hInfo con el cargo y la factura.
+//------------------------------------------------------------------------------
+STATIC FUNCTION PPD_RevisarLiquidar( nIdCargo, lBloquear, hInfo, cError )
+
+   LOCAL cLock := IIF( lBloquear, " FOR UPDATE", "" )
+   LOCAL aCargo, hC, aFact, hF, nPend
+
+   cError := ""
+   aCargo := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_fila, id_cliente, rfc_cliente, nombre_cliente, folio_factura, uuid, fecha_factura, " + ;
+      "importe_cargo, saldo_documento, estatus " + ;
+      "FROM mov_clientes_detalle WHERE id_fila=? AND id_empresa=? AND tipo_movimiento='CARGO'" + cLock, ;
+      nIdCargo, AppData:cIDCompany ) )
+   IF ! HB_ISARRAY( aCargo ) .OR. Len( aCargo ) == 0
+      cError := "No se encontró el cargo de la factura en Cuentas por Cobrar."
+      RETURN .F.
+   ENDIF
+   hC := aCargo[ 1 ]
+
+   hInfo := { "id_cargo"      => nIdCargo, ;
+              "id_cliente"    => AllTrim( hb_ValToStr( HB_HGetDef( hC, "id_cliente", "" ) ) ), ;
+              "rfc"           => AllTrim( hb_ValToStr( HB_HGetDef( hC, "rfc_cliente", "" ) ) ), ;
+              "nombre"        => AllTrim( hb_ValToStr( HB_HGetDef( hC, "nombre_cliente", "" ) ) ), ;
+              "folio"         => AllTrim( hb_ValToStr( HB_HGetDef( hC, "folio_factura", "" ) ) ), ;
+              "uuid"          => AllTrim( hb_ValToStr( HB_HGetDef( hC, "uuid", "" ) ) ), ;
+              "fecha_factura" => FechaValor( HB_HGetDef( hC, "fecha_factura", NIL ) ), ;
+              "importe_cargo" => Round( NumeroValor( HB_HGetDef( hC, "importe_cargo", 0 ) ), 2 ), ;
+              "saldo"         => Round( NumeroValor( HB_HGetDef( hC, "saldo_documento", 0 ) ), 2 ), ;
+              "estatus"       => Upper( AllTrim( hb_ValToStr( HB_HGetDef( hC, "estatus", "" ) ) ) ) }
+
+   DO CASE
+   CASE hInfo[ "estatus" ] == "CANCELADO"
+      cError := "El cargo de la factura " + hInfo[ "folio" ] + " está cancelado."
+      RETURN .F.
+   CASE hInfo[ "saldo" ] < 0.01
+      cError := "La factura " + hInfo[ "folio" ] + " no tiene saldo: no hay nada que liquidar."
+      RETURN .F.
+   CASE Empty( hInfo[ "uuid" ] )
+      cError := "El cargo de la factura " + hInfo[ "folio" ] + " no tiene UUID."
+      RETURN .F.
+   ENDCASE
+
+   // La factura: vigente y sin cancelacion en proceso.
+   aFact := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT * FROM facturas_historico WHERE id_empresa=? AND uuid=? LIMIT 1", ;
+      AppData:cIDCompany, hInfo[ "uuid" ] ) )
+   IF HB_ISARRAY( aFact ) .AND. Len( aFact ) > 0
+      hF := aFact[ 1 ]
+      IF Upper( AllTrim( hb_ValToStr( HB_HGetDef( hF, "vigente", "" ) ) ) ) == "X" .OR. ;
+         Upper( AllTrim( hb_ValToStr( HB_HGetDef( hF, "estatus", "" ) ) ) ) == "X"
+         cError := "La factura " + hInfo[ "folio" ] + " está cancelada."
+         RETURN .F.
+      ENDIF
+      IF Upper( AllTrim( hb_ValToStr( HB_HGetDef( hF, "por_cancelar", "" ) ) ) ) == "S"
+         cError := "La factura " + hInfo[ "folio" ] + " tiene una cancelación en proceso ante el SAT."
+         RETURN .F.
+      ENDIF
+   ENDIF
+
+   // Pagos de esta factura con el complemento sin timbrar: primero se resuelven.
+   nPend := NumeroValor( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT COUNT(DISTINCT p.id_pago) FROM mov_clientes_detalle a " + ;
+      "JOIN mov_clientes_pagos p ON p.id_empresa=a.id_empresa AND p.id_pago=a.id_pago " + ;
+      "WHERE a.id_empresa=? AND a.tipo_movimiento='ABONO' AND COALESCE(a.estatus,'')<>'CANCELADO' " + ;
+      "AND a.id_fila_relacionada=? AND p.estatus IN ('PENDIENTE','COMPLEMENTO GENERADO')", ;
+      AppData:cIDCompany, nIdCargo ) ) )
+   IF nPend > 0
+      cError := "La factura " + hInfo[ "folio" ] + " tiene " + hb_NToS( nPend ) + ;
+                IIF( nPend == 1, " pago", " pagos" ) + " con el complemento sin timbrar." + CRLF + CRLF + ;
+                "Timbre el complemento (o elimine el pago sin timbrar) antes de liquidarla."
+      RETURN .F.
+   ENDIF
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+// Ventana para capturar fecha, forma de pago y observacion de la liquidacion.
+//------------------------------------------------------------------------------
+STATIC FUNCTION PPD_PedirLiquidar( hInfo, dFecha, cForma, cFormaTxt, cObs )
+
+   LOCAL aFormas := { { "01", "01 Efectivo" }, ;
+                      { "02", "02 Cheque nominativo" }, ;
+                      { "03", "03 Transferencia electrónica" }, ;
+                      { "04", "04 Tarjeta de crédito" }, ;
+                      { "28", "28 Tarjeta de débito" }, ;
+                      { "99", "99 Otra (explíquela en la observación)" } }
+   LOCAL oForm, oPanel, oEdFecha, oCbxForma, oEdObs, aF
+   LOCAL oFont, oFontB, oFontTit
+   LOCAL nY, lOk, nForma := 3
+   LOCAL nAncho := 640, nAlto := 440, nMargen := 24
+
+   dFecha := Date()
+   cObs   := ""
+
+   oFont    := TFont():Create( "Segoe UI", 11, 0, 400 )
+   oFontB   := TFont():Create( "Segoe UI", 11, 0, 700 )
+   oFontTit := TFont():Create( "Segoe UI", 14, 0, 700 )
+
+   DO WHILE .T.
+
+      WITH OBJECT oForm := TForm():New( Application:oMainForm )
+         :SetClientSize( nAncho, nAlto )
+         :cText     := "Liquidar sin complemento la factura " + hInfo[ "folio" ]
+         :lCentered := .T.
+         :Create()
+      END
+
+      nY := 18
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 30 )
+         :cText := "Liquidar sin complemento la factura " + hInfo[ "folio" ]
+         :lParentFont := .F.
+         :oFont := oFontTit
+         :nClrText := RGB( 20, 50, 100 )
+         :Create()
+      END
+      nY += 38
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
+         :cText := "Cliente: " + hInfo[ "nombre" ]
+         :lParentFont := .F.
+         :oFont := oFont
+         :Create()
+      END
+      nY += 26
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
+         :cText := "Total: " + AllTrim( Transform( hInfo[ "importe_cargo" ], "999,999,999.99" ) ) + ;
+                   "     Saldo que se liquida: " + AllTrim( Transform( hInfo[ "saldo" ], "999,999,999.99" ) )
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+      nY += 26
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
+         :cText := "No se genera complemento de pago (REP). Queda en la bitácora de CxC."
+         :lParentFont := .F.
+         :oFont := oFont
+         :nClrText := RGB( 90, 90, 90 )
+         :Create()
+      END
+      nY += 36
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, 200, 24 )
+         :cText := "Fecha del pago:"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen + 200, nY, 300, 24 )
+         :cText := "Forma de pago:"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+      nY += 26
+
+      WITH OBJECT oEdFecha := TDateEdit():New( oForm )
+         :SetBounds( nMargen, nY, 160, 30 )
+         :lParentFont := .F.
+         :oFont := oFont
+         :Create()
+      END
+      oEdFecha:Value := dFecha
+
+      WITH OBJECT oCbxForma := TCombobox():New( oForm )
+         :SetBounds( nMargen + 200, nY, nAncho - 2 * nMargen - 200, 30 )
+         :lParentFont := .F.
+         :oFont := oFont
+         :nStyle := csDROPDOWNLIST
+         :Create()
+      END
+      FOR EACH aF IN aFormas
+         oCbxForma:AddItem( aF[ 2 ] )
+      NEXT
+      oCbxForma:nIndex := nForma
+      nY += 44
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
+         :cText := "Observación (obligatoria: por qué no lleva complemento):"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+      nY += 26
+
+      WITH OBJECT oEdObs := TEdit():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 30 )
+         :lParentFont := .F.
+         :oFont := oFont
+         :Value := cObs
+         :Create()
+      END
+
+      WITH OBJECT oPanel := TPanel():New( oForm )
+         :SetBounds( 0, nAlto - 64, nAncho, 64 )
+         :nAlign := alBOTTOM
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nAncho - nMargen - 200, 12, 200, 40 )
+         :cText := "Continuar"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :nModalResult := mrOK
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nAncho - nMargen - 200 - 16 - 140, 12, 140, 40 )
+         :cText := "Regresar"
+         :lParentFont := .F.
+         :oFont := oFont
+         :nModalResult := mrCANCEL
+         :lCancel := .T.
+         :lDefault := .T.
+         :Create()
+      END
+
+      oForm:ShowModal()
+      lOk    := ( oForm:nModalResult == mrOK )
+      dFecha := oEdFecha:Value
+      nForma := oCbxForma:nIndex
+      cObs   := Left( AllTrim( hb_ValToStr( oEdObs:Value ) ), 200 )
+      oForm:End()
+
+      IF ! lOk
+         RETURN .F.
+      ENDIF
+
+      DO CASE
+      CASE ! HB_ISDATE( dFecha ) .OR. Empty( dFecha )
+         AvisoGrande( "Capture la fecha del pago.", "Liquidar sin complemento" )
+         dFecha := Date()
+      CASE dFecha > Date()
+         AvisoGrande( "La fecha del pago no puede ser posterior a hoy.", "Liquidar sin complemento" )
+      CASE HB_ISDATE( hInfo[ "fecha_factura" ] ) .AND. ! Empty( hInfo[ "fecha_factura" ] ) .AND. dFecha < hInfo[ "fecha_factura" ]
+         AvisoGrande( "La fecha del pago no puede ser anterior a la factura (" + ;
+                      DToC( hInfo[ "fecha_factura" ] ) + ").", "Liquidar sin complemento" )
+      CASE nForma < 1 .OR. nForma > Len( aFormas )
+         AvisoGrande( "Elija la forma de pago.", "Liquidar sin complemento" )
+         nForma := 3
+      CASE Len( cObs ) < 10
+         AvisoGrande( "Capture la observación (al menos 10 letras): por qué esta factura se liquida " + ;
+                      "sin complemento de pago.", "Liquidar sin complemento" )
+      OTHERWISE
+         EXIT
+      ENDCASE
+   ENDDO
+
+   cForma    := aFormas[ nForma ][ 1 ]
+   cFormaTxt := aFormas[ nForma ][ 2 ]
+
+RETURN .T.
