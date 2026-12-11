@@ -20,6 +20,7 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
   LOCAL lValidarXML,nTotalCargos,nTotalAbonos,nTotalSaldos,nParcialidad,cAbonos,cFileTest,cFolioInterno
   LOCAL cSubTotal,cTotal,nn,cUserXML_PAC,cUserDemo,nPos,cMsgError
   LOCAL cFaltanSAT := ""
+  LOCAL cRegRec := ""
 
   cMes_Anio:= Upper( CMonth( ::oSQLHistorico:fecha_factura) ) + "_" + ;
              StrZero( YEAR( ::oSQLHistorico:fecha_factura), 4 )
@@ -147,12 +148,43 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
    /* datos del emisor */
   VXML_SetEmisorInfo_cfdi40(hPtrXML,cRFC,cNombre,AllTrim(::oSQLEmpresas:regimen_fiscal),"")
 
-  VXML_SetReceptorInfo_cfdi40(hPtrXML,;
-                                 AllTrim(::oSQLHistorico:rfc_cliente),;
-                                 AllTrim(::oSQLHistorico:nom_cliente),"","",;
-                                 AllTrim(::oSQLHistorico:uso_cfdi),;
-                                 ::oSQLHistorico:codpos_cliente,;
-                                 ::oSQLHistorico:regimen_receptor)
+  // Publico en general (XAXX010101000): el SAT exige regimen 616 y uso S01, aunque
+  // la factura traiga los del cliente (version ADS). Igual que Mod_Cfdi40.prg (SW).
+  IF AllTrim(::oSQLHistorico:rfc_cliente)=="XAXX010101000"
+     VXML_SetReceptorInfo_cfdi40(hPtrXML,;
+                                    "XAXX010101000",;
+                                    AllTrim(::oSQLHistorico:nom_cliente),"","",;
+                                    "S01",;
+                                    ::oSQLHistorico:codpos_cliente,;
+                                    "616")
+  ELSE
+     // Sin regimen en la factura (version ADS): tomarlo del catalogo de clientes
+     // y grabarlo en la factura; si tampoco esta ahi, avisar y no mandar al PAC
+     // (el PAC responde "Falta el atributo 'RegimenFiscalReceptor'").
+     cRegRec := IIF( HB_ISCHAR( ::oSQLHistorico:regimen_receptor ), AllTrim( ::oSQLHistorico:regimen_receptor ), "" )
+     IF Empty( cRegRec )
+        cRegRec := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                      "SELECT regimen_fiscal FROM cat_clientes WHERE nif=? " + ;
+                      "AND COALESCE(regimen_fiscal,'')<>'' LIMIT 1", AllTrim(::oSQLHistorico:rfc_cliente) ) )
+        cRegRec := IIF( HB_ISCHAR( cRegRec ), Left( AllTrim( cRegRec ), 3 ), "" )
+        IF Empty( cRegRec )
+           Wait_Off()
+           MsgStop( "La factura " + AllTrim(::oSQLHistorico:folio_factura) + " no tiene el régimen fiscal " + ;
+                    "del cliente (" + AllTrim(::oSQLHistorico:rfc_cliente) + ")." + CRLF + CRLF + ;
+                    "Capture el régimen en el cliente o en la factura y vuelva a timbrar.", "Régimen fiscal del receptor" )
+           RETURN .F.
+        ENDIF
+        AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+           "UPDATE facturas_historico SET regimen_receptor=? WHERE id_empresa=? AND folio_factura=? AND fecha_factura=?", ;
+           cRegRec, ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura, ::oSQLHistorico:fecha_factura ) )
+     ENDIF
+     VXML_SetReceptorInfo_cfdi40(hPtrXML,;
+                                    AllTrim(::oSQLHistorico:rfc_cliente),;
+                                    AllTrim(::oSQLHistorico:nom_cliente),"","",;
+                                    AllTrim(::oSQLHistorico:uso_cfdi),;
+                                    ::oSQLHistorico:codpos_cliente,;
+                                    cRegRec)
+  ENDIF
 
   IF ::oSQLHistorico:tipo_comprobante=='P'
      // cString:= FormarXMLPagos(Self)
