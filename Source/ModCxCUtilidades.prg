@@ -3491,6 +3491,12 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
 
       FOR EACH hApl IN aAbonosPago
 
+         // Aplicacion sin importe (residuo de redondeo): no va en el complemento;
+         // el SAT rechaza BaseDR e ImpPagado en 0 (GML, pago 30, 2026-12-11).
+         IF Round( IIF( ValType( hApl[ "importe_abono" ] ) == "N", hApl[ "importe_abono" ], 0 ), 2 ) <= 0
+            LOOP
+         ENDIF
+
          // Remision (abono sin UUID): no va en el complemento. El importe del
          // pago en el complemento es solo lo aplicado a facturas.
          cUUIDApl := IIF( ValType( hApl[ "uuid" ] ) $ "CM", AllTrim( hApl[ "uuid" ] ), "" )
