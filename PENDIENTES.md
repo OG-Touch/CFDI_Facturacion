@@ -293,7 +293,7 @@ Falta probar en `sw-sapiens@pruebas`:
 
 ## 8. Otros
 - **Bitácora de correo (paso 6)** (a69d8e5): cada envío (Gmail, SMTP, Correo Oregano) graba en `correo_envios`;
-  paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Paso 7: Rozep y SOS ya usaban la ventana nueva; Remisiones migrada (866360e, tipo remisión, solo PDF), falta probar. Siguen Hanasho y ModZipSendEmail (General y Budget están obsoletas, no se migran).
+  paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Paso 7: Rozep y SOS ya usaban la ventana nueva; Remisiones migrada (866360e, tipo remisión, solo PDF), falta probar. ZIPs al contador migrado (c09d173, se abre en el menú de herramientas de facturación); falta probar. General, Budget y Hanasho están obsoletas, no se migran. Con esto el paso 7 queda completo.
 - **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
   de todos los fuentes. Falta: abrir ambas pantallas desde OG, Hanasho, Budget y el menú.
 - **NC con varios conceptos (MOEL)**: faltan pruebas del usuario.
