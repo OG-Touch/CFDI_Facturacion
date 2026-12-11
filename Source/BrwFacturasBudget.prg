@@ -1625,7 +1625,8 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturasBudget
                               AllTrim( ::oSQLFacturas:uuid ), ;
                               AllTrim( ::oSQLFacturas:folio_factura ), ;
                               AllTrim( ::oSQLFacturas:rfc_cliente ), ;
-                              ::oSQLFacturas:total )
+                              ::oSQLFacturas:total, ;
+                              ::oSQLFacturas:nom_cliente )
 
   IF !Empty( cAcuse )
      ::oSQLFacturas:Edit()

@@ -2581,7 +2581,8 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaGeneral
   cAcuse := CancelarCFDI_SAT( Self, cUUID, ;
                               AllTrim( ::oSQLHistorico:folio_factura ), ;
                               AllTrim( ::oSQLHistorico:rfc_cliente ), ;
-                              ::oSQLHistorico:total )
+                              ::oSQLHistorico:total, ;
+                              ::oSQLHistorico:nom_cliente )
 
   IF !Empty( cAcuse )
      cSQLQuery := AppData:oMySqlMain:BuildSQLSt( ;
