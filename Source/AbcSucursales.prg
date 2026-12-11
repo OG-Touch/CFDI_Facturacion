@@ -122,7 +122,7 @@ CLASS TFormSucursales FROM TForm
    COMPONENT oLB_Sec7
    COMPONENT oLabel88
    COMPONENT oDBComboBox2
-   COMPONENT oED_KeyFacturalo
+   COMPONENT oLabel93
    COMPONENT oLabel89
    COMPONENT oED_Token
 
@@ -227,8 +227,7 @@ CLASS TFormSucursales FROM TForm
    METHOD ED_CodPosExit( oSender, oNextCtl )
    METHOD ED_RegimenBtnClick( oSender, Value )
    METHOD ED_RegimenExit( oSender, oNextCtl )
-   METHOD DBComboBox2Change( oSender, nIndex, nOldIndex )
-   METHOD DBComboBox2Exit( oSender, oNextCtl )
+   METHOD MostrarPacActual()
 
 ENDCLASS
 
@@ -516,6 +515,7 @@ METHOD FormShow( oSender ) CLASS TFormSucursales
   ::oFileCER:Value:= ::oSQLEmpresas:FILE_CER
   ::oFileKEY:Value:= ::oSQLEmpresas:FILE_KEY
   ::MostrarCuentaCorreo()
+  ::MostrarPacActual()
 
 RETURN Nil
 
@@ -826,21 +826,24 @@ METHOD ED_RegimenExit( oSender, oNextCtl ) CLASS TFormSucursales
 RETURN Nil
 
 //------------------------------------------------------------------------------
-METHOD DBComboBox2Change( oSender, nIndex, nOldIndex ) CLASS TFormSucursales
-  IF nIndex== 3
-     ::oSQLEmpresas:licencia_cibersat:= "67996bca77754d1eafe47f7e7351d31c"
-  ELSE
-     ::oSQLEmpresas:licencia_cibersat:= ""
-  ENDIF
-RETURN Nil
-
+// Combo del PAC (proveedor_pac = "usuario@ambiente"). Si la empresa tiene un valor
+// que no esta en la lista (por ejemplo "sw-sapiens@test"), se agrega para que se
+// vea y no se pierda al grabar.
 //------------------------------------------------------------------------------
-METHOD DBComboBox2Exit( oSender, oNextCtl ) CLASS TFormSucursales
-  IF oSender:nIndex== 3
-     ::oSQLEmpresas:licencia_cibersat:= "67996bca77754d1eafe47f7e7351d31c"
-  ELSE
-     ::oSQLEmpresas:licencia_cibersat:= ""
-  ENDIF
+METHOD MostrarPacActual() CLASS TFormSucursales
+   LOCAL cPac := IIF( ValType( ::oSQLEmpresas:proveedor_pac ) == "C", AllTrim( ::oSQLEmpresas:proveedor_pac ), "" )
+   LOCAL aLista
+
+   IF ! Empty( cPac ) .AND. AScan( ::oDBComboBox2:aItemsBound, {|c| c == cPac } ) == 0
+      aLista := AClone( ::oDBComboBox2:aItems )
+      AAdd( aLista, cPac )
+      ::oDBComboBox2:aItems := aLista
+      aLista := AClone( ::oDBComboBox2:aItemsBound )
+      AAdd( aLista, cPac )
+      ::oDBComboBox2:aItemsBound := aLista
+   ENDIF
+   ::oDBComboBox2:Value := cPac
+
 RETURN Nil
 
 

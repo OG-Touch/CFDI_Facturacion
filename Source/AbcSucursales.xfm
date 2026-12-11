@@ -878,23 +878,20 @@ METHOD CreateForm( lCreate ) CLASS TFormSucursales
 
       WITH OBJECT ::oDBComboBox2 := TDBComboBox():New( ::oGroupBox2 )
          :SetBounds( 135, 376, 255, 24 )
-         :aItems := { "OreganoSoft-PAC@produccion", "cahs@produccion", "sw-sapiens@produccion", "sw-sapiens@test", "demo_cibertec@demo" }
+         :aItems := { "OreganoSoft-PAC@produccion", "cahs@produccion", "sw-sapiens@produccion", "sw-sapiens@pruebas" }
          :nStyle := csDROPDOWNLIST
-         :aItemsBound := {  "OreganoSoft-PAC@produccion",  "cahs@produccion",  "sw-sapiens@test",  "sw-sapiens@produccion",  "demo_cibertec@demo" }
+         :aItemsBound := { "OreganoSoft-PAC@produccion", "cahs@produccion", "sw-sapiens@produccion", "sw-sapiens@pruebas" }
          :oDataSet := ::oSQLEmpresas
          :oDataField := "proveedor_pac"
-         :OnChange := "DBComboBox2Change"
-         :OnExit := "DBComboBox2Exit"
          :Create()
       END
 
-      WITH OBJECT ::oED_KeyFacturalo := TDBEdit():New( ::oGroupBox2 )
+      WITH OBJECT ::oLabel93 := TLabel():New( ::oGroupBox2 )
          :SetBounds( 400, 376, 400, 24 )
-         :nClrText := 0x7B764A
-         :nClrPane := 0xD2E8E8
-         :lEnabled := .F.
-         :oDataSet := ::oSQLEmpresas
-         :oDataField := "licencia_cibersat"
+         :cText := "@produccion timbra ante el SAT; @pruebas usa el ambiente de pruebas del PAC."
+         :nClrText := 0x5A5A5A
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
          :Create()
       END
 
