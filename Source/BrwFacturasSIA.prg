@@ -13240,27 +13240,10 @@ STATIC FUNCTION SIA_RepsDeFactura( cEmpresa, cUUID )
          NEXT
       ENDIF
 
-      // REP sin el XML timbrado guardado (xml_pac vacio): lo que pagan se toma
-      // de det_complemento_pagos (B00044570: REP B00046461 y B00046948).
-      aRows := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
-         "SELECT h.folio_factura, h.fecha_factura, d.importe_pago, d.saldo_insoluto, d.num_parcialidad " + ;
-         "FROM det_complemento_pagos d " + ;
-         "INNER JOIN facturas_historico h ON h.id_empresa=d.id_empresa " + ;
-         "AND h.folio_factura=d.folio_factura AND h.fecha_factura=d.fecha_factura " + ;
-         "WHERE d.id_empresa=? AND UPPER(TRIM(d.uuid))=? " + ;
-         "AND h.tipo_comprobante='P' AND h.estatus='T' AND COALESCE(h.vigente,'S')<>'X' " + ;
-         "AND ( h.xml_pac IS NULL OR LENGTH(h.xml_pac)=0 ) " + ;
-         "ORDER BY h.fecha_factura, h.folio_factura", ;
-         cEmpresa, Upper( AllTrim( cUUID ) ) ) )
-      IF HB_ISARRAY( aRows )
-         FOR i := 1 TO Len( aRows )
-            AAdd( aReps, { SIA_Txt( HB_HGetDef( aRows[ i ], "folio_factura", "" ) ), ;
-                           HB_HGetDef( aRows[ i ], "fecha_factura", CToD( "" ) ), ;
-                           SIA_Num( HB_HGetDef( aRows[ i ], "importe_pago", 0 ) ), ;
-                           SIA_Num( HB_HGetDef( aRows[ i ], "saldo_insoluto", 0 ) ), ;
-                           SIA_Num( HB_HGetDef( aRows[ i ], "num_parcialidad", 0 ) ) } )
-         NEXT
-      ENDIF
+      // REP sin el XML timbrado guardado (xml_pac vacio): XML fisico en disco
+      // y, si el archivo no esta, det_complemento_pagos (B00044570: REP
+      // B00046461 y B00046948).
+      SIA_RepsSinXmlPac( cEmpresa, cUUID, aReps )
    CATCH
    END TRY
 
@@ -13269,6 +13252,108 @@ STATIC FUNCTION SIA_RepsDeFactura( cEmpresa, cUUID )
                              IIF( HB_ISDATE( b[ 2 ] ), DToS( b[ 2 ] ), "" ) + b[ 1 ] } )
 
 RETURN aReps
+
+//------------------------------------------------------------------------------
+// REP timbrados y vigentes SIN xml_pac (timbrados antes de guardarlo) que
+// pueden pagar la factura cUUID: del mismo cliente o ligados a ella en
+// det_complemento_pagos. De cada uno se lee el XML fisico en disco (lo que se
+// timbro ante el SAT; si no relaciona la factura, no la paga). Si el archivo
+// no esta en esta PC, se toma lo grabado en det_complemento_pagos.
+// Agrega a aReps { folio_rep, fecha_rep, ImpPagado, ImpSaldoInsoluto, NumParcialidad }.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_RepsSinXmlPac( cEmpresa, cUUID, aReps )
+
+   LOCAL aRows, aDet, aTags, cFolio, dFecha, cFecha, cFile, cXml, cRFC, cPath, i, j
+
+   cUUID := Upper( AllTrim( cUUID ) )
+
+   aRows := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT h.folio_factura, h.fecha_factura FROM facturas_historico h " + ;
+      "WHERE h.id_empresa=? AND h.tipo_comprobante='P' AND h.estatus='T' " + ;
+      "AND COALESCE(h.vigente,'S')<>'X' " + ;
+      "AND ( h.rfc_cliente IN ( SELECT f.rfc_cliente FROM facturas_historico f " + ;
+      "      WHERE f.id_empresa=? AND UPPER(TRIM(f.uuid))=? ) " + ;
+      "   OR EXISTS ( SELECT 1 FROM det_complemento_pagos d " + ;
+      "      WHERE d.id_empresa=h.id_empresa AND d.folio_factura=h.folio_factura " + ;
+      "      AND d.fecha_factura=h.fecha_factura AND UPPER(TRIM(d.uuid))=? ) ) " + ;
+      "AND ( h.xml_pac IS NULL OR LENGTH(h.xml_pac)=0 ) " + ;
+      "ORDER BY h.fecha_factura, h.folio_factura", ;
+      cEmpresa, cEmpresa, cUUID, cUUID ) )
+   IF ! HB_ISARRAY( aRows ) .OR. Len( aRows ) == 0
+      RETURN NIL
+   ENDIF
+
+   cRFC  := SIA_Txt( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT nif FROM cat_empresas WHERE id_empresa=?", cEmpresa ) ) )
+   cPath := SIA_Txt( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT path_filexml FROM cat_empresas WHERE id_empresa=?", cEmpresa ) ) )
+
+   FOR i := 1 TO Len( aRows )
+      cFolio := SIA_Txt( HB_HGetDef( aRows[ i ], "folio_factura", "" ) )
+      dFecha := HB_HGetDef( aRows[ i ], "fecha_factura", CToD( "" ) )
+      cFile  := SIA_XmlFisico( cFolio, dFecha, cRFC, cPath )
+
+      IF ! Empty( cFile )
+         cXml  := hb_MemoRead( cFile )
+         aTags := SIA_XmlDoctosRel( cXml )
+         FOR j := 1 TO Len( aTags )
+            IF Upper( SIA_XmlAttr( aTags[ j ], "IdDocumento" ) ) == cUUID
+               AAdd( aReps, { cFolio, dFecha, ;
+                              Val( SIA_XmlAttr( aTags[ j ], "ImpPagado" ) ), ;
+                              Val( SIA_XmlAttr( aTags[ j ], "ImpSaldoInsoluto" ) ), ;
+                              Val( SIA_XmlAttr( aTags[ j ], "NumParcialidad" ) ) } )
+            ENDIF
+         NEXT
+      ELSE
+         cFecha := IIF( HB_ISDATE( dFecha ), DToS( dFecha ), SIA_Txt( dFecha ) )
+         aDet := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+            "SELECT importe_pago, saldo_insoluto, num_parcialidad FROM det_complemento_pagos " + ;
+            "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=? AND UPPER(TRIM(uuid))=?", ;
+            cEmpresa, cFolio, cFecha, cUUID ) )
+         IF HB_ISARRAY( aDet )
+            FOR j := 1 TO Len( aDet )
+               AAdd( aReps, { cFolio, dFecha, ;
+                              SIA_Num( HB_HGetDef( aDet[ j ], "importe_pago", 0 ) ), ;
+                              SIA_Num( HB_HGetDef( aDet[ j ], "saldo_insoluto", 0 ) ), ;
+                              SIA_Num( HB_HGetDef( aDet[ j ], "num_parcialidad", 0 ) ) } )
+            NEXT
+         ENDIF
+      ENDIF
+   NEXT
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Ruta del XML timbrado en disco, como la arma SetGetDirXML pero SIN crear
+// carpetas: path_filexml\MES_AAAA o <exe>\EMPRESAS\RFC\SAT\XML\MES_AAAA, con
+// nombre RFC emisor + folio + .XML. "" si no esta en ninguna.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_XmlFisico( cFolio, dFecha, cRFC, cPath )
+
+   LOCAL cMes, cNombre, aDirs := {}, cDir
+
+   IF ! HB_ISDATE( dFecha ) .OR. Empty( dFecha ) .OR. Empty( cFolio ) .OR. Empty( cRFC )
+      RETURN ""
+   ENDIF
+
+   cMes    := Upper( CMonth( dFecha ) ) + "_" + StrZero( Year( dFecha ), 4 )
+   cNombre := "\" + cRFC + cFolio + ".XML"
+
+   IF ! Empty( cPath )
+      IF Right( cPath, 1 ) == "\"
+         cPath := Left( cPath, Len( cPath ) - 1 )
+      ENDIF
+      AAdd( aDirs, cPath + "\" + cMes )
+   ENDIF
+   AAdd( aDirs, Application:cDirectory + "EMPRESAS\" + cRFC + "\SAT\XML\" + cMes )
+
+   FOR EACH cDir IN aDirs
+      IF File( cDir + cNombre )
+         RETURN cDir + cNombre
+      ENDIF
+   NEXT
+
+RETURN ""
 
 //------------------------------------------------------------------------------
 // "Agregar a Cuentas por Cobrar" de una factura que YA tiene su cargo por el
