@@ -11237,6 +11237,11 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
       "ORDER BY id_fila LIMIT 1", ;
       oDS:id_empresa, "FACTURA|" + cUUID, Upper( cUUID ) ) )
    IF HB_ISARRAY( aCargo ) .AND. Len( aCargo ) > 0
+      // Cargo completo, sin abonos y con REP timbrados (se agrego cuando no se
+      // encontraban los REP sin XML guardado): ofrece registrar los pagos previos.
+      IF SIA_CompletarPagosPrevios( Self, oDS, cFolio, cUUID, aCargo[ 1 ] )
+         RETURN NIL
+      ENDIF
       MsgInfo( "La factura " + cFolio + " ya tiene su cargo en Cuentas por Cobrar" + ;
                " (estatus " + AllTrim( hb_ValToStr( HB_HGetDef( aCargo[ 1 ], "estatus", "" ) ) ) + ;
                ", saldo " + AllTrim( Transform( HB_HGetDef( aCargo[ 1 ], "saldo_documento", 0 ), "999,999,999.99" ) ) + ")." + ;
@@ -11279,6 +11284,9 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
       cFoliosRep += IIF( Empty( cFoliosRep ), "", ", " ) + aReps[ i ][ 1 ]
    NEXT
    nPagadoRep := Round( nPagadoRep, 2 )
+   // Si los REP repitieron la parcialidad (B00044570: dos REP con la 1), se
+   // cuenta por el numero de REP: el siguiente pago lleva la que sigue.
+   nParcRep := Max( nParcRep, Len( aReps ) )
 
    aNCs    := SIA_NCsDeFactura( oDS:id_empresa, cUUID )
    nNC     := 0
@@ -13231,10 +13239,126 @@ STATIC FUNCTION SIA_RepsDeFactura( cEmpresa, cUUID )
             NEXT
          NEXT
       ENDIF
+
+      // REP sin el XML timbrado guardado (xml_pac vacio): lo que pagan se toma
+      // de det_complemento_pagos (B00044570: REP B00046461 y B00046948).
+      aRows := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT h.folio_factura, h.fecha_factura, d.importe_pago, d.saldo_insoluto, d.num_parcialidad " + ;
+         "FROM det_complemento_pagos d " + ;
+         "INNER JOIN facturas_historico h ON h.id_empresa=d.id_empresa " + ;
+         "AND h.folio_factura=d.folio_factura AND h.fecha_factura=d.fecha_factura " + ;
+         "WHERE d.id_empresa=? AND UPPER(TRIM(d.uuid))=? " + ;
+         "AND h.tipo_comprobante='P' AND h.estatus='T' AND COALESCE(h.vigente,'S')<>'X' " + ;
+         "AND ( h.xml_pac IS NULL OR LENGTH(h.xml_pac)=0 ) " + ;
+         "ORDER BY h.fecha_factura, h.folio_factura", ;
+         cEmpresa, Upper( AllTrim( cUUID ) ) ) )
+      IF HB_ISARRAY( aRows )
+         FOR i := 1 TO Len( aRows )
+            AAdd( aReps, { SIA_Txt( HB_HGetDef( aRows[ i ], "folio_factura", "" ) ), ;
+                           HB_HGetDef( aRows[ i ], "fecha_factura", CToD( "" ) ), ;
+                           SIA_Num( HB_HGetDef( aRows[ i ], "importe_pago", 0 ) ), ;
+                           SIA_Num( HB_HGetDef( aRows[ i ], "saldo_insoluto", 0 ) ), ;
+                           SIA_Num( HB_HGetDef( aRows[ i ], "num_parcialidad", 0 ) ) } )
+         NEXT
+      ENDIF
    CATCH
    END TRY
 
+   // Por fecha y folio: el ultimo REP (su saldo insoluto) queda al final.
+   ASort( aReps,,, {| a, b | IIF( HB_ISDATE( a[ 2 ] ), DToS( a[ 2 ] ), "" ) + a[ 1 ] < ;
+                             IIF( HB_ISDATE( b[ 2 ] ), DToS( b[ 2 ] ), "" ) + b[ 1 ] } )
+
 RETURN aReps
+
+//------------------------------------------------------------------------------
+// "Agregar a Cuentas por Cobrar" de una factura que YA tiene su cargo por el
+// total, sin ningun abono, y con REP timbrados (se agrego cuando no se
+// encontraban los REP sin XML guardado): ofrece crear el abono REP_PREVIO que
+// falto (AbonoPagosPreviosCxC). Devuelve .T. si la factura estaba en este caso
+// (se haya grabado o no); .F. para el aviso normal de "ya tiene su cargo".
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_CompletarPagosPrevios( oForm, oDS, cFolio, cUUID, hCargo )
+
+   LOCAL nIdCargo, nSaldo, nTotal, nAbonos, aReps, i
+   LOCAL nPagado := 0, nParc := 0, dUlt := CToD( "" ), cFolios := ""
+   LOCAL aLineas, nNuevo, cError := "", nSaldoFin
+
+   IF Upper( SIA_Txt( HB_HGetDef( hCargo, "estatus", "" ) ) ) == "CANCELADO"
+      RETURN .F.
+   ENDIF
+
+   nIdCargo := SIA_Num( HB_HGetDef( hCargo, "id_fila", 0 ) )
+   nSaldo   := Round( SIA_Num( HB_HGetDef( hCargo, "saldo_documento", 0 ) ), 2 )
+   nTotal   := Round( SIA_Num( oDS:total ), 2 )
+
+   // Solo si el cargo sigue por el total de la factura.
+   IF nIdCargo <= 0 .OR. nSaldo <= 0 .OR. Abs( nSaldo - nTotal ) >= 0.01
+      RETURN .F.
+   ENDIF
+
+   // Y sin ningun abono activo (por UUID o ligado al cargo).
+   nAbonos := SIA_Num( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT COUNT(*) FROM mov_clientes_detalle " + ;
+      "WHERE id_empresa=? AND tipo_movimiento='ABONO' " + ;
+      "AND COALESCE(estatus,'')<>'CANCELADO' " + ;
+      "AND ( UPPER(TRIM(uuid))=? OR id_fila_relacionada=? )", ;
+      oDS:id_empresa, Upper( cUUID ), nIdCargo ) ) )
+   IF nAbonos > 0
+      RETURN .F.
+   ENDIF
+
+   aReps := SIA_RepsDeFactura( oDS:id_empresa, cUUID )
+   IF Len( aReps ) == 0
+      RETURN .F.
+   ENDIF
+
+   aLineas := { { "Factura", cFolio }, ;
+                { "Cliente", SIA_Txt( oDS:id_cliente ) + " " + SIA_Txt( oDS:nom_cliente ) }, ;
+                { "Saldo actual en Cuentas por Cobrar", nSaldo }, "", ;
+                "Complementos de pago (REP) timbrados de esta factura:" }
+   FOR i := 1 TO Len( aReps )
+      nPagado += aReps[ i ][ 3 ]
+      nParc   := Max( nParc, aReps[ i ][ 5 ] )
+      IF HB_ISDATE( aReps[ i ][ 2 ] ) .AND. ( Empty( dUlt ) .OR. aReps[ i ][ 2 ] > dUlt )
+         dUlt := aReps[ i ][ 2 ]
+      ENDIF
+      cFolios += IIF( Empty( cFolios ), "", ", " ) + aReps[ i ][ 1 ]
+      AAdd( aLineas, { "      REP " + aReps[ i ][ 1 ] + "  " + ;
+                       IIF( HB_ISDATE( aReps[ i ][ 2 ] ), DToC( aReps[ i ][ 2 ] ), "" ), aReps[ i ][ 3 ] } )
+   NEXT
+   nPagado := Round( nPagado, 2 )
+   // Parcialidades repetidas en los REP: se cuenta por el numero de REP.
+   nParc   := Max( nParc, Len( aReps ) )
+   nNuevo  := Round( Max( nSaldo - nPagado, 0 ), 2 )
+
+   AAdd( aLineas, { "Pagado con REP", -nPagado } )
+   AAdd( aLineas, { "Saldo después del abono", nNuevo, .T. } )
+   AAdd( aLineas, "" )
+   AAdd( aLineas, "Se registra un abono por los pagos previos (parcialidad " + hb_NToS( nParc ) + ;
+                  "); el siguiente pago será la parcialidad " + hb_NToS( nParc + 1 ) + "." )
+
+   IF ! oForm:AutorizarCxC()
+      RETURN .T.
+   ENDIF
+
+   IF ! ConfirmarAccion( "Factura " + cFolio + ": registrar pagos previos con REP", aLineas, ;
+                         "Registrar pagos previos", "Regresar", .F. )
+      RETURN .T.
+   ENDIF
+
+   IF AbonoPagosPreviosCxC( cUUID, nPagado, nParc, dUlt, cFolios, @cError )
+      nSaldoFin := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT saldo_documento FROM mov_clientes_detalle WHERE id_fila=? LIMIT 1", nIdCargo ) )
+      ResultadoAccion( "Factura " + cFolio + ": pagos previos registrados", ;
+                       { { "Abono por pagos previos (parcialidad " + hb_NToS( nParc ) + ")", -nPagado }, ;
+                         { "Saldo en Cuentas por Cobrar", SIA_Num( nSaldoFin ), .T. } }, ;
+                       { "Los siguientes pagos se registran en Abonos." } )
+   ELSE
+      MsgStop( "No se registraron los pagos previos:" + CRLF + CRLF + cError, ;
+               "Agregar a Cuentas por Cobrar" )
+   ENDIF
+
+RETURN .T.
 
 //------------------------------------------------------------------------------
 // Notas de credito timbradas y vigentes que relacionan la factura cUUID con
