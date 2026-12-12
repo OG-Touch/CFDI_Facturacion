@@ -181,12 +181,28 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
    /* datos del emisor */
   VXml_SetEmisorInfo_cfdi40(hPtrXML,cRFC,cNombre,AllTrim(::oSQLEmpresas:regimen_fiscal),"")
 
+  // Publico en general (XAXX010101000): el SAT pide regimen 616, uso S01 y como
+  // domicilio el lugar de expedicion. Antes se mandaba lo de la factura y, si el
+  // regimen venia vacio, el PAC rechazaba (falta RegimenFiscalReceptor, MOEL 2026-12-12).
+  IF Upper( AllTrim( hb_ValToStr( ::oSQLHistorico:rfc_cliente ) ) ) == "XAXX010101000"
+     VXml_SetReceptorInfo_cfdi40(hPtrXML,;
+                                 "XAXX010101000",;
+                                 AllTrim(::oSQLHistorico:nom_cliente),"","",;
+                                 "S01",;
+                                 IIF( Empty( hb_ValToStr( ::oSQLHistorico:codpos_cliente ) ) .OR. ;
+                                      AllTrim( hb_ValToStr( ::oSQLHistorico:codpos_cliente ) ) == "0" .OR. ;
+                                      hb_ValToStr( ::oSQLHistorico:codpos_cliente ) == "NIL", ;
+                                      AllTrim( ::oSQLEmpresas:loc_expedicion ), ;
+                                      AllTrim( ::oSQLHistorico:codpos_cliente ) ),;
+                                 "616")
+  ELSE
   VXml_SetReceptorInfo_cfdi40(hPtrXML,;
                                  AllTrim(::oSQLHistorico:rfc_cliente),;
                                  AllTrim(::oSQLHistorico:nom_cliente),"","",;
                                  AllTrim(::oSQLHistorico:uso_cfdi),;
                                  ::oSQLHistorico:codpos_cliente,;
                                  ::oSQLHistorico:regimen_receptor)
+  ENDIF
 
   IF ::oSQLHistorico:tipo_comprobante=='P'
      FormarXMLPagos(Self)
@@ -621,6 +637,29 @@ STATIC FUNCTION FormarXMLPublico(Self)  // Ventas al Publico en General
   RETURN NIL
 
 //-----------------------------------------------------------------------------------------------
+// Traslados de IVA del comprobante, uno por tasa de los conceptos. Con una sola
+// tasa se usan el IVA del documento y la base acumulada (como antes, solo que con
+// la tasa real); con varias, la suma de cada tasa.
+//------------------------------------------------------------------------------
+STATIC FUNCTION TrasladosIVAComprobante( hPtrXML, hTasasIVA, nIVADocto, nTotalBaseIVA )
+
+   LOCAL cTasa, aTasa
+
+   IF Len( hTasasIVA ) <= 1
+      cTasa := IIF( Len( hTasasIVA ) == 1, hb_HKeyAt( hTasasIVA, 1 ), "0.160000" )
+      VXml_AddTraslado_cfdi40( hPtrXML, "002", "Tasa", cTasa, ;
+                               Numero2String( nIVADocto ), Numero2String( nTotalBaseIVA ) )
+   ELSE
+      FOR EACH cTasa IN hb_HKeys( hTasasIVA )
+         aTasa := hTasasIVA[ cTasa ]
+         VXml_AddTraslado_cfdi40( hPtrXML, "002", "Tasa", cTasa, ;
+                                  Numero2String( aTasa[ 2 ] ), Numero2String( aTasa[ 1 ] ) )
+      NEXT
+   ENDIF
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
 STATIC FUNCTION CrearConceptos( Self )
 //-----------------------------------------------------------------------------------------------
 
@@ -632,6 +671,7 @@ STATIC FUNCTION CrearConceptos( Self )
    LOCAL cClaveSAT,cUnidadSAT,cNombreItem,cIdItem,cUnidadItem
    LOCAL nIVAPorciento
    LOCAL cArticulo
+   LOCAL hTasasIVA := { => }
 
    cSQLQuery := "SELECT tipo_factura FROM cat_empresas WHERE " + ;
                 "id_empresa='" + AppData:cIDCompany + "'"
@@ -879,6 +919,14 @@ STATIC FUNCTION CrearConceptos( Self )
 
          ENDIF
 
+         // Base e IVA por tasa: el traslado del comprobante usa las mismas tasas
+         // que los conceptos (antes 0.160000 fijo: CFDI40218 con IVA 8%).
+         IF ! hb_HHasKey( hTasasIVA, cTasaOCuota )
+            hTasasIVA[ cTasaOCuota ] := { 0, 0 }
+         ENDIF
+         hTasasIVA[ cTasaOCuota ][ 1 ] += Val( cBase )
+         hTasasIVA[ cTasaOCuota ][ 2 ] += ::oSQLDetalleMain:iva_importe
+
          VXml_AddConceptoTraslado_cfdi40( hPtrXML, ;
                                           cBase, ;
                                           cImpuesto, ;
@@ -942,12 +990,7 @@ STATIC FUNCTION CrearConceptos( Self )
                                        Numero2String( ::oSQLHistorico:iva ), ;
                                        Numero2String( nTotalISR ) )
 
-         VXml_AddTraslado_cfdi40( hPtrXML, ;
-                                  "002", ;
-                                  "Tasa", ;
-                                  "0.160000", ;
-                                  Numero2String( ::oSQLHistorico:iva ), ;
-                                  Numero2String( nTotalBaseIVA ) )
+         TrasladosIVAComprobante( hPtrXML, hTasasIVA, ::oSQLHistorico:iva, nTotalBaseIVA )
 
          VXml_AddRetencion_cfdi40( hPtrXML, ;
                                    "001", ;
@@ -969,12 +1012,7 @@ STATIC FUNCTION CrearConceptos( Self )
                                        Numero2String( ::oSQLHistorico:iva ), ;
                                        "" )
 
-         VXml_AddTraslado_cfdi40( hPtrXML, ;
-                                  "002", ;
-                                  "Tasa", ;
-                                  "0.160000", ;
-                                  Numero2String( ::oSQLHistorico:iva ), ;
-                                  Numero2String( nTotalBaseIVA ) )
+         TrasladosIVAComprobante( hPtrXML, hTasasIVA, ::oSQLHistorico:iva, nTotalBaseIVA )
 
          IF lHaySinIVA
 
