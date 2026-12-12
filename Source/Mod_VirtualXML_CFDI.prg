@@ -1304,7 +1304,7 @@ STATIC FUNCTION ConceptosGlobal(Self)
 /*-----------------------------------------------------------------------------------------------*/
   LOCAL cString,nTotalIVA,nPosDecimal,cSubTotal,cSQLQuery,cTipoSoftware,cDescrip,lHowChr
   LOCAL cID_NombreSAT,cID_UnidadSAT,nHowChr,nLenChr,cObjetoImp,nTotalBaseIVA,cDescuento
-  LOCAL cItemSinSAT,nImporteConcepto
+  LOCAL cItemSinSAT,nImporteConcepto,nTotalBaseCero,lHayTasaCero
 
   cSQLQuery:= "SELECT tipo_factura FROM cat_empresas WHERE "+;
               "id_empresa='" + AppData:cIDCompany + "'"
@@ -1312,6 +1312,8 @@ STATIC FUNCTION ConceptosGlobal(Self)
 
   nTotalIVA:= 0
   nTotalBaseIVA:= 0
+  nTotalBaseCero:= 0     // Base de los conceptos a tasa 0 (papeleria: tickets con y sin IVA)
+  lHayTasaCero:= .F.
   nImporteConcepto:= 0
   cItemSinSAT:= ""
   lHowChr:= .F.
@@ -1383,7 +1385,8 @@ STATIC FUNCTION ConceptosGlobal(Self)
             '0.160000', ;
             AllTrim(Str(::oSQLDetalleMain:iva_importe,15,2)) )
      ELSE
-        nTotalBaseIVA   += ::oSQLDetalleMain:total
+        nTotalBaseCero  += Val( AllTrim(Str(::oSQLDetalleMain:subtotal_coniva,15,2)) )
+        lHayTasaCero    := .T.
 
         IF ::oSQLDetalleMain:descuento > 0
            cDescuento:= AllTrim(Str(::oSQLDetalleMain:descuento,15,2))
@@ -1423,6 +1426,13 @@ STATIC FUNCTION ConceptosGlobal(Self)
          '0.160000', ; /* TasaOCuota */
          Numero2String(::oSQLHistorico:iva,2), ;/* Importe */
          Numero2String(nTotalBaseIVA) ) /* Base */
+     // Conceptos a tasa 0 en la misma factura: su propio traslado en el
+     // comprobante; antes su base se sumaba al 16% y el PAC rechazaba con
+     // CFDI40218 (papeleria CAGM740110178, factura 00016981, 2026-12-12).
+     IF lHayTasaCero
+        VXml_AddTraslado_cfdi40(hPtrXML,;
+            '002', 'Tasa', '0.000000', '0.00', Numero2String(nTotalBaseCero) )
+     ENDIF
   ELSE
      VXml_SetImpuestosInfo_cfdi40(hPtrXML,'0.00',"") /* TotalImpuestosTrasladados=" */
      VXml_AddTraslado_cfdi40(hPtrXML,;
@@ -1430,7 +1440,7 @@ STATIC FUNCTION ConceptosGlobal(Self)
          'Tasa', ;     /* TipoFactor */
          '0.000000', ; /* TasaOCuota */
          '0.00',       ;/* Importe */
-         Numero2String(nTotalBaseIVA) ) /* Base */
+         Numero2String(nTotalBaseCero) ) /* Base: suma de las Base de los conceptos */
   ENDIF
 
   RETURN NIL
