@@ -11263,6 +11263,8 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    nTotal := Round( nTotal, 2 )
    dVence := oDS:fecha_factura + nDias
 
+   // La busqueda de REP y notas de credito puede tardar: avisar al usuario.
+   Wait_On( "Buscando complementos de pago y notas de crédito de la factura " + cFolio + "..." )
    aReps      := SIA_RepsDeFactura( oDS:id_empresa, cUUID )
    nPagadoRep := 0
    nParcRep   := 0
@@ -11289,6 +11291,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    nParcRep := Max( nParcRep, Len( aReps ) )
 
    aNCs    := SIA_NCsDeFactura( oDS:id_empresa, cUUID )
+   Wait_Off()
    nNC     := 0
    aLinNC  := {}
    FOR i := 1 TO Len( aNCs )
@@ -13438,7 +13441,9 @@ STATIC FUNCTION SIA_CompletarPagosPrevios( oForm, oDS, cFolio, cUUID, hCargo )
       RETURN .F.
    ENDIF
 
+   Wait_On( "Buscando complementos de pago de la factura " + cFolio + "..." )
    aReps := SIA_RepsDeFactura( oDS:id_empresa, cUUID )
+   Wait_Off()
    IF Len( aReps ) == 0
       RETURN .F.
    ENDIF
