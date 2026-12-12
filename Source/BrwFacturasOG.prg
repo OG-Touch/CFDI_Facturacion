@@ -11970,6 +11970,16 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturasOG
       ::oSQLHistorico:edo_cliente   := IF(::oSQLClientes:estado!=NIL,::oSQLClientes:estado,"..")
       ::oSQLHistorico:pais_cliente  := IF(::oSQLClientes:pais!=NIL,::oSQLClientes:pais,"..")
       ::oSQLHistorico:Update()
+   ELSEIF ! Empty( ::oSQLHistorico:folio_factura )
+      // Factura nueva (captura manual): el encabezado se creo sin forma/metodo de
+      // pago ni datos fiscales y solo se grababan al editar (Erika, 2026-12-12).
+      AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+         "UPDATE facturas_historico SET forma_pago=?, metodo_pago=?, tipo_impuesto=?, " + ;
+         "uso_cfdi=?, regimen_receptor=?, condiciones_pago=? " + ;
+         "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=? AND estatus='P'", ;
+         ::oED_FormaDePago:Value, ::oED_MetodoDePago:Value, ::oED_TipoDeImpuesto:Value, ;
+         ::oED_UsoCFDI:Value, ::oED_Regimen:Value, ::oED_CondicionPago:Value, ;
+         ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura, ::oSQLHistorico:fecha_factura ) )
    ENDIF
    ::oSQLHistorico:RefreshCurrent()
 
