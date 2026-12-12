@@ -1,7 +1,22 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-10. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-11. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
+
+## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
+- **Error al abrir Facturas SIA** (BASE/1004 NIL:NVALUE en FormInitialize 769): el Wait_Off del PIN quitaba la barra
+  de avance; se vuelve a crear antes de la ventana (5ebc389). Exe nuevo ya copiado a MOEL.
+- **Editar datos/fecha/copiar RFC** en Facturas SIA tomaban la fila de otra pestaña (fc93edb).
+- **Agregar a CxC con REP sin xml_pac** (B00044570): los REP se leen del XML físico en disco y, si no está, de
+  det_complemento_pagos (21ed7f9); consultas simples porque en MariaDB 5.5 de MOEL la subconsulta se trababa (796f210);
+  Wait_On mientras busca (7399d98). Factura con cargo completo y sin abonos ofrece registrar los pagos previos
+  (SIA_CompletarPagosPrevios, edeba40). **Confirmado en MOEL:** cargo 1274 saldo 1,618.66, abono REP_PREVIO 1283
+  (5,618.65, parcialidad 2).
+- **Falta (12-dic, con la contadora):** capturar abono 1,618.66 a B00044570 (transferencia 30/11/2026); antes de timbrar
+  revisar el REP: parcialidad 3, saldo anterior 1,618.66, insoluto 0.00. Verificar el cargo en 0 LIQUIDADA.
+- **Falta GML:** eliminar pago 71 (y el 30 si sigue) con "Eliminar pago (REP sin timbrar)"; recapturar 12,524.69
+  (26/11/2026) solo a B00046082 y B00046245 y timbrar. El error "BaseDR 0.00" era el exe viejo.
+- Opcional si sigue lento: limitar la búsqueda `xml_pac LIKE` de SIA_RepsDeFactura al RFC del cliente.
 
 ## 0d. MOEL 2026-12-07 — pago mal registrado, cancelar y devolución de remisiones
 - **Pago CxC No. 30** (CTE01622, 12,524.69, REP B00047507 SIN timbrar). **Eliminar pago no timbrado** (2544dff):
