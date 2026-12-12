@@ -13267,19 +13267,50 @@ STATIC FUNCTION SIA_RepsSinXmlPac( cEmpresa, cUUID, aReps )
 
    cUUID := Upper( AllTrim( cUUID ) )
 
-   aRows := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
-      "SELECT h.folio_factura, h.fecha_factura FROM facturas_historico h " + ;
-      "WHERE h.id_empresa=? AND h.tipo_comprobante='P' AND h.estatus='T' " + ;
-      "AND COALESCE(h.vigente,'S')<>'X' " + ;
-      "AND ( h.rfc_cliente IN ( SELECT f.rfc_cliente FROM facturas_historico f " + ;
-      "      WHERE f.id_empresa=? AND UPPER(TRIM(f.uuid))=? ) " + ;
-      "   OR EXISTS ( SELECT 1 FROM det_complemento_pagos d " + ;
-      "      WHERE d.id_empresa=h.id_empresa AND d.folio_factura=h.folio_factura " + ;
-      "      AND d.fecha_factura=h.fecha_factura AND UPPER(TRIM(d.uuid))=? ) ) " + ;
-      "AND ( h.xml_pac IS NULL OR LENGTH(h.xml_pac)=0 ) " + ;
-      "ORDER BY h.fecha_factura, h.folio_factura", ;
-      cEmpresa, cEmpresa, cUUID, cUUID ) )
-   IF ! HB_ISARRAY( aRows ) .OR. Len( aRows ) == 0
+   // Consultas simples, cada tabla una sola vez: la version con subconsultas
+   // (IN / EXISTS con UPPER(TRIM(uuid))) recorria facturas_historico por cada
+   // renglon y en MariaDB 5.5 (MOEL) se quedaba trabada.
+   aRows := {}
+
+   // 1. REP sin xml_pac del mismo cliente de la factura.
+   cRFC := SIA_Txt( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+              "SELECT rfc_cliente FROM facturas_historico " + ;
+              "WHERE id_empresa=? AND ( uuid=? OR uuid=? ) LIMIT 1", ;
+              cEmpresa, cUUID, Lower( cUUID ) ) ) )
+   IF ! Empty( cRFC )
+      aDet := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT folio_factura, fecha_factura FROM facturas_historico " + ;
+         "WHERE id_empresa=? AND rfc_cliente=? AND tipo_comprobante='P' AND estatus='T' " + ;
+         "AND COALESCE(vigente,'S')<>'X' AND ( xml_pac IS NULL OR LENGTH(xml_pac)=0 )", ;
+         cEmpresa, cRFC ) )
+      IF HB_ISARRAY( aDet )
+         FOR j := 1 TO Len( aDet )
+            SIA_AgregarRepUnico( aRows, aDet[ j ] )
+         NEXT
+      ENDIF
+   ENDIF
+
+   // 2. REP ligados a la factura en det_complemento_pagos (otro RFC, etc.).
+   aDet := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT DISTINCT folio_factura, fecha_factura FROM det_complemento_pagos " + ;
+      "WHERE id_empresa=? AND ( uuid=? OR uuid=? )", ;
+      cEmpresa, cUUID, Lower( cUUID ) ) )
+   IF HB_ISARRAY( aDet )
+      FOR j := 1 TO Len( aDet )
+         dFecha := HB_HGetDef( aDet[ j ], "fecha_factura", CToD( "" ) )
+         cFecha := IIF( HB_ISDATE( dFecha ), DToS( dFecha ), SIA_Txt( dFecha ) )
+         IF SIA_Num( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT COUNT(*) FROM facturas_historico " + ;
+               "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=? " + ;
+               "AND tipo_comprobante='P' AND estatus='T' AND COALESCE(vigente,'S')<>'X' " + ;
+               "AND ( xml_pac IS NULL OR LENGTH(xml_pac)=0 )", ;
+               cEmpresa, SIA_Txt( HB_HGetDef( aDet[ j ], "folio_factura", "" ) ), cFecha ) ) ) > 0
+            SIA_AgregarRepUnico( aRows, aDet[ j ] )
+         ENDIF
+      NEXT
+   ENDIF
+
+   IF Len( aRows ) == 0
       RETURN NIL
    ENDIF
 
@@ -13320,6 +13351,21 @@ STATIC FUNCTION SIA_RepsSinXmlPac( cEmpresa, cUUID, aReps )
          ENDIF
       ENDIF
    NEXT
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Agrega a aRows el REP { folio_factura, fecha_factura } si no esta ya.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_AgregarRepUnico( aRows, hRep )
+
+   LOCAL cFolio := SIA_Txt( HB_HGetDef( hRep, "folio_factura", "" ) )
+   LOCAL cFecha := SIA_Txt( HB_HGetDef( hRep, "fecha_factura", "" ) )
+
+   IF AScan( aRows, {| h | SIA_Txt( HB_HGetDef( h, "folio_factura", "" ) ) == cFolio .AND. ;
+                           SIA_Txt( HB_HGetDef( h, "fecha_factura", "" ) ) == cFecha } ) == 0
+      AAdd( aRows, hRep )
+   ENDIF
 
 RETURN NIL
 
