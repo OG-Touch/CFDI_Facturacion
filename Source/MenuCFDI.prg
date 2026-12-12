@@ -346,7 +346,7 @@ METHOD ModFacturacion( oSender,nItem ) CLASS TFormMenu
 
   IF cField==NIL
      cSQLQuery:= "ALTER TABLE cat_empresas "+ ;
-                 "ADD COLUMN sw_token TEXT DEFAULT ''"
+                 "ADD COLUMN sw_token TEXT NULL"
       AppData:oMySqlMain:Execute( cSQLQuery )
   ENDIF
 
@@ -358,7 +358,7 @@ METHOD ModFacturacion( oSender,nItem ) CLASS TFormMenu
 
   IF cField==NIL
      cSQLQuery:= "ALTER TABLE cat_empresas "+ ;
-                 "ADD COLUMN mail_token TEXT DEFAULT ''"
+                 "ADD COLUMN mail_token TEXT NULL"
       AppData:oMySqlMain:Execute( cSQLQuery )
   ENDIF
 
