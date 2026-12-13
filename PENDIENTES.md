@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-11. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-12. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -12,11 +12,24 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Wait_On mientras busca (7399d98). Factura con cargo completo y sin abonos ofrece registrar los pagos previos
   (SIA_CompletarPagosPrevios, edeba40). **Confirmado en MOEL:** cargo 1274 saldo 1,618.66, abono REP_PREVIO 1283
   (5,618.65, parcialidad 2).
-- **Falta (12-dic, con la contadora):** capturar abono 1,618.66 a B00044570 (transferencia 30/11/2026); antes de timbrar
-  revisar el REP: parcialidad 3, saldo anterior 1,618.66, insoluto 0.00. Verificar el cargo en 0 LIQUIDADA.
-- **Falta GML:** eliminar pago 71 (y el 30 si sigue) con "Eliminar pago (REP sin timbrar)"; recapturar 12,524.69
-  (26/11/2026) solo a B00046082 y B00046245 y timbrar. El error "BaseDR 0.00" era el exe viejo.
+- **Falta (lunes 14-dic, con la contadora; el 12 fue festivo):** capturar abono 1,618.66 a B00044570 (transferencia
+  30/11/2026); antes de timbrar revisar el REP: parcialidad 3, saldo anterior 1,618.66, insoluto 0.00. Verificar el
+  cargo en 0 LIQUIDADA. No actualizar el exe de MOEL antes de esto.
+- **Después, parcialidad:** `MAX(num_parcialidad)+1` cuenta los abonos CANCELADOS (ModAbonosCxC.prg:1019, ModCxC.prg,
+  ModCxCDashBoard.prg): agregar `AND estatus <> 'CANCELADO'`. GML: pago 72 timbrado con parcialidad 3 (debió ser 1);
+  se deja así. Luego actualizar el exe de MOEL.
+- **GML resuelto:** pagos 30 y 71 CANCELADOS; pago 72 (12,524.69) timbrado 2026-12-11, B00046082 y B00046245 LIQUIDADAS.
 - Opcional si sigue lento: limitar la búsqueda `xml_pac LIKE` de SIA_RepsDeFactura al RFC del cliente.
+
+## 0f. 2026-12-12 — otros clientes
+- **OG Erika:** factura nueva por captura manual dejaba forma/método de pago en NIL (02243bb). Decisión: Erika ya no
+  debe capturar manual → poner `cat_empresas.factura_manual='NO'` en su base (revisar antes sus facturas `Manual`).
+- **VirtualXML público en general:** RegimenFiscalReceptor 616, S01, CP de expedición si falta (0587735). Tasa real en
+  traslados de CrearConceptos (0587735). Factura global con tickets sin IVA: traslado 0% en el comprobante (50c3eb5;
+  papelería CAGM740110178, 00016981 timbrada).
+- **MySQL 32 bits (clientes SIA):** sw_token/mail_token como TEXT NULL (7aba88b). Actualizar exe en la papelería.
+- **SIA cosméticos:** la caja Z ya no aparece en "No. de Caja" (se lee de SIACCAJA.DBF/NTX; el código no cambió).
+  Probable índice desactualizado: revisar el lunes si la Z está en el DBF y reindexar en el SIA.
 
 ## 0d. MOEL 2026-12-07 — pago mal registrado, cancelar y devolución de remisiones
 - **Pago CxC No. 30** (CTE01622, 12,524.69, REP B00047507 SIN timbrar). **Eliminar pago no timbrado** (2544dff):
