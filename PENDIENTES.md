@@ -56,6 +56,12 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Botón "Abonos" en Remisiones:** hoy hay que salir de Remisiones para aplicar un abono. Agregar un botón que abra
   el abono de CxC del cliente/remisión seleccionada. Decidir si pide autorización (PIN) como las demás operaciones
   de cobranza.
+  **Hecho (bbfa382):** botón Abonos (queda después de "Ver resumen"), contraseña de CxC con 10 min por ventana,
+  TFormAbonosCxC con el cliente del cargo; avisos si no está en CxC o sin saldo. Faltan pruebas. Opcional: que la
+  ventana de abonos deje el cursor en la remisión.
+- **Visto en la prueba (2026-12-14):** B00028583 sale "VENCIDA" (rojo) con CxC "LIQUIDADA": Rem_EstadoRemision
+  (BrwRemisiones.prg:8248) marca VENCIDA por fecha_vigencia sin ver si ya se pagó. Y al buscar por folio la
+  etiqueta sigue diciendo "Del 01/12 al 14/12 · 1 remisión" aunque la búsqueda ignora las fechas. Por decidir.
 
 ## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
 - **Hecho (3a64ba1, compila):** en lugar del resumen al final, una ventana con un renglón por factura (folio,
