@@ -3439,7 +3439,8 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    ::oNE_TotalSIA:Value    := nSubTotal      // ( nSumatoria-nDescuentos) + nImporteIVA // ::oSQLHistorico:TOTAL
    ::oNE_ImporteISRmain:Value:= nISR
    ::oNE_FechaDeVenta:Value:= ::oSQLHistorico:fecha_venta
-   ::oNE_FolioDeVenta:Value:= ::oSQLHistorico:folio_venta
+   // Caja y folio del ticket ("Z  2877"); sin caja grabada, solo el folio.
+   ::oNE_FolioDeVenta:Value:= SIA_CajaFolio( ::oSQLHistorico )
    ::oNE_TotalTicket:Value := ::oSQLHistorico:total_venta
    ::oNE_SumaMenosDescto:Value:= ::oNE_SubTotalSIA:Value - ::oNE_DescuentoSIA:Value
 
@@ -10403,7 +10404,7 @@ METHOD TimerFilterTimer( oSender ) CLASS TFormFacturaSIA
    ::oNE_TotalSIA:Value    := nSubTotal
    ::oNE_ImporteISRmain:Value:= nISR
    ::oNE_FechaDeVenta:Value:= ::oSQLFiltro:fecha_venta
-   ::oNE_FolioDeVenta:Value:= ::oSQLFiltro:folio_venta
+   ::oNE_FolioDeVenta:Value:= SIA_CajaFolio( ::oSQLFiltro )
    ::oNE_TotalTicket:Value := ::oSQLFiltro:total_venta
    ::oNE_SumaMenosDescto:Value:= ::oNE_SubTotalSIA:Value - ::oNE_DescuentoSIA:Value
 
@@ -13125,6 +13126,19 @@ STATIC FUNCTION SIA_FacturaDescartada( oDS, cAccion )
                 "Factura descartada" )
 
 RETURN .T.
+
+//------------------------------------------------------------------------------
+// Caja y folio de venta del ticket para el panel de la factura ("Z  2877").
+// Facturas sin clave_caja (anteriores o capturadas a mano): solo el folio.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_CajaFolio( oDS )
+   LOCAL cCaja := ""
+
+   IF oDS:FieldPos( "clave_caja" ) > 0
+      cCaja := SIA_Txt( oDS:clave_caja )
+   ENDIF
+
+RETURN AllTrim( cCaja + "  " + SIA_Txt( oDS:folio_venta ) )
 
 //------------------------------------------------------------------------------
 // Texto sin espacios de un valor que puede venir NIL (columna NULL en la BD)

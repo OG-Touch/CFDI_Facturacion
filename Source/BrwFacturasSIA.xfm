@@ -1231,7 +1231,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSIA
 
                   WITH OBJECT ::oLabel450 := TLabel():New( ::oBevel192 )
                      :SetBounds( 0, 41, 100, 14 )
-                     :cText := "Folio de venta"
+                     :cText := "Caja  Folio venta"
                      :nAlign := alTOP
                      :nAlignMarginTop := 2
                      :lParentFont := .F.
