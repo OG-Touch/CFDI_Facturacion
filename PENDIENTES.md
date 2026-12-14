@@ -45,6 +45,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Búsqueda por folio sin la "B":** ellos escriben solo el número (35678) y no encuentra. Idea: si el texto son
   solo dígitos, buscar como "B" + StrZero(n, 8) → B00035678 (mismo formato con el que se graban facturas y
   remisiones, BrwRemisiones.prg:1736). En todas las búsquedas por folio: Remisiones, Facturas SIA y CxC.
+  **Remisiones hecho (d8e0cda):** la causa real era el periodo (7 días) y los combos; un folio ahora se busca
+  exacto en todas las fechas. Faltan: pruebas, Facturas SIA y CxC.
 - **Botón "Abonos" en Remisiones:** hoy hay que salir de Remisiones para aplicar un abono. Agregar un botón que abra
   el abono de CxC del cliente/remisión seleccionada. Decidir si pide autorización (PIN) como las demás operaciones
   de cobranza.
