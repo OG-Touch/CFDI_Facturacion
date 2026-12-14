@@ -9757,6 +9757,8 @@ RETURN Nil
 METHOD TimbrarFactura(nApagar) CLASS TFormFacturasOG
    LOCAL oSQLVentas,oSQLFacturas,cSQLQuery,cValor
 
+   // Timbrar varias: con "Timbrar y apagar" la ventana de avance se cierra sola.
+   AppData:lApagarPC:= ( nApagar == 2 )
    IF Len( ::oBrwFacturasMod:aSelected ) > 1
       ::Timbrar_Varias_VirtualXML()
    ELSE
@@ -13741,7 +13743,7 @@ RETURN Nil
 METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    LOCAL lTimbrado,oSQLRecno,cSQLQuery,lVs40,cField_XML,lExistePath,nPos,cFileTmp,Handle
    LOCAL nRecordCurrent,lCodigoPostal,nRecord,lNoSeTimbro,cCommand,aSelected,nLenSelected
-   LOCAL nOk := 0, nTotalOk := 0, aFallas := {}, lSilencioAnt, oErr
+   LOCAL nOk := 0, nTotalOk := 0, aFallas := {}, lSilencioAnt, oErr, hAv
 
    Wait_On("Localizando carpeta de XMLs..")
    cSQLQuery:= "SELECT path_filexml FROM cat_empresas WHERE id_empresa='" + AppData:cIdCompany + "'"
@@ -13772,13 +13774,21 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
       ::oTimerCount:Stop()
       aSelected:= AClone(::oBrwFacturasMod:aSelected)
       nLenSelected:= Len( aSelected )
-      Wait_On("Iniciando timbrado.. Por Favor Espere..","CFDI Oregano")
-      // Sin la ventana de resultado por factura: resumen al final (TimbrarSilencioso).
+      // Ventana de avance con el estado de cada factura (OG_AvanceCrear); sin la
+      // ventana de resultado por factura (TimbrarSilencioso).
+      hAv := OG_AvanceCrear( ::oSQLHistorico, aSelected )
+      OG_LogVarias( "Timbrar varias: " + AllTrim( Str( nLenSelected ) ) + " seleccionadas" )
       lSilencioAnt := TimbrarSilencioso( .T. )
       TRY
       FOR nRecord:= 1 TO nLenSelected
-          ::oSQLHistorico:GoTo( aSelected[nRecord] )
+          IF ! OG_IrAFactura( ::oSQLHistorico, aSelected[nRecord], hAv[ "filas" ][ nRecord ][ 2 ] )
+             AAdd( aFallas, hAv[ "filas" ][ nRecord ][ 2 ] )
+             OG_AvanceEstado( hAv, nRecord, "ERROR" )
+             LOOP
+          ENDIF
           IF ::oSQLHistorico:UUID == NIL .OR. Empty( ::oSQLHistorico:UUID )
+             OG_AvanceEstado( hAv, nRecord, "TIMBRANDO" )
+             OG_LogVarias( "Timbrando " + OG_Txt( ::oSQLHistorico:folio_factura ) )
              ::oSQLDetalleMain:Close()
              cSQLQuery := "SELECT detalle.*,items.nombre_item " + ;
                           "FROM facturas_detalle AS detalle " + ;
@@ -13807,20 +13817,30 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
                 IF HB_ISNUMERIC( ::oSQLHistorico:total )
                    nTotalOk += ::oSQLHistorico:total
                 ENDIF
+                OG_AvanceEstado( hAv, nRecord, "TIMBRADO" )
+                OG_LogVarias( "  timbrada " + OG_Txt( ::oSQLHistorico:folio_factura ) )
              ELSE
                 AAdd( aFallas, OG_Txt( ::oSQLHistorico:folio_factura ) + "  " + ;
                                Left( OG_Txt( ::oSQLHistorico:nom_cliente ), 40 ) )
+                OG_AvanceEstado( hAv, nRecord, "ERROR" )
+                OG_LogVarias( "  NO timbrada " + OG_Txt( ::oSQLHistorico:folio_factura ) )
              ENDIF
+          ELSE
+             OG_AvanceEstado( hAv, nRecord, "YA" )
+             OG_LogVarias( "  ya timbrada " + OG_Txt( ::oSQLHistorico:folio_factura ) )
           ENDIF
       NEXT
       CATCH oErr
+         IF HB_ISHASH( hAv )
+            hAv[ "form" ]:End()
+         ENDIF
          TimbrarSilencioso( lSilencioAnt )
          Wait_Off()
          Eval( ErrorBlock(), oErr )
       END TRY
       TimbrarSilencioso( lSilencioAnt )
       Wait_Off()
-      OG_ResumenTimbrarVarias( nOk, nTotalOk, aFallas )
+      OG_AvanceTerminar( hAv, nOk, nTotalOk, Len( aFallas ), AppData:lApagarPC == .T. )
       ::Enable()
       ::oSQLHistorico:Refresh()
       ::oBrwFacturasMod:aSelected:= {}
@@ -15344,31 +15364,245 @@ STATIC FUNCTION OG_Txt( xValor )
 RETURN IIF( HB_ISCHAR( xValor ), AllTrim( xValor ), "" )
 
 //------------------------------------------------------------------------------
-// Resumen al terminar de timbrar varias facturas (una sola ventana en lugar de
-// una por factura): cuantas se timbraron, total y las que no se timbraron.
+// Ventana de avance al timbrar varias facturas (2026-12-14): un renglón por
+// factura con folio, cliente, forma de pago, importe y estado (TIMBRANDO en
+// azul, TIMBRADO en verde con palomita, SIN TIMBRAR en rojo con X). Al final,
+// el resumen y el botón Cerrar. Con "Timbrar y apagar" se cierra sola.
+// Renglón: { nRecNo, cFolio, cCliente, cForma, nTotal, oLblEstado, oLblIcono, lYaTimbrada }
 //------------------------------------------------------------------------------
-STATIC FUNCTION OG_ResumenTimbrarVarias( nOk, nTotalOk, aFallas )
-   LOCAL aHecho := {}, aPendiente := {}, n
+STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
+   LOCAL nRecNo := oHist:RecNo(), h := { => }, aFilas := {}, n, aF
+   LOCAL oForm, oPanel, oFont, oFontB, oFontTit, oFontIco, oLbl
+   LOCAL nAncho := 1000, nMargen := 24, nRen, nAlto, nY, nFacturas := 0, nTotal := 0
+   LOCAL aCol := { 0, 120, 450, 650, 780, 950 }   // folio, cliente, forma, importe, estado, icono
 
-   AAdd( aHecho, { "Facturas timbradas", AllTrim( Str( nOk ) ), "V" } )
-   IF nOk > 0
-      AAdd( aHecho, { "Total timbrado", nTotalOk, .T. } )
-   ENDIF
-   AAdd( aHecho, "" )
-   AAdd( aHecho, OG_TextoAmbientePAC() )
-
-   IF Len( aFallas ) > 0
-      AAdd( aPendiente, "No se timbraron " + AllTrim( Str( Len( aFallas ) ) ) + " (vea el error de cada una):" )
-      FOR n := 1 TO Min( Len( aFallas ), 10 )
-         AAdd( aPendiente, aFallas[ n ] )
-      NEXT
-      IF Len( aFallas ) > 10
-         AAdd( aPendiente, "... y " + AllTrim( Str( Len( aFallas ) - 10 ) ) + " más" )
+   FOR n := 1 TO Len( aSelected )
+      oHist:GoTo( aSelected[ n ] )
+      AAdd( aFilas, { aSelected[ n ], OG_Txt( oHist:folio_factura ), Left( OG_Txt( oHist:nom_cliente ), 34 ), ;
+                      OG_NombreFormaPago( oHist:forma_pago ), IIF( HB_ISNUMERIC( oHist:total ), oHist:total, 0 ), ;
+                      NIL, NIL, !( oHist:UUID == NIL .OR. Empty( oHist:UUID ) ) } )
+      IF ! ATail( aFilas )[ 8 ]
+         nFacturas++
+         nTotal += ATail( aFilas )[ 5 ]
       ENDIF
-   ENDIF
+   NEXT
+   oHist:GoTo( nRecNo )
 
-   ResultadoAccion( IIF( Len( aFallas ) == 0, "Timbrado terminado", "Timbrado terminado con errores" ), ;
-                    aHecho, aPendiente )
+   nRen := IIF( Len( aFilas ) > 16, 22, 27 )
+   oFont    := TFont():Create( "Segoe UI", IIF( nRen < 27, 10, 12 ), 0, 400 )
+   oFontB   := TFont():Create( "Segoe UI", IIF( nRen < 27, 10, 12 ), 0, 700 )
+   oFontTit := TFont():Create( "Segoe UI", 15, 0, 700 )
+   oFontIco := TFont():Create( "Wingdings", IIF( nRen < 27, 14, 16 ), 0, 700 )
+
+   nAlto := 20 + 40 + 10 + nRen + Len( aFilas ) * nRen + 16 + 3 * 27 + 64
+
+   WITH OBJECT oForm := TForm():New( Application:oMainForm )
+      :SetClientSize( nAncho, nAlto )
+      :cText     := "Timbrar facturas"
+      :lCentered := .T.
+      :lSysMenu  := .F.      // sin X: se cierra con el botón al terminar
+      :Create()
+   END
+
+   WITH OBJECT TLabel():New( oForm )
+      :SetBounds( nMargen, 20, nAncho - 2 * nMargen, 36 )
+      :cText       := "Timbrando " + AllTrim( Str( nFacturas ) ) + " factura" + IIF( nFacturas == 1, "", "s" ) + ;
+                      "  -  Total " + AllTrim( Transform( nTotal, "999,999,999.99" ) )
+      :lParentFont := .F.
+      :oFont       := oFontTit
+      :nClrText    := RGB( 20, 50, 100 )
+      :Create()
+   END
+
+   nY := 20 + 40 + 10
+   OG_AvanceCelda( oForm, nMargen + aCol[ 1 ], nY, 115, nRen, "Folio", oFontB, NIL )
+   OG_AvanceCelda( oForm, nMargen + aCol[ 2 ], nY, 325, nRen, "Cliente", oFontB, NIL )
+   OG_AvanceCelda( oForm, nMargen + aCol[ 3 ], nY, 195, nRen, "Forma de pago", oFontB, NIL )
+   OG_AvanceCelda( oForm, nMargen + aCol[ 4 ], nY, 120, nRen, "Importe", oFontB, NIL, .T. )
+   OG_AvanceCelda( oForm, nMargen + aCol[ 5 ], nY, 165, nRen, "Estado", oFontB, NIL )
+   nY += nRen
+
+   FOR EACH aF IN aFilas
+      OG_AvanceCelda( oForm, nMargen + aCol[ 1 ], nY, 115, nRen, aF[ 2 ], oFont, NIL )
+      OG_AvanceCelda( oForm, nMargen + aCol[ 2 ], nY, 325, nRen, aF[ 3 ], oFont, NIL )
+      OG_AvanceCelda( oForm, nMargen + aCol[ 3 ], nY, 195, nRen, aF[ 4 ], oFont, NIL )
+      OG_AvanceCelda( oForm, nMargen + aCol[ 4 ], nY, 120, nRen, AllTrim( Transform( aF[ 5 ], "999,999,999.99" ) ), oFont, NIL, .T. )
+      aF[ 6 ] := OG_AvanceCelda( oForm, nMargen + aCol[ 5 ] + 10, nY, 165, nRen, ;
+                                 IIF( aF[ 8 ], "YA TIMBRADA", "EN ESPERA" ), oFontB, RGB( 130, 130, 130 ) )
+      aF[ 7 ] := OG_AvanceCelda( oForm, nMargen + aCol[ 6 ], nY - 2, 30, nRen + 2, "", oFontIco, NIL )
+      nY += nRen
+   NEXT
+   nY += 16
+
+   WITH OBJECT oLbl := TLabel():New( oForm )
+      :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 3 * 27 )
+      :cText       := "No cierre el programa ni apague el equipo mientras se timbra."
+      :lParentFont := .F.
+      :oFont       := oFontB
+      :nClrText    := RGB( 20, 50, 100 )
+      :Create()
+   END
+   h[ "resumen" ] := oLbl
+
+   WITH OBJECT oPanel := TPanel():New( oForm )
+      :SetBounds( 0, nAlto - 64, nAncho, 64 )
+      :nAlign := alBOTTOM
+      :Create()
+   END
+   WITH OBJECT h[ "boton" ] := TButton():New( oPanel )
+      :SetBounds( nAncho - nMargen - 160, 12, 160, 40 )
+      :cText       := "Cerrar"
+      :lParentFont := .F.
+      :oFont       := oFontB
+      :lEnabled    := .F.
+      :OnClick     := {|| h[ "cerrar" ] := .T. }
+      :Create()
+   END
+
+   h[ "form" ]   := oForm
+   h[ "filas" ]  := aFilas
+   h[ "cerrar" ] := .F.
+   oForm:Show()
+   Application:ProcessMessages()
+
+RETURN h
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_AvanceCelda( oForm, nX, nY, nAncho, nAlto, cTexto, oFont, nColor, lDerecha )
+   LOCAL oLbl
+
+   WITH OBJECT oLbl := TLabel():New( oForm )
+      :SetBounds( nX, nY, nAncho, nAlto )
+      :cText       := cTexto
+      :lParentFont := .F.
+      :oFont       := oFont
+      IF HB_ISLOGICAL( lDerecha ) .AND. lDerecha
+         :nAlignment := taRIGHT
+      ENDIF
+      IF HB_ISNUMERIC( nColor )
+         :nClrText := nColor
+      ENDIF
+      :Create()
+   END
+
+RETURN oLbl
+
+//------------------------------------------------------------------------------
+// Cambia el estado del renglón n: "TIMBRANDO", "TIMBRADO", "ERROR" o "YA".
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_AvanceEstado( h, n, cEstado )
+   LOCAL aF
+
+   IF ! HB_ISHASH( h ) .OR. n < 1 .OR. n > Len( h[ "filas" ] )
+      RETURN NIL
+   ENDIF
+   aF := h[ "filas" ][ n ]
+   DO CASE
+   CASE cEstado == "TIMBRANDO"
+      aF[ 6 ]:nClrText := RGB( 0, 70, 200 )
+      aF[ 6 ]:cText    := "TIMBRANDO..."
+   CASE cEstado == "TIMBRADO"
+      aF[ 6 ]:nClrText := RGB( 0, 140, 60 )
+      aF[ 6 ]:cText    := "TIMBRADO"
+      aF[ 7 ]:nClrText := RGB( 0, 140, 60 )
+      aF[ 7 ]:cText    := Chr( 252 )          // Wingdings: palomita
+   CASE cEstado == "ERROR"
+      aF[ 6 ]:nClrText := RGB( 200, 0, 0 )
+      aF[ 6 ]:cText    := "SIN TIMBRAR"
+      aF[ 7 ]:nClrText := RGB( 200, 0, 0 )
+      aF[ 7 ]:cText    := Chr( 251 )          // Wingdings: X
+   CASE cEstado == "YA"
+      aF[ 6 ]:nClrText := RGB( 130, 130, 130 )
+      aF[ 6 ]:cText    := "YA TIMBRADA"
+   ENDCASE
+   aF[ 6 ]:Refresh()
+   aF[ 7 ]:Refresh()
+   Application:ProcessMessages()
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Fin: resumen y botón Cerrar. Con "Timbrar y apagar" se cierra a los 5 segundos.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_AvanceTerminar( h, nOk, nTotalOk, nFallas, lApagar )
+   LOCAL cTexto, nSeg
+
+   IF ! HB_ISHASH( h )
+      RETURN NIL
+   ENDIF
+   cTexto := "Facturas timbradas: " + AllTrim( Str( nOk ) ) + ;
+             "     Total timbrado: " + AllTrim( Transform( nTotalOk, "999,999,999.99" ) )
+   IF nFallas > 0
+      cTexto += CRLF + "No se timbraron " + AllTrim( Str( nFallas ) ) + ;
+                " (en rojo): revise el mensaje de error de cada una y vuelva a timbrarlas."
+   ENDIF
+   cTexto += CRLF + OG_TextoAmbientePAC()
+   h[ "resumen" ]:nClrText := IIF( nFallas > 0, RGB( 200, 0, 0 ), RGB( 0, 120, 50 ) )
+   h[ "resumen" ]:cText    := cTexto
+   h[ "resumen" ]:Refresh()
+   h[ "boton" ]:lEnabled   := .T.
+   h[ "boton" ]:SetFocus()
+   Application:ProcessMessages()
+
+   nSeg := Seconds()
+   DO WHILE ! h[ "cerrar" ]
+      Application:ProcessMessages()
+      hb_idleSleep( 0.05 )
+      IF lApagar .AND. Seconds() - nSeg > 5
+         EXIT
+      ENDIF
+   ENDDO
+   h[ "form" ]:End()
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Nombre de la forma de pago (catálogo del SAT) para la ventana de avance.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_NombreFormaPago( xClave )
+   LOCAL cClave := OG_Txt( xClave ), cNombre
+
+   IF Empty( cClave )
+      RETURN "(sin forma de pago)"
+   ENDIF
+   cNombre := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                 "SELECT nombre_pago FROM cat_formaspago WHERE id_formaspago=?", cClave ) )
+
+RETURN Upper( IIF( HB_ISCHAR( cNombre ) .AND. ! Empty( cNombre ), AllTrim( cNombre ), cClave ) )
+
+//------------------------------------------------------------------------------
+// Va al registro de la factura: por RecNo y, si el folio no coincide (el
+// conjunto se reordenó), la busca por folio. Registro en OG_TIMBRAR_VARIAS.log.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_IrAFactura( oHist, nRecNo, cFolio )
+
+   oHist:GoTo( nRecNo )
+   IF OG_Txt( oHist:folio_factura ) == cFolio
+      RETURN .T.
+   ENDIF
+   OG_LogVarias( "RecNo " + AllTrim( Str( nRecNo ) ) + " trae " + OG_Txt( oHist:folio_factura ) + ;
+                 " en lugar de " + cFolio + ": se busca por folio" )
+   oHist:GoTop()
+   DO WHILE ! oHist:Eof()
+      IF OG_Txt( oHist:folio_factura ) == cFolio
+         RETURN .T.
+      ENDIF
+      oHist:Skip()
+   ENDDO
+   OG_LogVarias( "Folio " + cFolio + " no encontrado en la lista" )
+
+RETURN .F.
+
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_LogVarias( cTexto )
+   LOCAL cArch := hb_DirBase() + "OG_TIMBRAR_VARIAS.log", nH
+
+   nH := IIF( File( cArch ), FOpen( cArch, FO_READWRITE ), FCreate( cArch ) )
+   IF nH != F_ERROR
+      FSeek( nH, 0, FS_END )
+      FWrite( nH, DToC( Date() ) + " " + Time() + "  " + cTexto + Chr( 13 ) + Chr( 10 ) )
+      FClose( nH )
+   ENDIF
 
 RETURN NIL
 
