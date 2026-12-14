@@ -8048,24 +8048,15 @@ METHOD BtnFilterFacturasClick( oSender ) CLASS TFormFacturaSIA
      ::oTimerFilter:Enable()
      ::oBrwFacturasFiltro:SetFocus(.T.)
   ELSE
-     cSQLQuery:= "SELECT * FROM facturas_historico WHERE '0'"
-     WITH OBJECT ::oSQLFiltro
-           :Close()   // antes de oDataSource: si no, se reabre con la consulta anterior
-           :oDataSource:= AppData:oMySQLMain
-           :cSelect:= cSQLQuery
-           :lOpen := .T.
-           IF !:lOpen
-              MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
-                 :cLastError, ;
-                 "Error de conexion.." )
-              ::Close()
-              RETURN NIL
-           ENDIF
-     END WITH
-     ::oSQLFiltro:GoTop()
-     ::oTimerFilter:Stop()
-     ::oTF_Browses:nIndex:= 2
-     ::oBrwFacturasFiltro:SetFocus(.T.)
+     // Cancelar (o Aceptar sin datos): todo queda como estaba, en la misma
+     // pestana y con la misma lista. Antes vaciaba "Facturas filtradas" y
+     // saltaba a ella.
+     IF ::oTF_Browses:nIndex == 2
+        ::oBrwFacturasFiltro:SetFocus(.T.)
+     ELSE
+        ::oTimerCount:Enable()
+        ::oBrwFacturasMod:SetFocus(.T.)
+     ENDIF
   ENDIF
 
 RETURN Nil
