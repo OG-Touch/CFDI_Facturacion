@@ -7926,9 +7926,26 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD FiltroRemisiones( lConEstado ) CLASS TFormRemisiones
 
-   LOCAL cWhere, dDesde, dHasta, dTmp, nVend, cClave, cBuscar, cLike, cVendUsuario
+   LOCAL cWhere, dDesde, dHasta, dTmp, nVend, cClave, cBuscar, cLike, cVendUsuario, cFolio
 
    DEFAULT lConEstado TO .T.
+
+   // Busqueda por folio (MOEL 2026-12-14): solo numeros (35678) o B y numeros se
+   // buscan como el folio B00035678 en TODAS las fechas, sin el estado ni el
+   // vendedor de los combos. Antes solo dentro del periodo (7 dias) y la remision
+   // de otra fecha no aparecia. El vendedor con PIN sigue viendo solo las suyas.
+   cFolio := Rem_FolioBuscado( ::oED_Buscar:Value )
+   IF ! Empty( cFolio )
+      cWhere := AppData:oMySQLMain:BuildSQLSt( "master.id_empresa=?" + ;
+                   " AND ( master.folio_remision=? OR master.folio_venta=? )", ;
+                   AppData:cIDCompany, cFolio, hb_NToS( Val( SubStr( cFolio, 2 ) ) ) )
+      cVendUsuario := Rem_VendedorDelUsuario()
+      IF ! Empty( cVendUsuario )
+         cWhere += AppData:oMySQLMain:BuildSQLSt( " AND TRIM(master.id_vendedor) IN (?,?)", ;
+                      cVendUsuario, hb_NToS( Val( cVendUsuario ) ) )
+      ENDIF
+      RETURN cWhere
+   ENDIF
 
    dDesde := ::oDE_Desde:Value
    dHasta := ::oDE_Hasta:Value
@@ -8252,6 +8269,35 @@ STATIC FUNCTION Rem_EstadoRemision( oDS )
    ENDCASE
 
 RETURN "PENDIENTE"
+
+//------------------------------------------------------------------------------
+// Folio de remision a partir de lo que se escribe en Buscar: solo numeros
+// (35678) o B y numeros (b35678, B00035678) -> "B00035678" ("B" + 8 digitos,
+// como se graba). Cualquier otro texto (nombre, RFC) -> "".
+//------------------------------------------------------------------------------
+STATIC FUNCTION Rem_FolioBuscado( xTexto )
+   LOCAL c, n
+
+   IF ! HB_ISCHAR( xTexto )
+      RETURN ""
+   ENDIF
+   c := Upper( AllTrim( xTexto ) )
+   IF Left( c, 1 ) == "B"
+      c := SubStr( c, 2 )
+   ENDIF
+   IF Empty( c ) .OR. Len( c ) > 8
+      RETURN ""
+   ENDIF
+   FOR n := 1 TO Len( c )
+      IF ! IsDigit( SubStr( c, n, 1 ) )
+         RETURN ""
+      ENDIF
+   NEXT
+   IF Val( c ) == 0
+      RETURN ""
+   ENDIF
+
+RETURN "B" + StrZero( Val( c ), 8 )
 
 //------------------------------------------------------------------------------
 STATIC FUNCTION Rem_FechaSQL( d )
