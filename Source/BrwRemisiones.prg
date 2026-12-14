@@ -262,6 +262,11 @@ CLASS TFormRemisiones FROM TForm
    // Lista de remisiones con filtros (en lugar de pestanas por mes).
    DATA nPeriodo        INIT 3           // 1 hoy, 2 3 dias, 3 7 dias, 4 mes, 5 mes anterior, 6 rango
    DATA aVendedores     INIT {}          // { clave, nombre } del combo (1 = Todos)
+   // Boton Abonos (MOEL 2026-12-14): contrasena de CxC de esta ventana; hora del
+   // ultimo uso, NIL = sin autorizar. Vence a los 10 minutos sin uso (como SIA).
+   DATA tAccesoCxC      INIT NIL
+   DATA oBtnAbonos      INIT NIL
+   METHOD AbonosRemision()
    DATA hVendedores     INIT { => }      // clave -> nombre, para la columna
    METHOD PrepararFiltros()
    METHOD PeriodoClick( nPeriodo )
@@ -8501,6 +8506,77 @@ STATIC FUNCTION Rem_Num( x )
 RETURN Val( hb_ValToStr( x ) )
 
 //------------------------------------------------------------------------------
+// Boton Abonos: abre Abonos de CxC (TFormAbonosCxC) con el cliente de la
+// remision seleccionada, como desde Cuentas por Cobrar. La remision debe estar
+// en CxC (Aplicar a CxC) y con saldo. Pide la contrasena de CxC (vale 10
+// minutos en esta ventana). Al grabar el abono se recarga la lista.
+//------------------------------------------------------------------------------
+METHOD AbonosRemision() CLASS TFormRemisiones
+
+   LOCAL cFolio, dFecha, aCargo, hCargo, nSaldo, lActualizado := .F.
+
+   IF ! ::oSQLFacturas:lOpen .OR. ::oSQLFacturas:RecCount() == 0 .OR. ::oSQLFacturas:Eof()
+      AvisoGrande( "NO HAY UNA REMISIÓN SELECCIONADA.", "Abonos" )
+      RETURN NIL
+   ENDIF
+   cFolio := AllTrim( hb_ValToStr( IIF( ::oSQLFacturas:folio_remision == NIL, "", ::oSQLFacturas:folio_remision ) ) )
+   dFecha := ::oSQLFacturas:fecha_remision
+   IF Empty( cFolio )
+      AvisoGrande( "NO FUE POSIBLE OBTENER EL FOLIO DE LA REMISIÓN.", "Abonos" )
+      RETURN NIL
+   ENDIF
+
+   // Cargo de la remision en CxC (el cliente se toma de CxC, como lo grabo Aplicar).
+   aCargo := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_cliente, nombre_cliente, rfc_cliente, saldo_documento, estatus " + ;
+      "FROM mov_clientes_detalle " + ;
+      "WHERE id_empresa=? AND tipo_movimiento='CARGO' AND origen='REMISION' " + ;
+      "AND folio_factura=? AND COALESCE(estatus,'')<>'CANCELADO' " + ;
+      "ORDER BY id_fila DESC LIMIT 1", AppData:cIDCompany, cFolio ) )
+   IF ! HB_ISARRAY( aCargo ) .OR. Len( aCargo ) == 0
+      AvisoGrande( "LA REMISIÓN " + cFolio + " NO ESTÁ EN CUENTAS POR COBRAR." + CRLF + CRLF + ;
+                   "Primero use el botón Aplicar a CxC.", "Abonos" )
+      RETURN NIL
+   ENDIF
+   hCargo := aCargo[ 1 ]
+   nSaldo := HB_HGetDef( hCargo, "saldo_documento", 0 )
+   nSaldo := IIF( HB_ISNUMERIC( nSaldo ), nSaldo, Val( hb_ValToStr( nSaldo ) ) )
+   IF nSaldo <= 0
+      AvisoGrande( "LA REMISIÓN " + cFolio + " YA NO TIENE SALDO EN CUENTAS POR COBRAR (" + ;
+                   AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "estatus", "" ) ) ) + ").", "Abonos" )
+      RETURN NIL
+   ENDIF
+
+   // Contrasena de CxC: la misma regla que el modulo y la Cobranza PPD de SIA.
+   IF ::tAccesoCxC == NIL .OR. ( hb_DateTime() - ::tAccesoCxC ) * 86400 >= 600
+      ::tAccesoCxC := NIL
+      IF ! CxCValidarAcceso()
+         RETURN NIL
+      ENDIF
+   ENDIF
+   ::tAccesoCxC := hb_DateTime()
+
+   WITH OBJECT TFormAbonosCxC()
+      :cIdCliente     := AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "id_cliente", "" ) ) )
+      :cNombreCliente := AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "nombre_cliente", "" ) ) )
+      :cRFCCliente    := AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "rfc_cliente", "" ) ) )
+      :New( Self )
+      :ShowModal()
+      lActualizado := ( :nModalResult == mrOK )
+      :Close()
+      :End()
+   END WITH
+   ::SetFocus( .T. )
+
+   // Columna CxC y saldo al dia; se regresa a la misma remision.
+   IF lActualizado
+      ::CargarRemisiones()
+      ::BuscarEnLista( cFolio, dFecha )
+   ENDIF
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
 // Botones de la lista (en lugar de la barra de herramientas, que se oculta).
 // Lo demas va en el menu "Mas", que tambien sale con clic derecho en la lista.
 // Facturar queda deshabilitado hasta la Etapa 2; Cancelar remision ya funciona.
@@ -8523,6 +8599,27 @@ METHOD PrepararBotones() CLASS TFormRemisiones
    ::oBtnFacturar:lEnabled    := .F.
    ::oBtnCancelarRem:OnClick  := {|| ::CancelarRemision() }
    ::oBtnCancelarRem:lEnabled := .T.
+
+   // Abonos: abre los abonos de CxC del cliente de la remision sin salir de
+   // Remisiones (MOEL 2026-12-14). Solo con Cuentas por Cobrar.
+   IF CxCHabilitado()
+      WITH OBJECT ::oBtnAbonos := TGlassBtn():New( ::oBV_Botones )
+         :SetBounds( ::oBtnAplicarCxC:nLeft + ::oBtnAplicarCxC:nWidth + 2, 2, 85, 36 )
+         :cText := "Abonos"
+         :nAlign := alLEFT
+         :nAlignMarginLeft := 4
+         :nAlignMarginTop := 2
+         :nAlignMarginBottom := 2
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+         :nClrPane := 0x48848A
+         :nClrText := clBlack
+         :nClrInnerBorder := 0x48848A
+         :nClrShine := 0xD8E8E9
+         :OnClick := {|| ::AbonosRemision() }
+         :Create()
+      END
+   ENDIF
 
    ::oPM_Mas:aItems[ 1 ]:OnClick := {|| ::Remision2PDF() }
    ::oPM_Mas:aItems[ 3 ]:OnClick := {|| ::SendEmail() }
