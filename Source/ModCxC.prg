@@ -216,6 +216,7 @@ CLASS TFormModCxC FROM TForm
    // Estado de Cuenta - Antigüedad
 
    DATA cFiltroAntiguedad INIT "TODOS"
+   DATA cFolioBuscado     INIT ""   // numero de folio buscado: CargarDetalleCxC se coloca en el
 
    METHOD CreateForm()
    METHOD FormInitialize( oSender )
@@ -538,6 +539,7 @@ RETURN Nil
 METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
 
    LOCAL cSQLQuery
+   LOCAL cFolio := "", cEstatus
    LOCAL cTextoBuscar
    LOCAL cFiltro := ""
    LOCAL cFecha := ""
@@ -547,6 +549,15 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
    DEFAULT lActualizarResumen TO .T.
 
    cTextoBuscar := StrTran( AllTrim( cBuscar ), "'", "''" )
+
+   // Folio (44247, B44247 o B00044247; MOEL 2026-12-14): clientes que tienen ese
+   // documento, con cualquier serie y ceros, sin el filtro de antiguedad; el
+   // detalle se coloca en el.
+   cFolio := CxC_FolioBuscado( cBuscar )
+   ::cFolioBuscado := cFolio
+   IF ! Empty( cFolio )
+      cTextoBuscar := ""
+   ENDIF
 
    // ------------------------------------------------------------
    // Expresión de vencimiento de cada documento.
@@ -643,6 +654,16 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
 
    ENDIF
 
+   IF ! Empty( cFolio )
+      cSQLQuery += AppData:oMySQLMain:BuildSQLSt( ;
+         "AND EXISTS ( SELECT 1 FROM mov_clientes_detalle D " + ;
+         "WHERE BINARY D.id_empresa=BINARY M.id_empresa " + ;
+         "AND BINARY D.id_cliente=BINARY M.id_cliente " + ;
+         "AND D.tipo_movimiento='CARGO' AND D.folio_factura REGEXP ? ) ", ;
+         CxC_FolioRegExp( cFolio ) )
+      cCondicion := ""
+   ENDIF
+
    // ------------------------------------------------------------
    // Filtro interactivo por antigüedad.
    // ------------------------------------------------------------
@@ -710,6 +731,20 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
       ::oSQLMaestro:GoTop()
       ::CargarDetalleCxC()
 
+      // Folio buscado sin saldo: no esta en el detalle (solo documentos con saldo).
+      IF ! Empty( cFolio ) .AND. ! CxC_FolioCoincide( ::oSQLDetalle:folio_factura, cFolio )
+         cEstatus := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+            "SELECT COALESCE(estatus,'') FROM mov_clientes_detalle " + ;
+            "WHERE id_empresa=? AND tipo_movimiento='CARGO' AND folio_factura REGEXP ? " + ;
+            "ORDER BY id_fila DESC LIMIT 1", AppData:cIDCompany, CxC_FolioRegExp( cFolio ) ) )
+         MsgInfo( "El documento con folio " + cFolio + " de " + ;
+                  AllTrim( hb_ValToStr( ::oSQLMaestro:nombre_cliente ) ) + ;
+                  " no tiene saldo pendiente" + ;
+                  IIF( HB_ISCHAR( cEstatus ) .AND. ! Empty( cEstatus ), " (" + AllTrim( cEstatus ) + ")", "" ) + "." + ;
+                  CRLF + CRLF + "Aquí solo se ven los documentos con saldo; consúltelo en el " + ;
+                  "estado de cuenta del cliente.", "Buscar folio" )
+      ENDIF
+
    ELSE
 
       IF ::oSQLDetalle:lOpen
@@ -717,7 +752,14 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
       ENDIF
 
       // No mostrar mensaje cuando el filtro no tiene resultados.
-      IF ::cFiltroAntiguedad == "TODOS" .AND. ;
+      IF ! Empty( cFolio )
+
+         MsgInfo( "No hay ninguna factura o remisión con el folio " + cFolio + ;
+                  " en Cuentas por Cobrar." + CRLF + CRLF + ;
+                  "Aquí solo están las facturas PPD y las remisiones a crédito.", ;
+                  "Buscar folio" )
+
+      ELSEIF ::cFiltroAntiguedad == "TODOS" .AND. ;
          ! Empty( cBuscar )
 
          MsgInfo( ;
@@ -784,6 +826,18 @@ METHOD CargarDetalleCxC() CLASS TFormModCxC
          RETURN .F.
       ENDIF
    END WITH
+
+   // Folio buscado: el cursor queda en ese documento si tiene saldo.
+   IF ! Empty( ::cFolioBuscado )
+      ::oSQLDetalle:GoTop()
+      DO WHILE ! ::oSQLDetalle:Eof() .AND. ;
+               ! CxC_FolioCoincide( ::oSQLDetalle:folio_factura, ::cFolioBuscado )
+         ::oSQLDetalle:Skip()
+      ENDDO
+      IF ::oSQLDetalle:Eof()
+         ::oSQLDetalle:GoTop()
+      ENDIF
+   ENDIF
 
 RETURN .T.
 
@@ -3416,3 +3470,57 @@ STATIC FUNCTION CxC_ObsParaUsuario( xObs )
    NEXT
 
 RETURN .F.
+
+//------------------------------------------------------------------------------
+// Numero de folio a partir de lo que se escribe en Buscar: solo numeros (44247)
+// o una letra de serie y numeros (B44247, B00044247) -> "44247" (sin ceros a la
+// izquierda). Otro texto (clave de cliente, RFC, nombre) -> "".
+//------------------------------------------------------------------------------
+STATIC FUNCTION CxC_FolioBuscado( xTexto )
+   LOCAL c, n
+
+   IF ! HB_ISCHAR( xTexto )
+      RETURN ""
+   ENDIF
+   c := Upper( AllTrim( xTexto ) )
+   IF IsAlpha( Left( c, 1 ) )
+      c := SubStr( c, 2 )
+   ENDIF
+   IF Empty( c ) .OR. Len( c ) > 10
+      RETURN ""
+   ENDIF
+   FOR n := 1 TO Len( c )
+      IF ! IsDigit( SubStr( c, n, 1 ) )
+         RETURN ""
+      ENDIF
+   NEXT
+   IF Val( c ) == 0
+      RETURN ""
+   ENDIF
+
+RETURN hb_NToS( Val( c ) )
+
+//------------------------------------------------------------------------------
+// Expresion para folio_factura REGEXP: cualquier serie (letras), ceros a la
+// izquierda y el numero exacto: 44247 -> B00044247, A00044247, 00044247, no
+// B00144247.
+//------------------------------------------------------------------------------
+STATIC FUNCTION CxC_FolioRegExp( cNumero )
+RETURN "^[A-Za-z]*0*" + cNumero + "$"
+
+//------------------------------------------------------------------------------
+// .T. si el folio del documento (B00044247) es el numero buscado (44247).
+//------------------------------------------------------------------------------
+STATIC FUNCTION CxC_FolioCoincide( xFolio, cNumero )
+   LOCAL c
+
+   IF ! HB_ISCHAR( xFolio )
+      RETURN .F.
+   ENDIF
+   c := Upper( AllTrim( xFolio ) )
+   DO WHILE ! Empty( c ) .AND. IsAlpha( Left( c, 1 ) )
+      c := SubStr( c, 2 )
+   ENDDO
+
+RETURN ! Empty( c ) .AND. Val( c ) == Val( cNumero ) .AND. ;
+       Len( hb_NToS( Val( c ) ) ) == Len( cNumero )
