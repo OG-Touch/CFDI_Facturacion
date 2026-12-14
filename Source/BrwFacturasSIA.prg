@@ -711,6 +711,7 @@ CLASS TFormFacturaSIA FROM TForm
    METHOD ConsultarEstatusCancelacion()
    METHOD AgregarFacturaACxC()
    METHOD RefrescarFacturaActual( oFact, lCancelado )
+   METHOD LimpiarPanelFactura()
    METHOD BtnRevisarCancelacionesClick( oSender )
    METHOD TrasRevisarCancelaciones( hSum )
    METHOD ED_CondicionPagoBtnClick( oSender, Value )
@@ -3290,6 +3291,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    ::oNE_HoraFactura:Value:= Time()
 
    IF ::oBrwFacturasMod:oDataSet:RecCount()==0
+      ::LimpiarPanelFactura()   // si no, se quedaba la factura de la otra pestana
       RETURN NIL
    ENDIF
 
@@ -3487,6 +3489,41 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    ::oBrwDetalleMain:aCols[8]:cFooter := Transform( nISR, "9,999,999.99" )
    ::oBrwDetalleMain:aCols[9]:cFooter := Transform( nImporteIVA, "9,999,999.99" )
    ::oBrwDetalleMain:aCols[11]:cFooter:= Transform( nSubTotal, "9,999,999.99" )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Deja vacio el panel de abajo (detalle, totales, ticket y documentos
+// relacionados) cuando la pestana activa no tiene facturas. Antes se quedaba
+// la ultima factura vista en la otra pestana (2026-12-14).
+//------------------------------------------------------------------------------
+METHOD LimpiarPanelFactura() CLASS TFormFacturaSIA
+   LOCAL n
+
+   WITH OBJECT ::oSQLDetalleMain
+        :Close()   // antes de oDataSource: si no, se reabre con la consulta anterior
+        :oDataSource:= AppData:oMySQLMain
+        :cSelect := "SELECT detalle.*,items.nombre_item " + ;
+                    "FROM facturas_detalle AS detalle " + ;
+                    "LEFT JOIN cat_articulos AS items ON detalle.id_item = items.id_item " + ;
+                    "WHERE 0"
+        :lOpen := .T.
+   END WITH
+   ::oNE_SubTotalSIA:Value   := 0
+   ::oNE_DescuentoSIA:Value  := 0
+   ::oNE_IVASIA:Value        := 0
+   ::oNE_TotalSIA:Value      := 0
+   ::oNE_ImporteISRmain:Value:= 0
+   ::oNE_FechaDeVenta:Value  := 0
+   ::oNE_FolioDeVenta:Value  := 0
+   ::oNE_TotalTicket:Value   := 0
+   ::oNE_SumaMenosDescto:Value:= 0
+   ::oBrwDoctosRel:aArrayData:= {}
+   ::oBrwDoctosRel:Refresh( .T. )
+   FOR EACH n IN { 6, 7, 8, 9, 11 }
+      ::oBrwDetalleMain:aCols[ n ]:cFooter := Transform( 0, "9,999,999.99" )
+   NEXT
+   ::oBrwDetalleMain:Refresh( .T. )
 
 RETURN NIL
 
@@ -10271,10 +10308,14 @@ METHOD TF_BrowsesChange( oSender, nIndex, nFromTab ) CLASS TFormFacturaSIA
         ::oBevel1:lEnabled:= .T.
      ENDIF
      ::oTimerFilter:Stop()
+     ::oTimerCount:Enable()    // el panel muestra la factura de esta pestana
      ::oSplitter1:Show()
      ::oBV_UUIDMain:Show()
      ::oTF_Browses:nAlign:= alLEFT
      ::oTF_Browses:nWidth:= 900
+  ELSEIF nIndex==2
+     ::oTimerCount:Stop()
+     ::oTimerFilter:Enable()   // el panel muestra la factura filtrada
   ELSEIF nIndex==3
      ::oSplitter1:Hide()
      ::oBV_UUIDMain:Hide()
@@ -10309,6 +10350,7 @@ METHOD TimerFilterTimer( oSender ) CLASS TFormFacturaSIA
    ENDIF
 
    IF ::oSQLFiltro:RecCount()==0
+      ::LimpiarPanelFactura()
       RETURN NIL
    ENDIF
 
