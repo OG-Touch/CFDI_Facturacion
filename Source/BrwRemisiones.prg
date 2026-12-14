@@ -8232,7 +8232,7 @@ METHOD BrwRemEstadoDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, hDC,
    CASE "VENCIDA" $ cEstado
       nClrText := RGB( 150, 20, 20 )
       nClrPane := RGB( 250, 210, 210 )
-   CASE "FACTURADA" $ cEstado .OR. "APLICADA" $ cEstado
+   CASE "FACTURADA" $ cEstado .OR. "APLICADA" $ cEstado .OR. "PAGADA" $ cEstado
       nClrText := RGB( 20, 100, 45 )
       nClrPane := RGB( 205, 240, 210 )
    CASE "PENDIENTE" $ cEstado
@@ -8270,10 +8270,31 @@ STATIC FUNCTION Rem_EstadoRemision( oDS )
    CASE ! Empty( cFactura )
       RETURN "FACTURADA"
    CASE HB_ISDATE( dCad ) .AND. ! Empty( dCad ) .AND. dCad < Date()
+      // Liquidada en CxC: ya no esta vencida (MOEL 2026-12-14, B00028583).
+      IF Rem_LiquidadaCxC( oDS )
+         RETURN "PAGADA"
+      ENDIF
       RETURN "VENCIDA"
    ENDCASE
 
 RETURN "PENDIENTE"
+
+//------------------------------------------------------------------------------
+// .T. si la remision tiene un solo cargo activo en CxC y esta en 0 (columna CxC
+// LIQUIDADA). cxc_cargos y cxc_saldo vienen de la consulta de la lista.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Rem_LiquidadaCxC( oDS )
+
+   LOCAL lLiquidada := .F., oErr
+
+   // ModFiltraFacturas (filtro viejo) abre la lista sin estos campos.
+   TRY
+      lLiquidada := Rem_Num( oDS:cxc_cargos ) == 1 .AND. Rem_Num( oDS:cxc_saldo ) < 0.01
+   CATCH oErr
+      HB_SYMBOL_UNUSED( oErr )
+   END TRY
+
+RETURN lLiquidada
 
 //------------------------------------------------------------------------------
 // Folio de remision a partir de lo que se escribe en Buscar: solo numeros
@@ -8486,8 +8507,10 @@ STATIC FUNCTION Rem_CondEstado( nEstado )
    CASE nEstado == 3
       RETURN "( " + cNoNC + " AND NOT " + cCanc + " AND " + cFact + " )"
    CASE nEstado == 4
+      // Sin las liquidadas en CxC (estado PAGADA).
       RETURN "( " + cNoNC + " AND NOT " + cCanc + " AND NOT " + cFact + ;
-             " AND master.fecha_vigencia<CURDATE() )"
+             " AND master.fecha_vigencia<CURDATE()" + ;
+             " AND NOT EXISTS ( SELECT 1 " + Rem_SQLCargoCxC() + " AND COALESCE(cx.saldo_documento,0)<0.01 ) )"
    CASE nEstado == 5
       RETURN "( " + cNoNC + " AND " + cCanc + " )"
    CASE nEstado == 6
