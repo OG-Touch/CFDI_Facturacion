@@ -32,6 +32,22 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **MySQL 32 bits (clientes SIA):** sw_token/mail_token como TEXT NULL (7aba88b). Actualizar exe en la papelería.
 - **SIA cosméticos:** la caja Z ya no aparece en "No. de Caja" (se lee de SIACCAJA.DBF/NTX; el código no cambió).
   Probable índice desactualizado: revisar el lunes si la Z está en el DBF y reindexar en el SIA.
+  **2026-12-14:** el ticket Z 2877 sale con un total al jalarlo y otro al timbrar. Se ve el total del encabezado
+  (SIAMVENT.TOTAL) y la factura se arma con la suma de los renglones de SIADVENT que recorre el índice
+  (BrwFacturasSIA.prg:8515): con el índice desactualizado faltan renglones. Se les pidió reindexar todo en el SIA y
+  probar con una factura nueva sin timbrar. Si sigue: pedir total del ticket, total en pantalla, total del PDF y si
+  hay artículos sin IVA o descuento general (el descuento del encabezado no pasa a la factura). Preguntar si ya se
+  timbró alguna mal (cancelar con 01 y sustituir).
+  **Hecho (f7c9571):** el panel del ticket en Facturas SIA muestra la caja junto al folio ("Z  2877"). Actualizar el
+  exe en cosméticos.
+
+## 0h. 2026-12-14 — MOEL, peticiones vistas con la contadora
+- **Búsqueda por folio sin la "B":** ellos escriben solo el número (35678) y no encuentra. Idea: si el texto son
+  solo dígitos, buscar como "B" + StrZero(n, 8) → B00035678 (mismo formato con el que se graban facturas y
+  remisiones, BrwRemisiones.prg:1736). En todas las búsquedas por folio: Remisiones, Facturas SIA y CxC.
+- **Botón "Abonos" en Remisiones:** hoy hay que salir de Remisiones para aplicar un abono. Agregar un botón que abra
+  el abono de CxC del cliente/remisión seleccionada. Decidir si pide autorización (PIN) como las demás operaciones
+  de cobranza.
 
 ## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
 - **Hecho (3a64ba1, compila):** en lugar del resumen al final, una ventana con un renglón por factura (folio,
