@@ -61,7 +61,11 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   ventana de abonos deje el cursor en la remisión.
 - **Visto en la prueba (2026-12-14):** B00028583 sale "VENCIDA" (rojo) con CxC "LIQUIDADA": Rem_EstadoRemision
   (BrwRemisiones.prg:8248) marca VENCIDA por fecha_vigencia sin ver si ya se pagó. Y al buscar por folio la
-  etiqueta sigue diciendo "Del 01/12 al 14/12 · 1 remisión" aunque la búsqueda ignora las fechas. Por decidir.
+  etiqueta sigue diciendo "Del 01/12 al 14/12 · 1 remisión" aunque la búsqueda ignora las fechas.
+  **Hechos:** vencida y liquidada en CxC → PAGADA verde, fuera de Vencidas (3f26380; pagada sin vencer sigue
+  PENDIENTE = pendiente de facturar); línea "Folio B00028583 · todas las fechas" (8616a16). Probados en pruebas.
+- **Para MOEL:** llevar el exe con búsqueda por folio, botón Abonos, PAGADA y la línea de folio (después del abono
+  de B00044570 y del fix de parcialidad, ver 0e).
 
 ## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
 - **Hecho (3a64ba1, compila):** en lugar del resumen al final, una ventana con un renglón por factura (folio,
