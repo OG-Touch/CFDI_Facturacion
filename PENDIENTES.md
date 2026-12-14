@@ -15,6 +15,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Falta (lunes 14-dic, con la contadora; el 12 fue festivo):** capturar abono 1,618.66 a B00044570 (transferencia
   30/11/2026); antes de timbrar revisar el REP: parcialidad 3, saldo anterior 1,618.66, insoluto 0.00. Verificar el
   cargo en 0 LIQUIDADA. No actualizar el exe de MOEL antes de esto.
+- **También con la contadora (14-dic):** confirmar el reparto del pago 11 de B00047395 y recordarle que no cancele
+  B00047392 ni B00047395 hasta tener el REP sustituto (sección 1c).
 - **Después, parcialidad:** `MAX(num_parcialidad)+1` cuenta los abonos CANCELADOS (ModAbonosCxC.prg:1019, ModCxC.prg,
   ModCxCDashBoard.prg): agregar `AND estatus <> 'CANCELADO'`. GML: pago 72 timbrado con parcialidad 3 (debió ser 1);
   se deja así. Luego actualizar el exe de MOEL.
@@ -203,18 +205,21 @@ toda la diferencia entre Cobranza PPD y el diagnóstico 13. Ahora las observacio
 Mismo pago y mismos abonos de CxC (no se crea otro pago); saldo anterior 7,081.82, insoluto 0.00;
 después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 1. Paso 22 de ModEstructuraBD: `facturas_historico.cfdi_sustituye` — hecho (ff35c40).
-2. Generar el sustituto desde "Crear complemento" del detalle del pago (pago TIMBRADO). **En espera** de la
-   respuesta de la contadora sobre B00047395 (si elige la opción B cambia el diseño).
+2. Generar el sustituto desde "Crear complemento" del detalle del pago (pago TIMBRADO), con opción de
+   reaplicar el pago (B00047395, opción B). **En espera** de confirmar el reparto correcto del pago 11.
 3. XML con CfdiRelacionados 04 (VirtualXML y SW).
 4. Al timbrar: el pago pasa al UUID nuevo; motivo 01 encuentra el sustituto por `cfdi_sustituye`.
 5. Pruebas en el ambiente de pruebas.
 
-**REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — ESPERANDO A LA CONTADORA:
+**REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — OPCIÓN B elegida por la contadora (2026-12-05):
 el pago 11 (01/12, 3,499.45 = total de B00046224) se aplicó 3,454.22 a B00046475 y 45.23 a B00046224.
 El REP refleja bien ese reparto; el reparto parece equivocado (registrado con el "Registrar abono" anterior
-a c3bddf8). Preguntas: ¿el depósito era solo de B00046224? ¿Opción A (cancelar motivo 02 → se revierte el
-pago → registrar de nuevo solo a B00046224 → REP nuevo sin relación) o B (sustituto 04 que permita
-reaplicar el pago: ~medio día más)?
+a c3bddf8). Se hará un REP sustituto (04) con el pago reaplicado y después se cancelará B00047395 con motivo 01
+apuntando al nuevo. Por eso el paso 2 incluye corregir los abonos del pago 11 antes de generar el sustituto.
+- **Falta confirmar con la contadora (14-dic):** ¿los 3,499.45 completos a B00046224? ¿B00046475 sigue
+  debiendo sus 3,454.22?
+- Ni B00047392 ni B00047395 se han cancelado (notas de la contadora en los impresos). Que no los cancele ni
+  los rehaga a mano hasta tener los pasos 2-5.
 - Futuro: un solo nodo Pago por depósito (hoy sale "Pago 1 de 2 / 2 de 2" con un solo pago).
 
 ## 1d. NC de SIA: error BASE/1081 y totales en pantalla — MOEL (3e4b7e2, ad9a3c0)
