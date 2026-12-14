@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-12. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-14. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -30,6 +30,15 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **MySQL 32 bits (clientes SIA):** sw_token/mail_token como TEXT NULL (7aba88b). Actualizar exe en la papelería.
 - **SIA cosméticos:** la caja Z ya no aparece en "No. de Caja" (se lee de SIACCAJA.DBF/NTX; el código no cambió).
   Probable índice desactualizado: revisar el lunes si la Z está en el DBF y reindexar en el SIA.
+
+## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
+- **Hecho (3a64ba1, compila):** en lugar del resumen al final, una ventana con un renglón por factura (folio,
+  cliente, forma de pago, importe y estado: EN ESPERA → TIMBRANDO azul → TIMBRADO verde con palomita / SIN TIMBRAR
+  rojo con X; YA TIMBRADA en gris). Al final, resumen y botón Cerrar; con "Timbrar y apagar" se cierra sola a los
+  5 s (`AppData:lApagarPC`). Si el RecNo ya no trae el folio esperado, la busca por folio (OG_IrAFactura).
+  Registro en `OG_TIMBRAR_VARIAS.log` junto al exe.
+- **Falta probar** (en @pruebas): varias con una ya timbrada; una que falle (p. ej. sin CP) y que las demás sí se
+  timbren; "Timbrar y apagar"; revisar el log.
 
 ## 0d. MOEL 2026-12-07 — pago mal registrado, cancelar y devolución de remisiones
 - **Pago CxC No. 30** (CTE01622, 12,524.69, REP B00047507 SIN timbrar). **Eliminar pago no timbrado** (2544dff):
@@ -232,7 +241,7 @@ ventana de resultado. Antes eran cinco mensajes.
 - Falta probar en pruebas: con la casilla, sin la casilla, "Regresar", y abono desde la pantalla de CxC.
 - Hecho (2026-12-11): Timbrar y Cancelar CFDI con ventana grande en SIA, OG (una y varias), Rozep y SOS; cancelar
   ante el SAT (CancelarCFDI_SAT) para todas las pantallas; resultado del timbrado (SW y VirtualXML) con
-  ResultadoTimbradoCFDI; OG timbrar varias da un resumen al final (226a3bf, 3037a41, 9f3d26d, ab6f792, 2a16ec7, 2d31ec2).
+  ResultadoTimbradoCFDI; OG timbrar varias da un resumen al final, ahora ventana de avance, ver 0g (226a3bf, 3037a41, 9f3d26d, ab6f792, 2a16ec7, 2d31ec2).
   Falta: pruebas en sw-sapiens@pruebas y con VirtualXML de pruebas. Quedan con mensaje viejo: Cancelar/Reactivar folio
   interno y "CANCELACION EXITOSA".
 
