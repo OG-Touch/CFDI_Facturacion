@@ -8011,7 +8011,7 @@ RETURN cWhere
 //------------------------------------------------------------------------------
 METHOD CargarRemisiones() CLASS TFormRemisiones
 
-   LOCAL cSQL, dDesde, dHasta, nRecs, nImporte
+   LOCAL cSQL, dDesde, dHasta, nRecs, nImporte, cFolio
 
    // cxc_cargos / cxc_saldo: cargo de la remision en CxC (columna CxC).
    // Los cargos de remisiones se agrupan UNA vez y se unen por folio. Antes eran
@@ -8051,8 +8051,15 @@ METHOD CargarRemisiones() CLASS TFormRemisiones
    dDesde := Min( ::oDE_Desde:Value, ::oDE_Hasta:Value )
    dHasta := Max( ::oDE_Desde:Value, ::oDE_Hasta:Value )
    nRecs  := ::oSQLFacturas:RecCount()
-   ::cLineaResumen := "Del " + Rem_FechaCorta( dDesde ) + " al " + Rem_FechaCorta( dHasta ) + ;
-                      " · " + hb_NToS( nRecs ) + IIF( nRecs == 1, " remisión", " remisiones" )
+   // Busqueda por folio: no usa el periodo (FiltroRemisiones), la linea lo dice.
+   cFolio := Rem_FolioBuscado( ::oED_Buscar:Value )
+   IF ! Empty( cFolio )
+      ::cLineaResumen := "Folio " + cFolio + " · todas las fechas" + ;
+                         " · " + hb_NToS( nRecs ) + IIF( nRecs == 1, " remisión", " remisiones" )
+   ELSE
+      ::cLineaResumen := "Del " + Rem_FechaCorta( dDesde ) + " al " + Rem_FechaCorta( dHasta ) + ;
+                         " · " + hb_NToS( nRecs ) + IIF( nRecs == 1, " remisión", " remisiones" )
+   ENDIF
 
    // Tarjetas (una consulta) e importe de lo que muestra la lista; el importe
    // solo con el resumen a la vista (MostrarResumen arma la linea).
