@@ -5589,6 +5589,12 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaSIA
      ENDIF
    END WITH
    Application:lBusy:= .F.
+   // El filtro por fechas llena "Ultimas facturas": si se estaba en otra
+   // pestana (p. ej. Facturas filtradas), se regresa a ella (2026-12-14).
+   IF ::oTF_Browses:nIndex == 2   // no desde Cobranza PPD (FacturaEnHistorico)
+      ::oTF_Browses:nIndex := 1
+      ::TF_BrowsesChange( ::oTF_Browses, 1, 2 )
+   ENDIF
    ::oBtnEjecutar:Cargo:= NIL
    ::oBrwDetalleMain:oFooter:oFont:= TFont():Create( "Consolas",10, 1, 580 )
    ::oBrwFacturasMod:GoBottom()
