@@ -47,6 +47,12 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   remisiones, BrwRemisiones.prg:1736). En todas las búsquedas por folio: Remisiones, Facturas SIA y CxC.
   **Remisiones hecho (d8e0cda):** la causa real era el periodo (7 días) y los combos; un folio ahora se busca
   exacto en todas las fechas. Faltan: pruebas, Facturas SIA y CxC.
+  **Facturas SIA:** el filtro ya encontraba el folio sin la B (LIKE, fechas vacías); no se cambió (otros clientes
+  usan otra serie). De paso: cancelar el filtro no cambia de pestaña (91e8e11), el panel se limpia con la pestaña
+  vacía y se actualiza al cambiar (ce3f86c), filtro por fechas regresa a Últimas facturas (3c9368b).
+  **CxC hecho (2750aa1):** folio con cualquier serie (REGEXP `^[A-Za-z]*0*N$`), sin filtro de antigüedad, cursor en
+  el documento, aviso si no tiene saldo o no está en CxC. Probado en pruebas (44247).
+  Opcional: Cobranza PPD busca folio solo dentro del filtro elegido (por defecto "con saldo").
 - **Botón "Abonos" en Remisiones:** hoy hay que salir de Remisiones para aplicar un abono. Agregar un botón que abra
   el abono de CxC del cliente/remisión seleccionada. Decidir si pide autorización (PIN) como las demás operaciones
   de cobranza.
