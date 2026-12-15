@@ -88,9 +88,17 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Exe nuevo para MOEL — LISTO para instalar** (B00044570 liquidada y parcialidad 8890f2e ya hechos). Lleva:
   búsqueda por folio (Remisiones, CxC, Cobranza PPD), botón Abonos con cursor en la remisión, abonos sumando,
   PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema, la parcialidad sin cancelados y
-  el aviso de actualización con la fecha del exe en el título (9813728).
+  el aviso de actualización con la fecha del exe en el título (9813728) y F2 en Remisiones (50b45aa).
   Antes: probar en pruebas la parcialidad (abono, cancelar el pago, otro abono → parcialidad 1). Instalar: copiar a
   `\\Winserver\cfdi_moel950228rs9`; las PCs se actualizan solas al entrar.
+- **F2 no abría la nueva remisión** (reporte MOEL 15-dic; 50b45aa, compila): al abrir Remisiones, el menú principal se
+  quedaba con el cursor y F2/Enter no hacían nada hasta dar clic en la lista. También: F2 desde los filtros; en la
+  captura, F2 en RFC busca cliente y en Vendedor busca vendedor (en los demás campos agrega artículo).
+  Mientras se instala el exe: dar un clic en la lista y luego F2.
+  Falta probar: F2 y Enter al entrar sin tocar el mouse; F2 después de Cancelar, de un botón de periodo y al volver de
+  otro programa; F2 en RFC (vacío y con parte del nombre) y en Vendedor. Confirmar con MOEL ya con el exe nuevo.
+- **Por corregir:** BrwRemisiones.prg:2461 dice `:Valuea` en lugar de `:Value`; puede marcar error al elegir un cliente
+  sin lista de precio asignada.
 - **Actualización automática en la PC de la contadora (visto 14-dic):** sale "Hay una versión nueva del sistema. Se
   actualizará y volverá a abrirse." solo con Aceptar (así está hecho: la actualización es obligatoria, no pregunta) y al
   dar Aceptar "no pasa nada, se cierra y continúa". Por revisar en su PC:
