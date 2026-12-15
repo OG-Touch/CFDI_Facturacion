@@ -52,7 +52,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   BrwSIACreditos).
   **Faltan:** prueba con `KILL` de la conexión en pruebas (ver el renglón en el log); actualizar el exe en ese cliente
   (cerrar y abrir el sistema mientras); revisar renglones huérfanos `SELECT * FROM facturas_detalle WHERE
-  folio_factura='00009053'` (folio 9053 brincado). Paso 2: la factura global se detiene si el encabezado no se graba.
+  folio_factura='00009053'` (folio 9053 brincado).
+  **Paso 2 hecho (12b5e79):** si el encabezado de la factura global no se graba, se detiene con aviso (folio reservado
+  sin usar, cerrar y abrir el sistema) y no graba el detalle.
+  **Prueba con el cliente: 2026-12-15** (exe nuevo con SesionBDLatin1 + paso 2; grabar una global y revisar el log).
 
 ## 0h. 2026-12-14 — MOEL, peticiones vistas con la contadora
 - **Búsqueda por folio sin la "B":** ellos escriben solo el número (35678) y no encuentra. Idea: si el texto son
