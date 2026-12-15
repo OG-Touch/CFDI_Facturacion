@@ -372,7 +372,7 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
          // Si después de esos intentos la conexión ya está disponible,
          // recuperamos desde el XML timbrado.
          //-----------------------------------------------------------------------
-         IF AppData:oMySQLMain:Ping()
+         IF PingSesionBD()
 
             lSQLSuccess := RecuperarTimbradoXML( Self, cFileXML )
 

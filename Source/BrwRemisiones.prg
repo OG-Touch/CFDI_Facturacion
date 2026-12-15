@@ -1983,7 +1983,7 @@ METHOD CrearZIPs( oSender ) CLASS TFormRemisiones
 METHOD ImprimirFormato(oSender) CLASS TFormRemisiones
 /*-----------------------------------------------------------------------------------------------*/
 
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
     AvisoGrande( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
     RETURN .F.
   ENDIF
@@ -2681,7 +2681,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormRemisiones
 
    IF ::nContadorRec > 30
 
-      nResult := MYSQL_PING( AppData:oMySQLMain:Handle )
+      nResult := MySQLPingSesionBD()
 
       IF nResult != 0
 
@@ -7426,6 +7426,8 @@ METHOD AplicarRemision( lAlGuardar ) CLASS TFormRemisiones
    LOCAL aLineas
    LOCAL cNomCliente     := ""
    LOCAL nTotalRem       := 0
+
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
 
    // lAlGuardar: llamada al guardar la remision (GB_AceptarClick).
    lAlGuardar := HB_ISLOGICAL( lAlGuardar ) .AND. lAlGuardar

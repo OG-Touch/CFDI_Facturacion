@@ -960,7 +960,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormItemsRemisiones
   LOCAL nFactorFlete, nFactorUtilidad, nCostoReal, nPrecioSugerido, nUtilidad
 
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
@@ -1044,7 +1044,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormItemsRemisiones
             ENDIF
          ENDIF
       ELSE
-         MYSQL_PING( AppData:oMySQLMain:Handle )
+         MySQLPingSesionBD()
          oSender:value:= AllTrim(Upper( oSender:value ))
          cSQLQuery:= "SELECT * FROM cat_articulos WHERE id_item='" + AllTrim(oSender:value) + "'"
          WITH OBJECT ::oSQLItems

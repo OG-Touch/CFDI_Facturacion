@@ -558,7 +558,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormComplementoPagos
   LOCAL nFactorFlete, nFactorUtilidad, nCostoReal, nPrecioSugerido, nUtilidad
 
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.

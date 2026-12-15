@@ -552,7 +552,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormItemsDetalle
   LOCAL nFactorFlete, nFactorUtilidad, nCostoReal, nPrecioSugerido, nUtilidad
 
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
@@ -626,7 +626,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormItemsDetalle
          ENDIF
          RETURN .T.
       ELSE
-         MYSQL_PING( AppData:oMySQLMain:Handle )
+         MySQLPingSesionBD()
          oSender:value:= PadR( AllTrim(Upper(oSender:value )), 20 )
          cSQLQuery:= "SELECT * FROM cat_articulos WHERE id_item='" + ;
          AllTrim(oSender:value) + "'"
@@ -1133,7 +1133,7 @@ RETURN Nil
 METHOD BuscarItemsCFDI() CLASS TFormItemsDetalle
    LOCAL cSQLQuery,aUnidades
 
-   MYSQL_PING( AppData:oMySQLMain:Handle )
+   MySQLPingSesionBD()
 
    ::oED_IdItem:value:= AllTrim(Upper( ::oED_IdItem:value ))
    cSQLQuery:= "SELECT * FROM cat_articulos WHERE id_item='" + AllTrim(::oED_IdItem:value) + "'"
@@ -1281,7 +1281,7 @@ METHOD GrabarNotaCredito() CLASS TFormItemsDetalle
       RETURN .F.
    ENDIF
 
-   MYSQL_PING( AppData:oMySQLMain:Handle )
+   MySQLPingSesionBD()
 
    cSQLQuery:= AppData:oMySQLMain:BuildSQLSt( ;
       "SELECT * FROM cat_articulos WHERE id_item=?", ;

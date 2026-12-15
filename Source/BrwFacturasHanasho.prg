@@ -4977,7 +4977,7 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormHanasho
          ENDIF
          ++nPingServer
          IF nPingServer>30
-            nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+            nResult:= MySQLPingSesionBD()
             IF AppData:oMySQLMain:cHost!=AppData:oDSOreGTouch:cHost
                nResult:= MYSQL_PING( AppData:oDSOreGTouch:Handle )
             ENDIF
@@ -9758,7 +9758,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormHanasho
          RETURN NIL
       ENDIF
       Wait_On("Buscando coincidencias de conceptos..","Conexión")
-      MYSQL_PING( AppData:oMySQLMain:Handle )
+      MySQLPingSesionBD()
       oSender:value:= AllTrim(Upper( oSender:value ))
       cSQLQuery:= "SELECT tipo_factura FROM cat_empresas WHERE "+;
                   "id_empresa='" + AppData:cIDCompany + "'"
@@ -9960,7 +9960,7 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormHanasho
   LOCAL cNumeroMes,cNumeroAnio,cPeriocidad,cTipoCFDI
 
   Wait_On("Aperturando tablas del sistema..", "Oregano, Software")
-  MYSQL_PING( AppData:oMySQLMain:Handle )
+  MySQLPingSesionBD()
   IF EMPTY( ::oED_IdItem:value )
      Wait_Off()
      MsgStop( "Es necesario que capture la Clave del Artículo..." )
@@ -10217,7 +10217,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormHanasho
   LOCAL nFactorFlete, nFactorUtilidad, nCostoReal, nPrecioSugerido, nUtilidad
 
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
@@ -11802,7 +11802,7 @@ METHOD BtnJalarKileadoClick( oSender ) CLASS TFormHanasho
       nTotalEfectivo:= 0
       ++nPingServer
       IF nPingServer>30
-         nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+         nResult:= MySQLPingSesionBD()
          IF AppData:oMySQLMain:cHost!=AppData:oDSOreGTouch:cHost
             nResult:= MYSQL_PING( AppData:oDSOreGTouch:Handle )
          ENDIF

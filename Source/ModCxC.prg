@@ -2321,7 +2321,7 @@ METHOD TimerDetalleTimer( oSender ) CLASS TFormModCxC
 
    ::oTimerDetalle:Stop()
 
-   IF ! AppData:oMySQLMain:Ping()
+   IF ! PingSesionBD()
       RETURN NIL
    ENDIF
 

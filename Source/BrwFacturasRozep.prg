@@ -2621,7 +2621,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormFacturaRozep
   LOCAL nSuma, nSubTotal, nDescuentos, nIva, nTotal, aItems, aDetalle, cQuery, nTotFlete, nIvaFlete
   LOCAL nFactorFlete, nFactorUtilidad, nCostoReal, nPrecioSugerido, nUtilidad
 
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
@@ -2667,7 +2667,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaRozep
    ENDIF
    ++::nContadoRec
    IF ::nContadoRec>30
-      nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+      nResult:= MySQLPingSesionBD()
       IF nResult!=0
          MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
          IF ValType(::oTimer)="O"

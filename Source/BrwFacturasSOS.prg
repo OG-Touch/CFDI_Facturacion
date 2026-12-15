@@ -951,7 +951,7 @@ RETURN NIL
 METHOD AddFactura() CLASS TFormFacturaSOS
    LOCAL nn,aCajas,nLenCajas,cSQLQuery,cID_Caja,aFormasPago,nResult
 
-   nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+   nResult:= MySQLPingSesionBD()
    IF nResult!=0
       MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
       ::End()
@@ -1175,7 +1175,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaSOS
   LOCAL aDetalle,nSubTotal,nIVA,nTotal,nImporteIVA,lTieneIVA,lMasIVA, nPerIVA
   LOCAL cSQLQuery,aSQLQuery,aClientes,nLenItems,aFormasPago,nn,nResult
 
-  nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+  nResult:= MySQLPingSesionBD()
   IF nResult!=0
      MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
      ::End()
@@ -2713,7 +2713,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormFacturaSOS
   LOCAL oSQLPagos,cSQLQuery,nTotalSinIVA,nTotalIVA,nTotalISR
   LOCAL nSumatoria,nIva,nIvaRetenido,nISR,nISRretenido,nTotal
 
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
@@ -5968,7 +5968,7 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturaSOS
   LOCAL nFolioInicial,nFolioFinal,cFolios,nSegundos,cHoras
 
   Wait_On("BUSCANDO VENTAS...")
-  IF ! AppData:oMySQLMain:Ping()
+  IF ! PingSesionBD()
      Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
      RETURN .F.

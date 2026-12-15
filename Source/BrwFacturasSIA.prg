@@ -1025,13 +1025,12 @@ RETURN NIL
 METHOD AddFactura() CLASS TFormFacturaSIA
    LOCAL nn,aCajas,nLenCajas,cSQLQuery,cID_Caja,aFormasPago,nResult
 
-   nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+   nResult:= MySQLPingSesionBD()
    IF nResult!=0
       MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
       ::End()
       RETURN .F.
    ENDIF
-   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
    ::oTimerCount:Stop()
    IF ::oSQLEmpresas:fol_actual > ::oSQLEmpresas:fol_asignados
       MsgStop( "Limite de folios CFDI Asignados" )
@@ -1272,7 +1271,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaSIA
   LOCAL aDetalle,nSubTotal,nIVA,nTotal,nImporteIVA,lTieneIVA,lMasIVA, nPerIVA
   LOCAL cSQLQuery,aSQLQuery,aClientes,nLenItems,aFormasPago,nn,nResult
 
-  nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+  nResult:= MySQLPingSesionBD()
   IF nResult!=0
      MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
      ::End()
@@ -3172,7 +3171,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormFacturaSIA
   LOCAL oSQLPagos,cSQLQuery,nTotalSinIVA,nTotalIVA,nTotalISR
   LOCAL nSumatoria,nIva,nIvaRetenido,nISR,nISRretenido,nTotal
 
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
@@ -3287,10 +3286,9 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
 
    ::oTimerCount:Stop()
 
-   IF ! AppData:oMySQLMain:Ping()
+   IF ! PingSesionBD()
       RETURN NIL
    ENDIF
-   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
    ::oNE_HoraFactura:Value:= Time()
 
    IF ::oBrwFacturasMod:oDataSet:RecCount()==0
@@ -10357,10 +10355,9 @@ METHOD TimerFilterTimer( oSender ) CLASS TFormFacturaSIA
 
    ::oTimerFilter:Stop()
 
-   IF ! AppData:oMySQLMain:Ping()
+   IF ! PingSesionBD()
       RETURN NIL
    ENDIF
-   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
 
    IF ::oSQLFiltro:RecCount()==0
       ::LimpiarPanelFactura()

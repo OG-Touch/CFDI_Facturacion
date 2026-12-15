@@ -337,7 +337,7 @@ METHOD ED_ConceptoExit( oSender, oNextCtl ) CLASS TFormDeliRappi
          RETURN NIL
       ENDIF
       Wait_On("Buscando coincidencias de conceptos..","Conexión")
-      MYSQL_PING( AppData:oMySQLMain:Handle )
+      MySQLPingSesionBD()
       oSender:value:= AllTrim(Upper( oSender:value ))
       cSQLQuery:= "SELECT * FROM cat_articulos WHERE "+;
                   "id_item='" + AllTrim(oSender:value) + "'"
@@ -442,7 +442,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormDeliRappi
   LOCAL oSQLDetalle
 
    Wait_On("Creando y Grabando Factura DELI..", "Oregano, Software")
-   MYSQL_PING( AppData:oMySQLMain:Handle )
+   MySQLPingSesionBD()
    cSQLQuery:= "SELECT * FROM cat_empresas WHERE id_empresa='"+AppData:cIDCompany+"'"
    oSQLEmpresa:= AppData:oMySQLMain:Query(cSQLQuery)
    oSQLEmpresa:nCursorLocation:= adUseClient

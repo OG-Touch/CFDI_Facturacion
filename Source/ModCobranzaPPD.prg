@@ -984,6 +984,8 @@ METHOD LiquidarSinComplemento() CLASS TCobranzaPPD
    LOCAL cStamp, cClave, cLote, cConcepto, cObsBD, cSQL, nIdAbono
    LOCAL lTrans := .F., lCorrecto := .F., oErr
 
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
+
    IF ! CxCOperacionPermitida()
       RETURN NIL
    ENDIF
@@ -1158,6 +1160,8 @@ METHOD RevertirLiquidacion() CLASS TCobranzaPPD
    LOCAL cAutorizo := "", hDatos, aLineas
    LOCAL cStamp, cLote, cSQL, nAbonos, nSaldo, cEstatus
    LOCAL lTrans := .F., lCorrecto := .F., oErr
+
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
 
    IF ! CxCOperacionPermitida()
       RETURN NIL

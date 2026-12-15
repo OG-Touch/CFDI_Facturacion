@@ -593,7 +593,7 @@ FUNCTION nLastClientes()
   LOCAL lExiste,aCustom,nResult,cLastID,lHayNumero,nChar
 
   Wait_On("Obteniendo clave consecutivo del cliente...","CFDI Oregano-Gourmet" )
-  nResult:= MYSQL_PING( AppData:oMySQLMain:Handle )
+  nResult:= MySQLPingSesionBD()
   IF AppData:oDSOreGTouch!=NIL
      IF AppData:oDSOreGTouch:cHost!=NIL
         IF AppData:oMySQLMain:cHost!=AppData:oDSOreGTouch:cHost

@@ -931,6 +931,33 @@ STATIC FUNCTION EstructuraNum( x )
    RETURN IIF( HB_ISNUMERIC( x ), x, Val( hb_ValToStr( x ) ) )
 
 //------------------------------------------------------------------------------
+// Revisiones de conexion de las pantallas (reemplazan a
+// AppData:oMySQLMain:Ping(), MYSQL_PING( AppData:oMySQLMain:Handle ) y
+// AppData:oMySQLMain:Connect()): igual que antes y, si la conexion esta bien,
+// SesionBDLatin1() por si hubo una reconexion automatica.
+//------------------------------------------------------------------------------
+FUNCTION PingSesionBD()
+   LOCAL lOk := AppData:oMySQLMain:Ping()
+   IF lOk
+      SesionBDLatin1()
+   ENDIF
+   RETURN lOk
+
+FUNCTION MySQLPingSesionBD()
+   LOCAL nResult := MYSQL_PING( AppData:oMySQLMain:Handle )
+   IF nResult == 0
+      SesionBDLatin1()
+   ENDIF
+   RETURN nResult
+
+FUNCTION ConnectSesionBD()
+   LOCAL lOk := AppData:oMySQLMain:Connect()
+   IF lOk
+      SesionBDLatin1()
+   ENDIF
+   RETURN lOk
+
+//------------------------------------------------------------------------------
 // SesionBDLatin1() -> lOk
 // La conexion principal tiene lAutoReconnect: si se cae, la libreria de MariaDB
 // se reconecta sola, pero la sesion nueva pierde lo que se puso al entrar

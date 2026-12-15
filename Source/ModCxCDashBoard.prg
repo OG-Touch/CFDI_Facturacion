@@ -2235,7 +2235,7 @@ METHOD TimerDetalleTimer( oSender ) CLASS TFormDashBoardCxC
 
    ::oTimerDetalle:Stop()
 
-   IF ! AppData:oMySQLMain:Ping()
+   IF ! PingSesionBD()
       RETURN NIL
    ENDIF
 

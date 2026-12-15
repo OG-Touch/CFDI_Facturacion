@@ -860,6 +860,8 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
    LOCAL cDocumento
    LOCAL hDocumentos := {=>}
 
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
+
    // ------------------------------------------------------------
    // Importe recibido
    // ------------------------------------------------------------

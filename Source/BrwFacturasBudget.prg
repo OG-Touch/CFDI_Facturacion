@@ -3917,7 +3917,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormFacturasBudget
   LOCAL oSQLPagos,cSQLQuery,nTotalSinIVA,nTotalIVA,nTotalISR
   LOCAL nSumatoria,nIva,nIvaRetenido,nISR,nISRretenido,nTotal
 
-  IF ! AppData:oMySQLMain:Connect()
+  IF ! ConnectSesionBD()
       Wait_Off()
       MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
