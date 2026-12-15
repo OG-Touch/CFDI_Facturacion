@@ -4524,7 +4524,22 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaSIA
    IF !Empty(::oED_FechaNVFinal:Value)
       oSQLFacturaGlobal:fecha_pago:= ::oED_FechaNVFinal:Value
    ENDIF
-   oSQLFacturaGlobal:Update()
+   // Si el encabezado no se graba (p. ej. "Incorrect string value" tras una
+   // reconexion, 2026-12-14) no se sigue con el detalle: antes quedaban
+   // renglones de facturas_detalle sin encabezado.
+   IF ! oSQLFacturaGlobal:Update()
+      cNombre := AllTrim( hb_ValToStr( oSQLFacturaGlobal:folio_factura ) )
+      oSQLFacturaGlobal:Cancel()
+      oSQLFacturaGlobal:End()
+      oSender:lEnabled := .T.
+      Wait_Off()
+      AvisoGrande( "No se grabó la factura global" + IIF( Empty( cNombre ), "", " " + cNombre ) + "." + CRLF + CRLF + ;
+                   "El servidor rechazó el encabezado (vea el mensaje anterior). No se grabó el detalle." + CRLF + CRLF + ;
+                   IIF( lNuevaFacturaGlobal, "El folio reservado queda sin usar." + CRLF + CRLF, "" ) + ;
+                   "Cierre el sistema, vuelva a abrirlo y grabe la factura global otra vez. " + ;
+                   "Si se repite, avise a sistemas.", "Factura global" )
+      RETURN .F.
+   ENDIF
 
    dFecha_Global:= oSQLFacturaGlobal:fecha_factura
    xFolio_Global:= oSQLFacturaGlobal:folio_factura
