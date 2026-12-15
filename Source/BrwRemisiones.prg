@@ -2458,7 +2458,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormRemisiones
      RETURN .F.
   ENDIF
   IF ( ::oNE_PrecioCliente:Value == NIL ) .OR. Empty( ::oNE_PrecioCliente:Value )
-       ::oNE_PrecioCliente:Valuea:= "1"
+       ::oNE_PrecioCliente:Value:= "1"
   ENDIF
   ::SetFocus(.T.)
 
