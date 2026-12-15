@@ -1031,6 +1031,7 @@ METHOD AddFactura() CLASS TFormFacturaSIA
       ::End()
       RETURN .F.
    ENDIF
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
    ::oTimerCount:Stop()
    IF ::oSQLEmpresas:fol_actual > ::oSQLEmpresas:fol_asignados
       MsgStop( "Limite de folios CFDI Asignados" )
@@ -1734,6 +1735,7 @@ METHOD GrabarDetalle() CLASS TFormFacturaSIA
    LOCAL nSubTotalReglon, nDescuentoReglon, nTotalReglon, nLenNotas, nImporteIVA
    LOCAL cMarca, cDepto, nSuma, lSuma, lTieneNomina, nImpuestoNom, aData, cSQLQuery
 
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
    aData := ::oBrwDetalle:aArrayData
    WITH OBJECT ::oSQLDetalle
       :oDataSource := AppData:oMySQLMain
@@ -3288,6 +3290,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    IF ! AppData:oMySQLMain:Ping()
       RETURN NIL
    ENDIF
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
    ::oNE_HoraFactura:Value:= Time()
 
    IF ::oBrwFacturasMod:oDataSet:RecCount()==0
@@ -4399,6 +4402,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaSIA
   LOCAL cNumeroMes,cPeriocidad,cFormaPago
 
   lNuevo:= .F. // ymwepzrrzkadtyfb
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
   IF ::oRM_Ventas:nIndex==0
      MsgStop( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO DE LAS <NOTAS>")
      ::oRM_Ventas:SetFocus(.T.)
@@ -8610,6 +8614,8 @@ METHOD GrabarVentasDeSIA() CLASS TFormFacturaSIA
    LOCAL cImporte,cEntero,cDecimal,cSubTotalIVA,nCostoReal,nImporteIVA,cPeriocidad
    LOCAL nSubTotal,nISRporRetener,nSubTotalISR,nRetenISR,nImportePartida
 
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
+
    IF ::oNE_ClaveCliente:Value!=NIL
       IF !Empty( AllTrim( ::oNE_ClaveCliente:Value ) )
          cSQLQuery := "SELECT id_cliente," + ;          // 1
@@ -10354,6 +10360,7 @@ METHOD TimerFilterTimer( oSender ) CLASS TFormFacturaSIA
    IF ! AppData:oMySQLMain:Ping()
       RETURN NIL
    ENDIF
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
 
    IF ::oSQLFiltro:RecCount()==0
       ::LimpiarPanelFactura()

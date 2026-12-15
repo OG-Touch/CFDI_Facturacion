@@ -929,3 +929,74 @@ STATIC FUNCTION EstructuraVarcharMinimo( oConn, cTabla, aColumnas, nLargo )
 
 STATIC FUNCTION EstructuraNum( x )
    RETURN IIF( HB_ISNUMERIC( x ), x, Val( hb_ValToStr( x ) ) )
+
+//------------------------------------------------------------------------------
+// SesionBDLatin1() -> lOk
+// La conexion principal tiene lAutoReconnect: si se cae, la libreria de MariaDB
+// se reconecta sola, pero la sesion nueva pierde lo que se puso al entrar
+// (ModAcceso): SET NAMES 'latin1', timeouts, lc_time_names... Con utf8 un texto
+// con acento ("PÚBLICO EN GENERAL") falla con "Incorrect string value" (cliente
+// SIA, factura global, 2026-12-14). Si la sesion ya no es latin1 se vuelven a
+// aplicar los mismos ajustes y se anota en EMPRESAS\RECONEXION_BD.log.
+// Nunca detiene el sistema.
+//------------------------------------------------------------------------------
+FUNCTION SesionBDLatin1()
+   LOCAL oConn := AppData:oMySQLMain
+   LOCAL xCharset, lDisplay, cSQL, cError := ""
+   LOCAL aSQL := { "SET NAMES 'latin1'", ;
+                   "SET CHARACTER SET 'latin1'", ;
+                   "SET SESSION wait_timeout=64000", ;
+                   "SET SESSION interactive_timeout=64000", ;
+                   "SET SESSION sql_big_selects=1", ;
+                   "SET lc_time_names = 'es_ES'", ;
+                   "SET NAMES 'latin1'", ;
+                   "SET innodb_lock_wait_timeout=100" }
+
+   IF oConn == NIL
+      RETURN .F.
+   ENDIF
+
+   lDisplay := oConn:lDisplayErrors
+   oConn:lDisplayErrors := .F.
+   TRY
+      xCharset := oConn:QueryValue( "SELECT @@character_set_client" )
+      IF HB_ISCHAR( xCharset ) .AND. ! ( Lower( AllTrim( xCharset ) ) == "latin1" )
+         FOR EACH cSQL IN aSQL
+            IF ! oConn:Execute( cSQL )
+               cError += " [" + cSQL + ": " + AllTrim( hb_ValToStr( oConn:cLastError ) ) + "]"
+            ENDIF
+         NEXT
+         SesionBDLog( "Sesion con " + AllTrim( xCharset ) + ", se reaplico latin1" + ;
+                      IIF( Empty( cError ), "", ". Errores:" + cError ) + ;
+                      "  (" + ProcName( 1 ) + ")" )
+      ENDIF
+   CATCH
+      cError := "error"
+   END TRY
+   oConn:lDisplayErrors := lDisplay
+
+   RETURN Empty( cError )
+
+STATIC FUNCTION SesionBDLog( cTexto )
+   LOCAL cDir, cArchivo, nH
+   TRY
+      cDir := Application:cDirectory + "EMPRESAS"
+      IF !hb_DirExists( cDir )
+         hb_DirBuild( cDir )
+      ENDIF
+      cArchivo := cDir + hb_ps() + "RECONEXION_BD.log"
+      IF hb_FileExists( cArchivo )
+         nH := FOpen( cArchivo, 1 )            // FO_WRITE
+         IF nH != -1
+            FSeek( nH, 0, 2 )                  // FS_END
+         ENDIF
+      ELSE
+         nH := FCreate( cArchivo )
+      ENDIF
+      IF nH != -1
+         FWrite( nH, DToS( Date() ) + " " + Time() + "  " + Left( NetName(), 40 ) + "  " + cTexto + Chr( 13 ) + Chr( 10 ) )
+         FClose( nH )
+      ENDIF
+   CATCH
+   END TRY
+   RETURN NIL
