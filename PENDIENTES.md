@@ -40,6 +40,19 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   timbró alguna mal (cancelar con 01 y sustituir).
   **Hecho (f7c9571):** el panel del ticket en Facturas SIA muestra la caja junto al folio ("Z  2877"). Actualizar el
   exe en cosméticos.
+- **SIA "LA CASE DEL HERRERO" (ZUCG7708254U5), 2026-12-14:** factura global falló con `Incorrect string value '\xDABLICO'`
+  en `facturas_historico.nom_cliente` ("PÚBLICO EN GENERAL"). Causa: `lAutoReconnect` reconecta solo y la sesión nueva
+  pierde el `SET NAMES 'latin1'` de ModAcceso (queda utf8; los fuentes mandan Windows-1252). Decisión: servidor en
+  utf8mb4 como lo instala MariaDB, conexión en latin1; no tocar my.ini ni collations.
+  **Hecho:** `SesionBDLatin1()` en ModEstructuraBD (revisa `@@character_set_client`, reaplica los ajustes de ModAcceso,
+  log `EMPRESAS\RECONEXION_BD.log`); en SIA (a2a360d) y en todo el sistema (a0226f2): `PingSesionBD`,
+  `MySQLPingSesionBD` y `ConnectSesionBD` reemplazan las revisiones de conexión de las pantallas, más llamadas directas
+  en AplicarAbono, AplicarRemision y liquidar/revertir de Cobranza PPD. Fuera: archivos que no están en
+  CFDI_OREGANO.xpj (FyV, Médicos, TPV, Hotels, BrwFacturasGlobal, BrwFacturaGlobalManual, BrwDetalleConceptos,
+  BrwSIACreditos).
+  **Faltan:** prueba con `KILL` de la conexión en pruebas (ver el renglón en el log); actualizar el exe en ese cliente
+  (cerrar y abrir el sistema mientras); revisar renglones huérfanos `SELECT * FROM facturas_detalle WHERE
+  folio_factura='00009053'` (folio 9053 brincado). Paso 2: la factura global se detiene si el encabezado no se graba.
 
 ## 0h. 2026-12-14 — MOEL, peticiones vistas con la contadora
 - **Búsqueda por folio sin la "B":** ellos escriben solo el número (35678) y no encuentra. Idea: si el texto son
@@ -52,7 +65,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   vacía y se actualiza al cambiar (ce3f86c), filtro por fechas regresa a Últimas facturas (3c9368b).
   **CxC hecho (2750aa1):** folio con cualquier serie (REGEXP `^[A-Za-z]*0*N$`), sin filtro de antigüedad, cursor en
   el documento, aviso si no tiene saldo o no está en CxC. Probado en pruebas (44247).
-  Opcional: Cobranza PPD busca folio solo dentro del filtro elegido (por defecto "con saldo").
+  **Cobranza PPD (a2fd198):** un folio se busca en todas las facturas PPD sin importar el filtro; aviso si no está.
 - **Botón "Abonos" en Remisiones:** hoy hay que salir de Remisiones para aplicar un abono. Agregar un botón que abra
   el abono de CxC del cliente/remisión seleccionada. Decidir si pide autorización (PIN) como las demás operaciones
   de cobranza.
