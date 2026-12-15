@@ -3476,7 +3476,7 @@ RETURN .F.
 // o una letra de serie y numeros (B44247, B00044247) -> "44247" (sin ceros a la
 // izquierda). Otro texto (clave de cliente, RFC, nombre) -> "".
 //------------------------------------------------------------------------------
-STATIC FUNCTION CxC_FolioBuscado( xTexto )
+FUNCTION CxC_FolioBuscado( xTexto )   // tambien ModCobranzaPPD
    LOCAL c, n
 
    IF ! HB_ISCHAR( xTexto )
@@ -3505,7 +3505,7 @@ RETURN hb_NToS( Val( c ) )
 // izquierda y el numero exacto: 44247 -> B00044247, A00044247, 00044247, no
 // B00144247.
 //------------------------------------------------------------------------------
-STATIC FUNCTION CxC_FolioRegExp( cNumero )
+FUNCTION CxC_FolioRegExp( cNumero )   // tambien ModCobranzaPPD
 RETURN "^[A-Za-z]*0*" + cNumero + "$"
 
 //------------------------------------------------------------------------------

@@ -174,7 +174,7 @@ RETURN Self
 //------------------------------------------------------------------------------
 METHOD Cargar() CLASS TCobranzaPPD
 
-   LOCAL cSQL, cInterno := "", cExterno := "", cCliente, cLike, nPos
+   LOCAL cSQL, cInterno := "", cExterno := "", cCliente, cLike, nPos, cFolio
 
    TEXT INTO cSQL
       SELECT x.*,
@@ -246,7 +246,13 @@ METHOD Cargar() CLASS TCobranzaPPD
    ENDCASE
 
    cCliente := AllTrim( hb_ValToStr( ::oED_Cliente:Value ) )
-   IF ! Empty( cCliente )
+   // Un folio (44247, B44247, B00044247) se busca en todas las facturas PPD,
+   // sin importar el filtro elegido; cualquier serie (ModCxC, 2026-12-14).
+   cFolio := CxC_FolioBuscado( cCliente )
+   IF ! Empty( cFolio )
+      cInterno := ""
+      cExterno := " AND x.folio_factura REGEXP ?"
+   ELSEIF ! Empty( cCliente )
       cExterno += " AND ( x.nom_cliente LIKE ? OR x.rfc_cliente LIKE ? OR x.folio_factura LIKE ? )"
    ENDIF
 
@@ -256,7 +262,10 @@ METHOD Cargar() CLASS TCobranzaPPD
    // Los ? van en orden: empresa de los pagos (LEFT JOIN c), empresa de las
    // facturas y, si hay texto de cliente, nombre, RFC y folio.
    // Sin comentarios -- dentro del TEXT: TEXT INTO junta las lineas y el comentario se come el resto.
-   IF Empty( cCliente )
+   IF ! Empty( cFolio )
+      cSQL := AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIDCompany, AppData:cIDCompany, ;
+                                             CxC_FolioRegExp( cFolio ) )
+   ELSEIF Empty( cCliente )
       cSQL := AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIDCompany, AppData:cIDCompany )
    ELSE
       cLike := "%" + cCliente + "%"
@@ -285,11 +294,21 @@ METHOD Cargar() CLASS TCobranzaPPD
    Wait_Off()
 
    nPos := AScan( FiltrosPPD(), {|a| a[ 1 ] == ::cFiltro } )
-   ::oLB_Titulo:cText := "Facturas PPD - " + IIF( nPos > 0, FiltrosPPD()[ nPos ][ 2 ], ::cFiltro ) + ;
-                         IIF( Empty( cCliente ), "", " - cliente: " + cCliente ) + ;
-                         ": " + Entero( ::oSQLPPD:RecCount() )
+   IF ! Empty( cFolio )
+      ::oLB_Titulo:cText := "Facturas PPD - folio " + cCliente + " (todos los filtros): " + ;
+                            Entero( ::oSQLPPD:RecCount() )
+   ELSE
+      ::oLB_Titulo:cText := "Facturas PPD - " + IIF( nPos > 0, FiltrosPPD()[ nPos ][ 2 ], ::cFiltro ) + ;
+                            IIF( Empty( cCliente ), "", " - cliente: " + cCliente ) + ;
+                            ": " + Entero( ::oSQLPPD:RecCount() )
+   ENDIF
    ::ResaltarTarjeta()
    ::oBrwPPD:Refresh()
+
+   IF ! Empty( cFolio ) .AND. ::oSQLPPD:RecCount() == 0
+      MsgInfo( "No hay ninguna factura PPD con el folio " + cCliente + " en Cuentas por Cobrar." + CRLF + CRLF + ;
+               "Las facturas PUE y las remisiones no aparecen en Cobranza PPD.", "Cobranza PPD" )
+   ENDIF
 
 RETURN .T.
 
