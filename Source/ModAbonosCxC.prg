@@ -1049,7 +1049,8 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
                "FROM mov_clientes_detalle " + ;
                "WHERE id_empresa = ? " + ;
                "AND id_fila_relacionada = ? " + ;
-               "AND tipo_movimiento = 'ABONO'", ;
+               "AND tipo_movimiento = 'ABONO' " + ;
+               "AND COALESCE(estatus,'') <> 'CANCELADO'", ;
                AppData:cIDCompany, ;
                hCargo[ "id_fila" ] )
 

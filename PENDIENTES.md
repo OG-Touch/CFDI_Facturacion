@@ -12,14 +12,15 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Wait_On mientras busca (7399d98). Factura con cargo completo y sin abonos ofrece registrar los pagos previos
   (SIA_CompletarPagosPrevios, edeba40). **Confirmado en MOEL:** cargo 1274 saldo 1,618.66, abono REP_PREVIO 1283
   (5,618.65, parcialidad 2).
-- **Falta (lunes 14-dic, con la contadora; el 12 fue festivo):** capturar abono 1,618.66 a B00044570 (transferencia
-  30/11/2026); antes de timbrar revisar el REP: parcialidad 3, saldo anterior 1,618.66, insoluto 0.00. Verificar el
-  cargo en 0 LIQUIDADA. No actualizar el exe de MOEL antes de esto.
+- **Hecho (14-dic, revisado en el servidor):** abono 1,618.66 a B00044570 (pago 77, 30/11/2026, parcialidad 3);
+  REP B00047703 timbrado (283f353e-…) con saldo anterior 1,618.66 e insoluto 0.00; cargo 1274 en 0 LIQUIDADA.
 - **También con la contadora (14-dic):** confirmar el reparto del pago 11 de B00047395 y recordarle que no cancele
   B00047392 ni B00047395 hasta tener el REP sustituto (sección 1c).
 - **Después, parcialidad:** `MAX(num_parcialidad)+1` cuenta los abonos CANCELADOS (ModAbonosCxC.prg:1019, ModCxC.prg,
   ModCxCDashBoard.prg): agregar `AND estatus <> 'CANCELADO'`. GML: pago 72 timbrado con parcialidad 3 (debió ser 1);
   se deja así. Luego actualizar el exe de MOEL.
+  **Hecho (14-dic, compila):** `AND COALESCE(estatus,'') <> 'CANCELADO'` en las 3 consultas; falta
+  probar (abono, cancelar el pago, otro abono → parcialidad 1).
 - **GML resuelto:** pagos 30 y 71 CANCELADOS; pago 72 (12,524.69) timbrado 2026-12-11, B00046082 y B00046245 LIQUIDADAS.
 - Opcional si sigue lento: limitar la búsqueda `xml_pac LIKE` de SIA_RepsDeFactura al RFC del cliente.
 

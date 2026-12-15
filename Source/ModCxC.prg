@@ -1089,7 +1089,8 @@ METHOD AplicarPagoPrueba1() CLASS TFormModCxC
             "FROM mov_clientes_detalle " + ;
             "WHERE id_empresa = ? " + ;
             "AND uuid = ? " + ;
-            "AND tipo_movimiento = 'ABONO'", ;
+            "AND tipo_movimiento = 'ABONO' " + ;
+            "AND COALESCE(estatus,'') <> 'CANCELADO'", ;
             { ;
                AppData:cIDCompany, ;
                hCargo[ "uuid" ] ;
