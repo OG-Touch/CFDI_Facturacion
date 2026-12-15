@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-14. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-15. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -87,7 +87,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   PENDIENTE = pendiente de facturar); línea "Folio B00028583 · todas las fechas" (8616a16). Probados en pruebas.
 - **Exe nuevo para MOEL — LISTO para instalar** (B00044570 liquidada y parcialidad 8890f2e ya hechos). Lleva:
   búsqueda por folio (Remisiones, CxC, Cobranza PPD), botón Abonos con cursor en la remisión, abonos sumando,
-  PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema y la parcialidad sin cancelados.
+  PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema, la parcialidad sin cancelados y
+  el aviso de actualización con la fecha del exe en el título (9813728).
   Antes: probar en pruebas la parcialidad (abono, cancelar el pago, otro abono → parcialidad 1). Instalar: copiar a
   `\\Winserver\cfdi_moel950228rs9`; las PCs se actualizan solas al entrar.
 - **Actualización automática en la PC de la contadora (visto 14-dic):** sale "Hay una versión nueva del sistema. Se
@@ -97,7 +98,11 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
      actualizó y lo que vio fue el reinicio; si dice "No se pudo renombrar" o "Fallo la copia", no se actualizó.
   2. Si el aviso sale otra vez al volver a entrar (no debería: la copia conserva la fecha del servidor).
   3. "Destino" del ícono (exe local en `C:\...` o el del servidor) y fecha del exe local contra el del servidor.
-  Idea: mostrar la fecha del exe en el título o en Acerca de, para saber qué versión tiene cada PC.
+  **Hecho (9813728, compila, 15-dic):** fecha del exe en el título de la ventana principal; aviso grande y barra de 1 a 10
+  al actualizar; "Actualización realizada" (versión nueva y anterior) al entrar con la versión nueva, si encuentra y
+  borra el `CFDI_OREGANO_*.old`. En la primera actualización MOEL todavía ve el aviso viejo sin barra (la hace el exe
+  anterior), pero sí "Actualización realizada" y la fecha en el título; la barra sale desde la siguiente.
+  Falta: probar en la PC de desarrollo (un `CFDI_OREGANO_prueba.old` junto al exe; y dos exes para ver la barra).
 
 ## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
 - **Hecho (3a64ba1, compila):** en lugar del resumen al final, una ventana con un renglón por factura (folio,
