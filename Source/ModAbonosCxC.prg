@@ -38,6 +38,10 @@ CLASS TFormAbonosCxC FROM TForm
    // se marcaron (la ultima puede quedar parcial).
    DATA aMarcadas         INIT {}
 
+   // .T.: el importe recibido se formo sumando lo marcado con la barra o
+   // capturado en Aplicar, sin capturarlo antes (2026-12-14).
+   DATA lRecibidoSuma     INIT .F.
+
    COMPONENT oFontBrw AS TFont
 
    COMPONENT oShape1
@@ -115,6 +119,8 @@ CLASS TFormAbonosCxC FROM TForm
    METHOD BrwDetallePagosKeyDown( oSender, nKey, nFlags )
    METHOD MarcarDocumento()
    METHOD ConfirmarAbono( lGenerar )
+   METHOD ModoSuma()
+   METHOD SumarRecibido()
 
 ENDCLASS
 
@@ -639,6 +645,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    LOCAL nAplicadoOtros := 0
    LOCAL n
    LOCAL nValorAnterior
+   LOCAL lSuma
 
    // Si salió con ESC, no hacemos nada
    IF lCanceled
@@ -665,8 +672,10 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    // ------------------------------------------------------------
    // Primero debe existir un importe recibido
    // ------------------------------------------------------------
-   IF ::oED_ImporteRecibido:Value == NIL .OR. ;
-      ::oED_ImporteRecibido:Value <= 0
+   // Sin importe recibido (o formado por la suma): lo capturado aqui suma.
+   lSuma := ::ModoSuma()
+   IF ! lSuma .AND. ( ::oED_ImporteRecibido:Value == NIL .OR. ;
+      ::oED_ImporteRecibido:Value <= 0 )
 
       MsgInfo( ;
          "Primero capture el importe recibido.", ;
@@ -718,7 +727,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    // ------------------------------------------------------------
    // No permitir aplicar más dinero del recibido
    // ------------------------------------------------------------
-   IF ( nAplicadoOtros + Value ) > nRecibido
+   IF ! lSuma .AND. ( nAplicadoOtros + Value ) > nRecibido
 
       MsgInfo( "El total aplicado no puede ser mayor al importe recibido." )
 
@@ -740,7 +749,11 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
       ENDIF
    ENDIF
 
-   ::CalcularAplicado()
+   IF lSuma
+      ::SumarRecibido()
+   ELSE
+      ::CalcularAplicado()
+   ENDIF
 
 RETURN Nil
 
@@ -1419,16 +1432,25 @@ METHOD MarcarDocumento() CLASS TFormAbonosCxC
       RETURN Nil
    ENDIF
 
-   nRecibido := ::oED_ImporteRecibido:Value
-   IF nRecibido == NIL .OR. nRecibido <= 0
-      MsgInfo( "Primero capture el importe recibido.", "Abono de cliente" )
-      ::oED_ImporteRecibido:SetFocus()
-      RETURN Nil
-   ENDIF
-
    nFila   := oMem:RecNo()
    nIdFila := oMem:aData[ nFila, 1 ]
    nPos    := AScan( ::aMarcadas, nIdFila )
+
+   // Sin importe recibido (o formado por la suma): se marca con todo su saldo
+   // y el importe recibido es la suma de lo marcado.
+   IF ::ModoSuma()
+      IF nPos > 0
+         hb_ADel( ::aMarcadas, nPos, .T. )
+         oMem:aData[ nFila, 11 ] := 0
+      ELSE
+         oMem:aData[ nFila, 11 ] := Round( oMem:aData[ nFila, 9 ], 2 )
+         AAdd( ::aMarcadas, nIdFila )
+      ENDIF
+      ::SumarRecibido()
+      RETURN Nil
+   ENDIF
+
+   nRecibido := ::oED_ImporteRecibido:Value
 
    IF nPos > 0
       // Desmarcar: su importe regresa a "por aplicar".
@@ -1468,8 +1490,10 @@ RETURN Nil
 METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
 
    LOCAL aLineas, aRegistro, nRecibido, xPPD, cOpcion := NIL
+   LOCAL lSuma
 
    nRecibido      := Round( ::oED_ImporteRecibido:Value, 2 )
+   lSuma          := ::lRecibidoSuma .AND. nRecibido == Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
    ::nFacturasPPD := 0
 
    aLineas := { { "Cliente", AllTrim( hb_ValToStr( ::oNE_ClaveCliente:Value ) ) + " " + ;
@@ -1499,6 +1523,11 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
       ENDIF
    NEXT
    AAdd( aLineas, { "Total del abono", nRecibido, .T. } )
+   IF lSuma
+      AAdd( aLineas, "" )
+      AAdd( aLineas, "El importe recibido es la suma de los documentos marcados. " + ;
+                     "Verifique que sea lo que llegó en el depósito o la transferencia." )
+   ENDIF
 
    lGenerar := .F.
    IF ::lDesdeSIA .AND. ::nFacturasPPD > 0
@@ -1507,7 +1536,47 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
    ENDIF
 
 RETURN ConfirmarAccion( "Aplicar abono de " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ), ;
-                        aLineas, "Aplicar abono", "Regresar", .F., cOpcion, @lGenerar )
+                        aLineas, "Aplicar abono", "Regresar", lSuma, cOpcion, @lGenerar )
+
+//------------------------------------------------------------------------------
+// .T. si lo marcado o capturado en Aplicar debe formar el importe recibido:
+// no hay importe, o el que hay salio de la suma y nadie lo cambio a mano.
+//------------------------------------------------------------------------------
+METHOD ModoSuma() CLASS TFormAbonosCxC
+
+   LOCAL nRecibido := ::oED_ImporteRecibido:Value
+
+   IF ValType( nRecibido ) != "N" .OR. Round( nRecibido, 2 ) <= 0
+      RETURN .T.
+   ENDIF
+
+RETURN ::lRecibidoSuma .AND. Round( nRecibido, 2 ) == Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
+
+//------------------------------------------------------------------------------
+// Importe recibido = suma de la columna Aplicar.
+//------------------------------------------------------------------------------
+METHOD SumarRecibido() CLASS TFormAbonosCxC
+
+   ::oED_ImporteRecibido:Value := Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
+   ::lRecibidoSuma := .T.
+   ::CalcularAplicado()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Suma de la columna Aplicar, en centavos.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Abo_TotalAplicado( aData )
+
+   LOCAL nTotal := 0, aRegistro
+
+   FOR EACH aRegistro IN aData
+      IF ValType( aRegistro[ 11 ] ) == "N"
+         nTotal += aRegistro[ 11 ]
+      ENDIF
+   NEXT
+
+RETURN Round( nTotal, 2 )
 
 //------------------------------------------------------------------------------
 // Folio del documento y como queda: "B00044707  liquidada" o
