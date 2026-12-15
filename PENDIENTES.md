@@ -85,8 +85,19 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   etiqueta sigue diciendo "Del 01/12 al 14/12 · 1 remisión" aunque la búsqueda ignora las fechas.
   **Hechos:** vencida y liquidada en CxC → PAGADA verde, fuera de Vencidas (3f26380; pagada sin vencer sigue
   PENDIENTE = pendiente de facturar); línea "Folio B00028583 · todas las fechas" (8616a16). Probados en pruebas.
-- **Para MOEL:** llevar el exe con búsqueda por folio, botón Abonos, PAGADA, la línea de folio y abonos sumando (después del abono
-  de B00044570 y del fix de parcialidad, ver 0e).
+- **Exe nuevo para MOEL — LISTO para instalar** (B00044570 liquidada y parcialidad 8890f2e ya hechos). Lleva:
+  búsqueda por folio (Remisiones, CxC, Cobranza PPD), botón Abonos con cursor en la remisión, abonos sumando,
+  PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema y la parcialidad sin cancelados.
+  Antes: probar en pruebas la parcialidad (abono, cancelar el pago, otro abono → parcialidad 1). Instalar: copiar a
+  `\\Winserver\cfdi_moel950228rs9`; las PCs se actualizan solas al entrar.
+- **Actualización automática en la PC de la contadora (visto 14-dic):** sale "Hay una versión nueva del sistema. Se
+  actualizará y volverá a abrirse." solo con Aceptar (así está hecho: la actualización es obligatoria, no pregunta) y al
+  dar Aceptar "no pasa nada, se cierra y continúa". Por revisar en su PC:
+  1. `ACTUALIZAR_EXE.log` junto al exe (ModActualizarExe.prg): si dice "Actualizado; se abre la version nueva", sí se
+     actualizó y lo que vio fue el reinicio; si dice "No se pudo renombrar" o "Fallo la copia", no se actualizó.
+  2. Si el aviso sale otra vez al volver a entrar (no debería: la copia conserva la fecha del servidor).
+  3. "Destino" del ícono (exe local en `C:\...` o el del servidor) y fecha del exe local contra el del servidor.
+  Idea: mostrar la fecha del exe en el título o en Acerca de, para saber qué versión tiene cada PC.
 
 ## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
 - **Hecho (3a64ba1, compila):** en lugar del resumen al final, una ventana con un renglón por factura (folio,
