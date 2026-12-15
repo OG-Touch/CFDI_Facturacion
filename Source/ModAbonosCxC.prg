@@ -16,6 +16,9 @@ CLASS TFormAbonosCxC FROM TForm
    DATA cIdCliente     INIT ""
    DATA cNombreCliente INIT ""
    DATA cRFCCliente    INIT ""
+   // Folio del documento en el que queda el cursor al abrir (Remisiones, boton
+   // Abonos, 2026-12-14). Vacio: el primero, como siempre.
+   DATA cFolioInicial  INIT ""
 
    // Abierto desde el menu "Complemento de Pago" de SIA: al aplicar el abono
    // se ofrece generar (y timbrar) el complemento de ese pago.
@@ -311,6 +314,16 @@ METHOD FormShow( oSender ) CLASS TFormAbonosCxC
 
    IF ::oMemDetalleAbonos:lOpen .AND. ::oMemDetalleAbonos:RecCount() > 0
       ::oMemDetalleAbonos:GoTop()
+      // Cursor en el documento indicado (si sigue con saldo; si no, el primero).
+      IF ! Empty( ::cFolioInicial )
+         DO WHILE ! ::oMemDetalleAbonos:Eof() .AND. ;
+                  ! ( AllTrim( hb_ValToStr( ::oMemDetalleAbonos:folio_factura ) ) == AllTrim( ::cFolioInicial ) )
+            ::oMemDetalleAbonos:Skip()
+         ENDDO
+         IF ::oMemDetalleAbonos:Eof()
+            ::oMemDetalleAbonos:GoTop()
+         ENDIF
+      ENDIF
    ENDIF
 
    // Cuantos documentos se cargaron (sirve para distinguir en la PC del

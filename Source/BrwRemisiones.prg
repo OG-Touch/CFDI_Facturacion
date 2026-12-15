@@ -8590,6 +8590,7 @@ METHOD AbonosRemision() CLASS TFormRemisiones
       :cIdCliente     := AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "id_cliente", "" ) ) )
       :cNombreCliente := AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "nombre_cliente", "" ) ) )
       :cRFCCliente    := AllTrim( hb_ValToStr( HB_HGetDef( hCargo, "rfc_cliente", "" ) ) )
+      :cFolioInicial  := cFolio     // cursor en esta remision
       :New( Self )
       :ShowModal()
       lActualizado := ( :nModalResult == mrOK )
