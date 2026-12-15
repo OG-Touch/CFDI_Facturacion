@@ -94,6 +94,8 @@ STATIC FUNCTION IniSystem()
   ENDIF
   */
   oWndMain:= TFormMenu():New( Application )
+  // Fecha del exe en el titulo: se ve que version tiene cada PC (ModActualizarExe).
+  oWndMain:cText := "Facturación Electrónica CFDI  -  versión del " + ExeFechaVersion()
   oWndMain:Show()
   WITH OBJECT TFormAcceso():New(oWndMain)
        :ShowModal()

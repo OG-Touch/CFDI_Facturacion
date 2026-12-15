@@ -21,17 +21,38 @@
 //------------------------------------------------------------------------------
 FUNCTION ActualizarExeDesdeServidor()
    LOCAL cLocal, cDir, cNombre, cRuta, cRemoto, cViejo, aOld, aFile
-   LOCAL tLocal, tRemoto, nRemoto, oErr
+   LOCAL tLocal, tRemoto, nRemoto, oErr, tViejo, tAnterior
+   LOCAL lActualizado := .F.
 
    cDir    := Application:cDirectory
    cLocal  := cDir + hb_FNameNameExt( Application:cFilename )
    cNombre := hb_FNameName( cLocal )
 
-   // Restos de una actualizacion anterior (si alguno sigue abierto, no se borra).
+   // El exe anterior quedo como *.old: este es la version nueva recien abierta.
+   // Se borra y se avisa que la actualizacion termino (una sola vez: si todavia
+   // no se puede borrar, se avisa en la siguiente entrada). Sirve tambien cuando
+   // actualizo un exe anterior a la barra de avance.
    aOld := Directory( cDir + cNombre + "_*.old" )
    FOR EACH aFile IN aOld
-      FErase( cDir + aFile[ 1 ] )
+      tViejo := NIL
+      hb_FGetDateTime( cDir + aFile[ 1 ], @tViejo )
+      IF FErase( cDir + aFile[ 1 ] ) == 0
+         lActualizado := .T.
+         IF tViejo != NIL .AND. ( tAnterior == NIL .OR. tViejo > tAnterior )
+            tAnterior := tViejo
+         ENDIF
+      ENDIF
    NEXT
+   IF lActualizado
+      ActualizarExeLog( "Version nueva abierta (" + ExeFechaVersion() + ")" )
+      Wait_Off()
+      InfoGrande( "Actualización realizada." + CRLF + CRLF + ;
+                  "El sistema ya tiene la versión del " + ExeFechaVersion() + "." + ;
+                  IIF( tAnterior == NIL, "", CRLF + "Versión anterior: " + ;
+                       hb_TToC( tAnterior, "DD/MM/YYYY", "HH:MM" ) + "." ), ;
+                  "Actualización" )
+      Wait_On( "Buscando actualizaciones del sistema..", "Oregano, Software" )
+   ENDIF
 
    // Carpeta del servidor. Si la columna no existe todavia (paso 23 sin aplicar)
    // no se revisa.
@@ -86,12 +107,16 @@ FUNCTION ActualizarExeDesdeServidor()
    ActualizarExeLog( "Actualizando " + cLocal + " (" + hb_TToC( tLocal ) + ") con " + ;
                      cRemoto + " (" + hb_TToC( tRemoto ) + ")" )
    Wait_Off()
-   MsgInfo( "Hay una versión nueva del sistema." + CRLF + ;
-            "Se actualizará y volverá a abrirse.", "Actualización" )
+   InfoGrande( "Hay una versión nueva del sistema (del " + hb_TToC( tRemoto, "DD/MM/YYYY", "HH:MM" ) + ")." + CRLF + CRLF + ;
+               "Se va a actualizar y volverá a abrirse solo. Tarda unos segundos;" + CRLF + ;
+               "no cierre el sistema ni apague el equipo.", "Actualización" )
 
-   Wait_On( "Copiando la versión nueva del sistema..", "Actualización" )
+   // Avance de 1 a 10 (la copia es una sola operacion: la barra avanza por pasos).
+   WaitOnMeter( "Actualización realizada. Abriendo el sistema...", "Actualizando el sistema", 10 )
+   ActExePaso( 1, "Preparando la actualización..." )
 
    // 1. Renombrar el exe actual (abierto) a *.old
+   ActExePaso( 2, "Respaldando la versión actual..." )
    cViejo := cDir + cNombre + "_" + DToS( Date() ) + StrTran( Time(), ":", "" ) + ".old"
    IF FRename( cLocal, cViejo ) != 0
       ActualizarExeLog( "No se pudo renombrar " + cLocal + " (FError " + hb_NToS( FError() ) + ")" )
@@ -103,6 +128,7 @@ FUNCTION ActualizarExeDesdeServidor()
    ENDIF
 
    // 2. Copiar el nuevo (CopyFile conserva la fecha del original)
+   ActExePaso( 4, "Copiando la versión nueva desde el servidor..." )
    IF ! OREGANO_COPIAREXE( cRemoto, cLocal ) .OR. hb_FSize( cLocal ) != nRemoto
       ActualizarExeLog( "Fallo la copia de " + cRemoto + "; se regresa el exe anterior" )
       FErase( cLocal )
@@ -112,8 +138,11 @@ FUNCTION ActualizarExeDesdeServidor()
                "Se continuará con la versión actual. Avise a soporte.", "Actualización" )
       RETURN .F.
    ENDIF
+   ActExePaso( 8, "Verificando la copia..." )
 
-   // 3. Abrir el nuevo y cerrar este
+   // 3. Abrir el nuevo y cerrar este (el nuevo avisa "Actualizacion realizada")
+   ActExePaso( 10, "Actualización realizada. Abriendo el sistema..." )
+   hb_idleSleep( 1.5 )
    ActualizarExeLog( "Actualizado; se abre la version nueva" )
    Wait_Off()
    IF ! OREGANO_ABRIREXE( cLocal, cDir )
@@ -124,6 +153,37 @@ FUNCTION ActualizarExeDesdeServidor()
    QUIT
 
 RETURN .T.
+
+//------------------------------------------------------------------------------
+// Fecha y hora del exe que se esta ejecutando ("15/12/2026 10:32"); va en el
+// titulo de la ventana principal y en el aviso de actualizacion realizada.
+//------------------------------------------------------------------------------
+FUNCTION ExeFechaVersion()
+   LOCAL tFecha
+
+   IF hb_FGetDateTime( Application:cDirectory + hb_FNameNameExt( Application:cFilename ), @tFecha )
+      RETURN hb_TToC( tFecha, "DD/MM/YYYY", "HH:MM" )
+   ENDIF
+
+RETURN ""
+
+//------------------------------------------------------------------------------
+// Avance de la ventana de actualizacion (WaitOnMeter de Messages.prg).
+//------------------------------------------------------------------------------
+STATIC FUNCTION ActExePaso( nPaso, cTexto )
+
+   TRY
+      IF ValType( AppData:oWaitOnMeter ) == "O"
+         AppData:oWaitOnMeter:nValue := nPaso
+      ENDIF
+      IF ValType( AppData:oWaitSay ) == "O"
+         AppData:oWaitSay:cText := cTexto
+      ENDIF
+      ProcessMessages()
+   CATCH
+   END TRY
+
+RETURN NIL
 
 //------------------------------------------------------------------------------
 STATIC FUNCTION ActualizarExeLog( cTexto )
