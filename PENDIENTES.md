@@ -57,14 +57,18 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   el abono de CxC del cliente/remisión seleccionada. Decidir si pide autorización (PIN) como las demás operaciones
   de cobranza.
   **Hecho (bbfa382):** botón Abonos (queda después de "Ver resumen"), contraseña de CxC con 10 min por ventana,
-  TFormAbonosCxC con el cliente del cargo; avisos si no está en CxC o sin saldo. Faltan pruebas. Opcional: que la
-  ventana de abonos deje el cursor en la remisión.
+  TFormAbonosCxC con el cliente del cargo; avisos si no está en CxC o sin saldo. Faltan pruebas.
+  **Cursor en la remisión (716f8e6):** desde Remisiones la ventana de abonos abre en esa remisión (cFolioInicial).
+- **Abonos sumando (6339923, probado en pruebas):** con el importe recibido vacío, la barra espaciadora marca con todo
+  el saldo y la columna Aplicar también suma; el importe recibido es la suma. Si se captura el importe primero,
+  funciona como antes. Cuando el importe salió de la suma, la confirmación avisa que se verifique contra el
+  depósito, Enter = Regresar y el botón tarda 1 s. Opcional: pedir que se vuelva a escribir el importe del depósito.
 - **Visto en la prueba (2026-12-14):** B00028583 sale "VENCIDA" (rojo) con CxC "LIQUIDADA": Rem_EstadoRemision
   (BrwRemisiones.prg:8248) marca VENCIDA por fecha_vigencia sin ver si ya se pagó. Y al buscar por folio la
   etiqueta sigue diciendo "Del 01/12 al 14/12 · 1 remisión" aunque la búsqueda ignora las fechas.
   **Hechos:** vencida y liquidada en CxC → PAGADA verde, fuera de Vencidas (3f26380; pagada sin vencer sigue
   PENDIENTE = pendiente de facturar); línea "Folio B00028583 · todas las fechas" (8616a16). Probados en pruebas.
-- **Para MOEL:** llevar el exe con búsqueda por folio, botón Abonos, PAGADA y la línea de folio (después del abono
+- **Para MOEL:** llevar el exe con búsqueda por folio, botón Abonos, PAGADA, la línea de folio y abonos sumando (después del abono
   de B00044570 y del fix de parcialidad, ver 0e).
 
 ## 0g. 2026-12-14 — Facturas OG: timbrar varias con ventana de avance
