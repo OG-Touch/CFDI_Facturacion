@@ -97,8 +97,11 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Mientras se instala el exe: dar un clic en la lista y luego F2.
   Falta probar: F2 y Enter al entrar sin tocar el mouse; F2 después de Cancelar, de un botón de periodo y al volver de
   otro programa; F2 en RFC (vacío y con parte del nombre) y en Vendedor. Confirmar con MOEL ya con el exe nuevo.
-- **Por corregir:** BrwRemisiones.prg:2461 dice `:Valuea` en lugar de `:Value`; puede marcar error al elegir un cliente
-  sin lista de precio asignada.
+- **`:Valuea` corregido** (1decbe1, compila): cliente sin lista de precio toma la lista 1 (BrwRemisiones.prg:2461).
+  Falta probar: elegir un cliente sin lista de precio; sin error y "Precio cliente" en 1.
+- **Acuse de cancelación con VirtualXML (visto 15-dic, sin corregir):** CancelarVXML no recibe ni guarda el acuse, pero
+  MostrarResultadoCancelacion dice "Acuse guardado en: ..." con un 202. La DLL VXML_x86.dll (sep-2026) sí trae
+  `VXML_RecuperaAcuseCancelacion` (7 parámetros); falta el wrapper en Mod_VirtualXML_API.prg y llamarla tras el 202.
 - **Actualización automática en la PC de la contadora (visto 14-dic):** sale "Hay una versión nueva del sistema. Se
   actualizará y volverá a abrirse." solo con Aceptar (así está hecho: la actualización es obligatoria, no pregunta) y al
   dar Aceptar "no pasa nada, se cierra y continúa". Por revisar en su PC:
