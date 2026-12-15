@@ -421,6 +421,8 @@ METHOD FormInitialize( oSender ) CLASS TFormRemisiones
   // Al volver de otra ventana o programa la ventana a veces queda restaurada
   // (mas chica, se ve el logo de la principal abajo): se vuelve a maximizar.
   ::OnActivate := {|| IIF( IsZoomed( ::Handle ), NIL, ::Maximize() ), NIL }
+  // F2 tambien cuando ningun control tiene el cursor.
+  ::OnKeyDown := {| o, nKey | IIF( nKey == VK_F2, ::TabCtrlKeyDown( ::oTabCtrl, nKey, 0 ), NIL ) }
 
 
   ::oPM_AplicarCxC:aItems[1]:OnClick:= {|| ::AplicarRemision() }
@@ -1406,10 +1408,23 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD TabCtrlKeyDown( oSender, nKey, nFlags ) CLASS TFormRemisiones
 
+   // La tecla llega aqui desde el control que tiene el cursor. TEditMod no abre
+   // su ayuda con F2 (TEditBtn si): RFC y vendedor se atienden aqui.
+   IF nKey == VK_F2
+      IF oSender:nIndex == 1
+         ::AddFactura()
+      ELSEIF ::oActiveControl == ::oED_RFC
+         ::ClaveRFCBtnClick( ::oED_RFC )
+      ELSEIF ::oActiveControl == ::oED_Vendedor
+         ::ED_VendedorBtnClick( ::oED_Vendedor )
+      ELSE
+         ::BtnNewClick()
+      ENDIF
+      RETURN 0
+   ENDIF
+
    IF oSender:nIndex==2
       DO CASE
-         CASE nKey == VK_F2
-              ::BtnNewClick()
          CASE nKey == VK_F3
               ::BtnDelClick()
          CASE nKey == VK_F4
@@ -7855,7 +7870,7 @@ METHOD PrepararFiltros() CLASS TFormRemisiones
    NEXT
    ::oCbxVendedor:OnChange := {|| IIF( ::lCargando, NIL, ::CargarRemisiones() ) }
    ::oED_Buscar:OnKeyDown  := {| o, nKey | IIF( nKey == VK_RETURN, ::CargarRemisiones(), ;
-                                            IIF( nKey == VK_F2, ::AddFactura(), NIL ) ) }
+                                            IIF( nKey == VK_F2, ( ::AddFactura(), 0 ), NIL ) ) }
 
    // Ultimos 7 dias.
    ::nPeriodo := 3
@@ -8696,6 +8711,7 @@ METHOD BrwFacturasKeyDown( oSender, nKey, nFlags ) CLASS TFormRemisiones
    DO CASE
    CASE nKey == VK_F2
       ::AddFactura()
+      RETURN 0   // que no siga a TabCtrlKeyDown (ya en la captura)
    CASE nKey == VK_RETURN
       ::AbrirRemision()
    ENDCASE

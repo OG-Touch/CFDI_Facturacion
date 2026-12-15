@@ -922,7 +922,8 @@ METHOD ModRemisiones( oSender, nItem ) CLASS TFormMenu
           :Show()
      END WITH
   ENDIF
-  ::SetFocus(.T.)
+  // Sin ::SetFocus() del menu: Remisiones no es ventana MDI y el menu le quitaba
+  // el cursor al abrirla (F2 y Enter no hacian nada hasta dar clic en la lista).
 
 RETURN Nil
 
