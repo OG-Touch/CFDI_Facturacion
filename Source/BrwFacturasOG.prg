@@ -13599,6 +13599,12 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    LOCAL nRecordCurrent,lCodigoPostal,nRecord,lNoSeTimbro,cCommand,aSelected,nLenSelected
    LOCAL nOk := 0, nTotalOk := 0, aFallas := {}, lSilencioAnt, oErr, hAv
 
+   // La seleccion se copia una sola vez, antes de todo: aSelected del browse se
+   // arma cada vez que se lee y, al moverse el registro (la confirmacion recorre
+   // las facturas), se queda solo con el renglon actual.
+   aSelected:= AClone(::oBrwFacturasMod:aSelected)
+   nLenSelected:= Len( aSelected )
+
    Wait_On("Localizando carpeta de XMLs..")
    cSQLQuery:= "SELECT path_filexml FROM cat_empresas WHERE id_empresa='" + AppData:cIdCompany + "'"
    cField_XML:= AppData:oMySQLMain:QueryValue( cSQLQuery )
@@ -13622,12 +13628,11 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    lTimbrado := .F.
    lNoSeTimbro:= .F.
    IF ::oBrwFacturasMod:oDataSet:RecCount() > 0
-      IF !OG_ConfirmarTimbrarVarias( ::oSQLHistorico, ::oBrwFacturasMod:aSelected )
+      ::oTimerCount:Stop()
+      IF !OG_ConfirmarTimbrarVarias( ::oSQLHistorico, aSelected )
+         ::oTimerCount:Enable()
          RETURN .F.
       ENDIF
-      ::oTimerCount:Stop()
-      aSelected:= AClone(::oBrwFacturasMod:aSelected)
-      nLenSelected:= Len( aSelected )
       // Ventana de avance con el estado de cada factura (OG_AvanceCrear); sin la
       // ventana de resultado por factura (TimbrarSilencioso).
       hAv := OG_AvanceCrear( ::oSQLHistorico, aSelected )
@@ -15228,7 +15233,7 @@ STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
    LOCAL nRecNo := oHist:RecNo(), h := { => }, aFilas := {}, n, aF
    LOCAL oForm, oPanel, oFont, oFontB, oFontTit, oFontIco, oLbl
    LOCAL nAncho := 1000, nMargen := 24, nRen, nAlto, nY, nFacturas := 0, nTotal := 0
-   LOCAL aCol := { 0, 120, 450, 650, 780, 950 }   // folio, cliente, forma, importe, estado, icono
+   LOCAL aCol := { 0, 120, 450, 650, 780, 945 }   // folio, cliente, forma, importe, estado, icono
 
    FOR n := 1 TO Len( aSelected )
       oHist:GoTo( aSelected[ n ] )
@@ -15281,9 +15286,9 @@ STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
       OG_AvanceCelda( oForm, nMargen + aCol[ 2 ], nY, 325, nRen, aF[ 3 ], oFont, NIL )
       OG_AvanceCelda( oForm, nMargen + aCol[ 3 ], nY, 195, nRen, aF[ 4 ], oFont, NIL )
       OG_AvanceCelda( oForm, nMargen + aCol[ 4 ], nY, 120, nRen, AllTrim( Transform( aF[ 5 ], "999,999,999.99" ) ), oFont, NIL, .T. )
-      aF[ 6 ] := OG_AvanceCelda( oForm, nMargen + aCol[ 5 ] + 10, nY, 165, nRen, ;
+      aF[ 6 ] := OG_AvanceCelda( oForm, nMargen + aCol[ 5 ] + 10, nY, 150, nRen, ;
                                  IIF( aF[ 8 ], "YA TIMBRADA", "EN ESPERA" ), oFontB, RGB( 130, 130, 130 ) )
-      aF[ 7 ] := OG_AvanceCelda( oForm, nMargen + aCol[ 6 ], nY - 2, 30, nRen + 2, "", oFontIco, NIL )
+      aF[ 7 ] := OG_AvanceCelda( oForm, nMargen + aCol[ 6 ], nY - 2, 26, nRen + 2, "", oFontIco, NIL )
       nY += nRen
    NEXT
    nY += 16
@@ -15317,7 +15322,7 @@ STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
    h[ "filas" ]  := aFilas
    h[ "cerrar" ] := .F.
    oForm:Show()
-   Application:ProcessMessages()
+   ProcessMessages()
 
 RETURN h
 
@@ -15371,7 +15376,7 @@ STATIC FUNCTION OG_AvanceEstado( h, n, cEstado )
    ENDCASE
    aF[ 6 ]:Refresh()
    aF[ 7 ]:Refresh()
-   Application:ProcessMessages()
+   ProcessMessages()
 
 RETURN NIL
 
@@ -15396,11 +15401,11 @@ STATIC FUNCTION OG_AvanceTerminar( h, nOk, nTotalOk, nFallas, lApagar )
    h[ "resumen" ]:Refresh()
    h[ "boton" ]:lEnabled   := .T.
    h[ "boton" ]:SetFocus()
-   Application:ProcessMessages()
+   ProcessMessages()
 
    nSeg := Seconds()
    DO WHILE ! h[ "cerrar" ]
-      Application:ProcessMessages()
+      ProcessMessages()
       hb_idleSleep( 0.05 )
       IF lApagar .AND. Seconds() - nSeg > 5
          EXIT
