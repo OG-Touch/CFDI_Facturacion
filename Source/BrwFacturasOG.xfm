@@ -353,7 +353,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
          :lMultiLine := .T.
-         :oBitmaps := "Kileado_24"
+         :oBitmaps := "CafeGrano_2424"
          :nOrientation := orTOP
          :nClrPane := 0xB1D2D6
          :nClrHot := 0x86BABF
