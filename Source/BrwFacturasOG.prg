@@ -5532,16 +5532,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturasOG
      IF lNuevaFacturaGlobal
         lNuevo        := .T.
         ::oSQLEmpresas:Refresh()
-        nFolioFactura := ::oSQLEmpresas:fol_facturas + 1
-
-        // OPTIMIZACIÓN ULTRA: Dejamos que MySQL calcule el folio máximo en una sola operación indexada
-        cSQLQuery  := "SELECT MAX(CAST(folio_factura AS UNSIGNED)) FROM facturas_historico WHERE id_empresa='" + AppData:cIDCompany + "'"
-        nLastFolio := AppData:oMySQLMain:QueryValue(cSQLQuery)
-
-        IF nLastFolio >= nFolioFactura
-           nFolioFactura := nLastFolio + 1
-        ENDIF
-
+        nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
         ::oSQLEmpresas:Edit()
         ::oSQLEmpresas:fol_facturas := nFolioFactura
         ::oSQLEmpresas:Update()
@@ -8503,29 +8494,7 @@ METHOD CrearFacturaGlobal(cFormaDePago) CLASS TFormFacturasOG
      ::oSQLHistorico:Cancel()
  ENDIF
  ::oSQLEmpresas:Refresh()
- nFolioFactura:= ::oSQLEmpresas:fol_facturas + 1
- nLastFolio:= 0
- cSQLQuery:= "SELECT id_empresa,folio_factura FROM facturas_historico "+;
-             "WHERE id_empresa='"+AppData:cIDCompany+"' "+;
-             "ORDER BY id_empresa,folio_factura"
- aLastFolios:= AppData:oMySQLMain:QueryArray( cSQLQuery )
- nLen:= Len( aLastFolios)
-  IF nLen > 0
-     FOR EACH aFolios IN aLastFolios
-         aFolios[2]:= Val(aFolios[2])
-     NEXT
-     aLastFolios:= ASORT( aLastFolios,, , { | a1,a2 | a1[2] < a2[2] } )
-     FOR EACH aFolios IN aLastFolios
-         nLastFolio:= aFolios[2]
-     NEXT
-     IF nLastFolio > nFolioFactura
-        nFolioFactura:= nLastFolio
-     ELSE
-        IF nLastFolio==nFolioFactura
-           nFolioFactura:= nLastFolio+1
-        ENDIF
-     ENDIF
-  ENDIF
+ nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
   ::oSQLEmpresas:Edit()
   ::oSQLEmpresas:fol_facturas:= nFolioFactura
   ::oSQLEmpresas:Update()
@@ -9350,29 +9319,7 @@ METHOD CrearPropinasLotes() CLASS TFormFacturasOG
   oSQLPropinaGlobal:OPen()
 
   ::oSQLEmpresas:Refresh()
-  nFolioFactura:= ::oSQLEmpresas:fol_facturas + 1
-  nLastFolio:= 0
-  cSQLQuery:= "SELECT id_empresa,folio_factura FROM facturas_historico "+;
-              "WHERE id_empresa='"+AppData:cIDCompany+"' "+;
-              "ORDER BY id_empresa,folio_factura"
-  aLastFolios:= AppData:oMySQLMain:QueryArray( cSQLQuery )
-  nLen:= Len( aLastFolios)
-   IF nLen > 0
-      FOR EACH aFolios IN aLastFolios
-          aFolios[2]:= Val(aFolios[2])
-      NEXT
-      aLastFolios:= ASORT( aLastFolios,, , { | a1,a2 | a1[2] < a2[2] } )
-      FOR EACH aFolios IN aLastFolios
-          nLastFolio:= aFolios[2]
-      NEXT
-      IF nLastFolio > nFolioFactura
-         nFolioFactura:= nLastFolio
-      ELSE
-         IF nLastFolio==nFolioFactura
-            nFolioFactura:= nLastFolio+1
-         ENDIF
-      ENDIF
-   ENDIF
+  nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
   ::oSQLEmpresas:Edit()
   ::oSQLEmpresas:fol_facturas:= nFolioFactura
   ::oSQLEmpresas:Update()
@@ -11480,29 +11427,7 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormFacturasOG
    IF ::nCapturaItem == 0
       ::oSQLEmpresas:refresh()
       IF ::oSQLHistorico:lOnAppend()
-         nFolioFactura:= ::oSQLEmpresas:FOL_FACTURAS + 1
-         nLastFolio:= 0
-         cSQLQuery:= "SELECT id_empresa,folio_factura FROM facturas_historico "+;
-                     "WHERE id_empresa='"+AppData:cIDCompany+"' "+;
-                     "ORDER BY id_empresa,folio_factura"
-         aLastFolios:= AppData:oMySQLMain:QueryArray( cSQLQuery )
-         nLen:= Len( aLastFolios)
-         IF nLen > 0
-            FOR EACH aFolios IN aLastFolios
-                aFolios[2]:= Val(aFolios[2])
-            NEXT
-            aLastFolios:= ASORT( aLastFolios,, , { | a1,a2 | a1[2] < a2[2] } )
-            FOR EACH aFolios IN aLastFolios
-                nLastFolio:= aFolios[2]
-            NEXT
-            IF nLastFolio > nFolioFactura
-               nFolioFactura:= nLastFolio
-            ELSE
-               IF nLastFolio==nFolioFactura
-                  nFolioFactura:= nLastFolio+1
-               ENDIF
-            ENDIF
-         ENDIF
+         nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
          ::oSQLEmpresas:Edit()
          ::oSQLEmpresas:FOL_FACTURAS:= nFolioFactura
          ::oSQLEmpresas:Update()
@@ -12875,29 +12800,7 @@ METHOD GrabarConsumoOGTouch() CLASS TFormFacturasOG
    END WITH
    IF ::oGB_Aceptar:Cargo == "AddRecord"
       ::oSQLEmpresas:refresh()
-      nFolioFactura := ::oSQLEmpresas:FOL_FACTURAS + 1
-      nLastFolio := 0
-      cSQLQuery := "SELECT id_empresa,folio_factura FROM facturas_historico " + ;
-                   "WHERE id_empresa='" + AppData:cIDCompany + "' " + ;
-                   "ORDER BY id_empresa,folio_factura"
-      aLastFolios := AppData:oMySQLMain:QueryArray( cSQLQuery )
-      nLen := Len( aLastFolios )
-      IF nLen > 0
-         FOR EACH aFolios IN aLastFolios
-             aFolios[ 2 ] := Val( aFolios[ 2 ] )
-         NEXT
-         aLastFolios := ASort( aLastFolios,, , {| a1, a2 | a1[ 2 ] < a2[ 2 ] } )
-         FOR EACH aFolios IN aLastFolios
-             nLastFolio := aFolios[ 2 ]
-         NEXT
-         IF nLastFolio > nFolioFactura
-            nFolioFactura:= nLastFolio
-         ELSE
-            IF nLastFolio=nFolioFactura
-               nFolioFactura:= nLastFolio + 1
-            ENDIF
-         ENDIF
-      ENDIF
+      nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
       ::oSQLEmpresas:Edit()
       ::oSQLEmpresas:FOL_FACTURAS := nFolioFactura
       ::oSQLEmpresas:Update()
@@ -13081,29 +12984,7 @@ METHOD GrabarDetalleTouch(oSQLDetalleCafe,nCuantos) CLASS TFormFacturasOG
    ::oSQLEmpresas:refresh()
    IF ::oGB_Aceptar:Cargo == "AddRecord"
 
-      nFolioFactura:= ::oSQLEmpresas:FOL_FACTURAS + 1
-      nLastFolio:= 0
-      cSQLQuery:= "SELECT id_empresa,folio_factura FROM facturas_historico "+;
-                  "WHERE id_empresa='"+AppData:cIDCompany+"' "+;
-                  "ORDER BY id_empresa,folio_factura"
-      aLastFolios:= AppData:oMySQLMain:QueryArray( cSQLQuery )
-      nLen:= Len( aLastFolios)
-      IF nLen > 0
-         FOR EACH aFolios IN aLastFolios
-             aFolios[2]:= Val(aFolios[2])
-         NEXT
-         aLastFolios:= ASORT( aLastFolios,, , { | a1,a2 | a1[2] < a2[2] } )
-         FOR EACH aFolios IN aLastFolios
-             nLastFolio:= aFolios[2]
-         NEXT
-         IF nLastFolio > nFolioFactura
-            nFolioFactura:= nLastFolio
-         ELSE
-            IF nLastFolio==nFolioFactura
-               nFolioFactura:= nLastFolio+1
-            ENDIF
-         ENDIF
-      ENDIF
+      nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
       ::oSQLEmpresas:Edit()
       ::oSQLEmpresas:FOL_FACTURAS:= nFolioFactura
       ::oSQLEmpresas:Update()
