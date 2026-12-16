@@ -59,6 +59,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   **Prueba con el cliente: 2026-12-15** (exe nuevo con SesionBDLatin1 + paso 2; grabar una global y revisar el log).
 
 ## 0i. 2026-12-15 — Facturas OG: global por kilos y folios
+- **Global por kilos: tema cerrado (16-dic).** El código queda como en 96fef0e, sin más cambios. Antes de timbrar B00009068 de
+  El Mesón (venta 18430, 400.00), el contador debe revisar el IVA: si fue consumo, causa 16%.
 - **Factura vacía por lotes de kilos** (25bddfc): con ventas solo de débito creaba también la de crédito vacía (y al revés).
 - **Jalar ventas por kilos con rango** de fechas o folios (ffee907): faltaban paréntesis en el OR de cuenta_conkilos.
 - **Folio repetido** (014af0f, a7c9ec1): `OG_SiguienteFolio()` = mayor entre el contador y el último folio de la
