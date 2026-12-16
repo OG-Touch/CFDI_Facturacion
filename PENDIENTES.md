@@ -314,9 +314,11 @@ toda la diferencia entre Cobranza PPD y el diagnóstico 13. Ahora las observacio
 Mismo pago y mismos abonos de CxC (no se crea otro pago); saldo anterior 7,081.82, insoluto 0.00;
 después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 1. Paso 22 de ModEstructuraBD: `facturas_historico.cfdi_sustituye` — hecho (ff35c40).
-2. Generar el sustituto desde "Crear complemento" del detalle del pago (pago TIMBRADO), con opción de
-   reaplicar el pago (B00047395, opción B). **En espera** de confirmar el reparto correcto del pago 11.
-3. XML con CfdiRelacionados 04 (VirtualXML y SW).
+2. Generar el sustituto desde el detalle del pago (pago TIMBRADO: el botón dice "Generar REP sustituto") — hecho y
+   compila (679712c); falta probarlo en la copia de MOEL. El timbrado del sustituto está **bloqueado** en
+   FechaEmisionAlDia (Mod_Cfdi40) hasta el paso 3. Un sustituto sin timbrar se puede descartar.
+   Falta reaplicar el pago (B00047395, opción B): en espera de confirmar el reparto correcto del pago 11.
+3. XML con CfdiRelacionados 04 (VirtualXML y SW) y quitar el bloqueo del paso 2.
 4. Al timbrar: el pago pasa al UUID nuevo; motivo 01 encuentra el sustituto por `cfdi_sustituye`.
 5. Pruebas en el ambiente de pruebas.
 
