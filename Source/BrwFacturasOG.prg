@@ -8842,9 +8842,26 @@ METHOD CrearFacturaGlobal(cFormaDePago) CLASS TFormFacturasOG
 
 //------------------------------------------------------------------------------
 METHOD FacturasPorLotesKilos()  CLASS TFormFacturasOG
-  LOCAL nFacturas
+  LOCAL aVenta, nCredito := 0, nDebito := 0
 
-  IF Len( ::aCredito )>0
+  // aCredito y aDebito son copias de TODAS las ventas: su Len() no dice si hay
+  // de cada tarjeta (creaba una factura vacia). Se cuentan las de la lista, con
+  // el mismo criterio que FacturaGlobalPorKilos().
+  FOR EACH aVenta IN ::oBrwNotasDeVenta:aArrayData
+      IF aVenta[6]="Credito"
+         ++nCredito
+      ELSEIF aVenta[6]="Debito"
+         ++nDebito
+      ENDIF
+  NEXT
+
+  IF nCredito == 0 .AND. nDebito == 0
+     MsgStop( "No hay ventas por kilos con tarjeta de crédito o débito en la lista."+CRLF+;
+              "No se creó ninguna factura.", "Oregano-CFDI" )
+     RETURN .F.
+  ENDIF
+
+  IF nCredito > 0
       BEGIN SEQUENCE
             AppData:oMySQLMain:BeginTrans()
             Wait_On("Grabando factura <TARJETA DE CREDITO GLOBAL>")
@@ -8859,7 +8876,7 @@ METHOD FacturasPorLotesKilos()  CLASS TFormFacturasOG
       END SEQUENCE
   ENDIF
 
-  IF Len(::aDebito)>0
+  IF nDebito > 0
       BEGIN SEQUENCE
             AppData:oMySQLMain:BeginTrans()
             Wait_On("Grabando factura <TARJETA DEBITO GLOBAL>")
