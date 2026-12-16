@@ -270,8 +270,8 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
      // Resultado con la ventana grande (ModConfirmarAccion). Timbrar varias: sin
      // ventana por factura, el formulario da un resumen al final (TimbrarSilencioso).
      IF !TimbrarSilencioso()
-        ResultadoTimbradoCFDI( ::oSQLHistorico, ::oSQLHistorico:folio_factura, aCFDI[1], ;
-                               ::oSQLHistorico:rfc_cliente, aCFDI[3], cUserDemo == "demo", "VirtualXML" )
+        ResultadoTimbradoCFDI( ::oSQLHistorico, ::oSQLHistorico:folio_factura, aCFDI[7], ;
+                               ::oSQLHistorico:rfc_cliente, aCFDI[8], cUserDemo == "demo", "VirtualXML" )
      ENDIF
 
   ENDIF
