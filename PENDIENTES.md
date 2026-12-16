@@ -71,7 +71,11 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Timbrar varias** (991a278, compila): tronaba al abrir la ventana de avance (ProcessMessages) y luego solo timbraba una,
   porque aSelected del browse se vuelve a armar en cada lectura; ahora se copia antes de confirmar. Sin barras en la ventana.
   Kabuki (16-dic): E00004482 timbrada; faltaban E00004478 a 4481.
-- **Falta probar timbrar varias** (en pruebas): Regresar no timbra; 3 facturas; una ya timbrada; una que falle; botón Cerrar.
+- **Ventana de avance siempre a la vista** (120ff25, compila): depende de Facturas y no del menú, sin avisos amarillos por
+  factura (Mod_Cfdi40.prg con TimbrarSilencioso) y Facturas bloqueada hasta dar Cerrar.
+- **Resultado con VirtualXML** (7d56b05, compila): mostraba certificado y cadena original en lugar de UUID y fecha (solo pantalla).
+- **Falta probar timbrar varias** (en pruebas): Regresar no timbra; 3 facturas; una ya timbrada; una que falle; botón Cerrar; la ventana se ve todo
+  el timbrado y el mensaje de error sale encima; timbrar una sola sigue igual; con VirtualXML, UUID y fecha en el resultado.
 - **El Mesón (SUC03), antes de timbrar B00009068 a 9071** (límite 18-dic): borrar los 2 renglones en cero de B00009070 y
   corregir el folio de 7 ventas en mesas_historico (SQL entregado; falta el resultado).
 
