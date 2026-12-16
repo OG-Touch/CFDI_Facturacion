@@ -18,10 +18,11 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
   LOCAL cCuentaDePago,cDescuento,cCondicionesPago,lSeTimbro,aCFDI,cErrorTimbrado,nHandle,nPos2
   LOCAL lValidarXML,nTotalCargos,nTotalAbonos,nTotalSaldos,nParcialidad,cAbonos,cFileTest,cFolioInterno
   LOCAL cSubTotal,cTotal,x,cUserXML_PAC,cUserDemo,cMsgError,cDisposicion,cNorma,cLeyenda,lSQLSuccess
-  LOCAL aUUIDRel
+  LOCAL aUUIDRel,cUUIDSust:= ""
 
   // Fecha de emision de mas de 70 horas: actualizar a ahora o no timbrar.
-  IF !FechaEmisionAlDia( Self )
+  // cUUIDSust: si es un REP sustituto, UUID del REP original (relacion 04).
+  IF !FechaEmisionAlDia( Self, @cUUIDSust )
      RETURN .F.
   ENDIF
 
@@ -256,6 +257,9 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
            oSQLComplePagos:Skip()
         ENDDO
      ENDIF
+  ELSEIF !Empty( cUUIDSust )
+     // REP sustituto: relacion 04 con el REP original.
+     VXml_AddCfdiRelacionados_cfdi40( hPtrXML, "04", cUUIDSust )
   ENDIF
   oSQLComplePagos:= NIL
 

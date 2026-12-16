@@ -23,10 +23,11 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   LOCAL cSQLToken,aTokenSW,cTokenRFC,cRespuestaSW,cFileRespuesta
   LOCAL hRespuestaSW,hDatosSW,cFechaSW,cSelloCFDI,cSelloSAT,cCertCFDI,cCertSAT
   LOCAL cCadenaSAT,cRFCReceptor,cRFCEmisor,lSQLOK
-  LOCAL aUUIDRel
+  LOCAL aUUIDRel,cUUIDSust:= ""
 
   // Fecha de emision de mas de 70 horas: actualizar a ahora o no timbrar.
-  IF !FechaEmisionAlDia( Self )
+  // cUUIDSust: si es un REP sustituto, UUID del REP original (relacion 04).
+  IF !FechaEmisionAlDia( Self, @cUUIDSust )
      RETURN .F.
   ENDIF
 
@@ -218,6 +219,11 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
            oSQLComplePagos:Skip()
         ENDDO
      ENDIF
+  ENDIF
+  // REP sustituto: relacion 04 con el REP original.
+  IF !Empty( cUUIDSust )
+     hDR:= OXML_Nodo(hNode, "cfdi:CfdiRelacionados", "TipoRelacion=04", "")
+     OXML_Nodo(hDR, "cfdi:CfdiRelacionado", "UUID="+cUUIDSust, "")
   ENDIF
   cNombre:= AllTrim( ::oSQLEmpresas:nombre)
 
@@ -1934,24 +1940,40 @@ FUNCTION SetGetDirPDFRemis( cMes_Anio )
 // - No toca Periodicidad/Meses/Año de la global (periocidad, numero_mes, numero_anio).
 // - No toca dias_credito: el crédito cuenta desde la fecha nueva.
 // - Si la factura ya tiene cargo en CxC no cambia nada y no se timbra.
-FUNCTION FechaEmisionAlDia( Self )
+//
+// cUUIDSust (por referencia): si es un REP sustituto regresa el UUID del REP
+// original, para la relacion 04 del XML; "" en cualquier otro documento.
+FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
 /*-----------------------------------------------------------------------------------------------*/
   LOCAL cAhora, cFechaHora, cHora, nMinutos, dNueva, cHoraNueva, dVieja
   LOCAL cIdEmpresa, cFolio, cSQL, nCargos, lOK
 
-  IF ::oSQLHistorico:uuid != NIL .AND. !Empty( AllTrim( ::oSQLHistorico:uuid ) )
-     RETURN .T.
+  cUUIDSust:= ""
+  IF AllTrim( hb_ValToStr( ::oSQLHistorico:tipo_comprobante ) ) == "P"
+     cUUIDSust:= CfdiSustituyeDe( ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura )
+     // Sin poder leerlo no se timbra: un sustituto sin la relacion 04 duplicaria
+     // el pago ante el SAT.
+     IF !HB_ISCHAR( cUUIDSust )
+        cUUIDSust:= ""
+        Wait_Off()
+        MsgStop( "No fue posible revisar si el complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + ;
+                 " sustituye a otro." + CRLF + "No se timbró; intente de nuevo.", "REP sustituto" )
+        RETURN .F.
+     ENDIF
+     // Temporal: en produccion sigue bloqueado hasta que al timbrar se pase el
+     // pago de CxC al UUID nuevo y la cancelacion con motivo 01 no revierta abonos.
+     IF !Empty( cUUIDSust ) .AND. ;
+        !( AmbienteVirtualXML( PacAmbiente( ::oSQLEmpresas:proveedor_pac ) ) == "demo" )
+        Wait_Off()
+        MsgStop( "El complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + " es un REP SUSTITUTO." + CRLF + CRLF + ;
+                 "En esta versión solo se puede timbrar en el ambiente de pruebas." + CRLF + ;
+                 "Actualice el sistema para timbrarlo.", "REP sustituto" )
+        RETURN .F.
+     ENDIF
   ENDIF
 
-  // REP sustituto: el XML todavia no lleva la relacion 04; timbrarlo asi
-  // duplicaria el pago ante el SAT. Quitar cuando el XML la incluya.
-  IF AllTrim( hb_ValToStr( ::oSQLHistorico:tipo_comprobante ) ) == "P" .AND. ;
-     !Empty( CfdiSustituyeDe( ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura ) )
-     Wait_Off()
-     MsgStop( "El complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + " es un REP SUSTITUTO." + CRLF + CRLF + ;
-              "Esta versión todavía no agrega la relación 04 al XML, por eso no se timbró." + CRLF + ;
-              "Actualice el sistema para timbrarlo.", "REP sustituto" )
-     RETURN .F.
+  IF ::oSQLHistorico:uuid != NIL .AND. !Empty( AllTrim( ::oSQLHistorico:uuid ) )
+     RETURN .T.
   ENDIF
 
   dVieja    := ::oSQLHistorico:fecha_factura

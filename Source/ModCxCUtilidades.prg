@@ -4436,13 +4436,28 @@ FUNCTION RevisarREPSustituirCxC( cUUID )
 
 //------------------------------------------------------------------------------
 // UUID del REP al que sustituye un documento ("" si no es un sustituto).
+// Regresa NIL si no se pudo leer: quien timbra NO debe tomarlo como "".
+// Si la base aun no tiene la columna no puede haber sustitutos: regresa "".
 //------------------------------------------------------------------------------
 FUNCTION CfdiSustituyeDe( cIdEmpresa, cFolio )
-   LOCAL xUUID := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
-                     "SELECT cfdi_sustituye FROM facturas_historico " + ;
-                     "WHERE id_empresa=? AND folio_factura=? AND COALESCE(cfdi_sustituye,'')<>'' LIMIT 1", ;
-                     cIdEmpresa, cFolio ) )
-   RETURN IIF( HB_ISCHAR( xUUID ), AllTrim( xUUID ), "" )
+   LOCAL xUUID, nCol
+
+   nCol := AppData:oMySQLMain:QueryValue( ;
+              "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() " + ;
+              "AND table_name='facturas_historico' AND column_name='cfdi_sustituye'" )
+   IF nCol == NIL
+      RETURN NIL
+   ENDIF
+   IF Val( hb_ValToStr( nCol ) ) == 0
+      RETURN ""
+   ENDIF
+
+   // MAX() siempre regresa un renglon y la | evita el texto vacio: si no llega
+   // la |, la consulta fallo.
+   xUUID := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT CONCAT('|',COALESCE(MAX(cfdi_sustituye),'')) FROM facturas_historico " + ;
+               "WHERE id_empresa=? AND folio_factura=?", cIdEmpresa, cFolio ) )
+   RETURN IIF( HB_ISCHAR( xUUID ) .AND. Left( xUUID, 1 ) == "|", AllTrim( SubStr( xUUID, 2 ) ), NIL )
 
 //------------------------------------------------------------------------------
 // Candado de las OPERACIONES de CxC (abonos, complementos, cancelaciones).
