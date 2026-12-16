@@ -65,7 +65,15 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   misma serie, más 1. En kilos, global normal, lotes, propinas y captura de facturas.
 - **Con el cliente (16-dic):** timbrar las globales que se corrigieron a mano. Antes: mismo folio en facturas_historico,
   facturas_detalle y mesas_historico; cat_empresas.fol_facturas igual al último folio; fecha y hora dentro de 72 horas.
-- **Falta probar** (sin timbrar): solo débito, solo crédito y ambas; rango de fechas y de folios; contador 2 folios abajo.
+- **Falta probar** (sin timbrar): solo débito, solo crédito y ambas; crédito sin kilos con débito con kilos; rango de fechas y de folios; contador 2 folios abajo.
+- **Renglones en cero en lotes de kilos** (56e20f2, compila): solo cuentan y se graban las ventas con kilos e importe
+  (`OG_VentaPorKilos`); avisa las que quedan fuera y, si se responde No, no crea nada y deja la lista.
+- **Timbrar varias** (991a278, compila): tronaba al abrir la ventana de avance (ProcessMessages) y luego solo timbraba una,
+  porque aSelected del browse se vuelve a armar en cada lectura; ahora se copia antes de confirmar. Sin barras en la ventana.
+  Kabuki (16-dic): E00004482 timbrada; faltaban E00004478 a 4481.
+- **Falta probar timbrar varias** (en pruebas): Regresar no timbra; 3 facturas; una ya timbrada; una que falle; botón Cerrar.
+- **El Mesón (SUC03), antes de timbrar B00009068 a 9071** (límite 18-dic): borrar los 2 renglones en cero de B00009070 y
+  corregir el folio de 7 ventas en mesas_historico (SQL entregado; falta el resultado).
 
 ## 0h. 2026-12-14 — MOEL, peticiones vistas con la contadora
 - **Búsqueda por folio sin la "B":** ellos escriben solo el número (35678) y no encuentra. Idea: si el texto son
