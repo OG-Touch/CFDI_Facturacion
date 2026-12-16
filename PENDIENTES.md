@@ -58,6 +58,15 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   sin usar, cerrar y abrir el sistema) y no graba el detalle.
   **Prueba con el cliente: 2026-12-15** (exe nuevo con SesionBDLatin1 + paso 2; grabar una global y revisar el log).
 
+## 0i. 2026-12-15 — Facturas OG: global por kilos y folios
+- **Factura vacía por lotes de kilos** (25bddfc): con ventas solo de débito creaba también la de crédito vacía (y al revés).
+- **Jalar ventas por kilos con rango** de fechas o folios (ffee907): faltaban paréntesis en el OR de cuenta_conkilos.
+- **Folio repetido** (014af0f, a7c9ec1): `OG_SiguienteFolio()` = mayor entre el contador y el último folio de la
+  misma serie, más 1. En kilos, global normal, lotes, propinas y captura de facturas.
+- **Con el cliente (16-dic):** timbrar las globales que se corrigieron a mano. Antes: mismo folio en facturas_historico,
+  facturas_detalle y mesas_historico; cat_empresas.fol_facturas igual al último folio; fecha y hora dentro de 72 horas.
+- **Falta probar** (sin timbrar): solo débito, solo crédito y ambas; rango de fechas y de folios; contador 2 folios abajo.
+
 ## 0h. 2026-12-14 — MOEL, peticiones vistas con la contadora
 - **Búsqueda por folio sin la "B":** ellos escriben solo el número (35678) y no encuentra. Idea: si el texto son
   solo dígitos, buscar como "B" + StrZero(n, 8) → B00035678 (mismo formato con el que se graban facturas y
