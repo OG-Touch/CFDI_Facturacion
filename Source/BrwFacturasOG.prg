@@ -8904,29 +8904,7 @@ METHOD FacturaGlobalPorKilos(cFormaDePago) CLASS TFormFacturasOG
      ::oSQLHistorico:Cancel()
  ENDIF
  ::oSQLEmpresas:Refresh()
- nFolioFactura:= ::oSQLEmpresas:fol_facturas + 1
- nLastFolio:= 0
- cSQLQuery:= "SELECT id_empresa,folio_factura FROM facturas_historico "+;
-             "WHERE id_empresa='"+AppData:cIDCompany+"' "+;
-             "ORDER BY id_empresa,folio_factura"
- aLastFolios:= AppData:oMySQLMain:QueryArray( cSQLQuery )
- nLen:= Len( aLastFolios)
-  IF nLen > 0
-     FOR EACH aFolios IN aLastFolios
-         aFolios[2]:= Val(aFolios[2])
-     NEXT
-     aLastFolios:= ASORT( aLastFolios,, , { | a1,a2 | a1[2] < a2[2] } )
-     FOR EACH aFolios IN aLastFolios
-         nLastFolio:= aFolios[2]
-     NEXT
-     IF nLastFolio > nFolioFactura
-        nFolioFactura:= nLastFolio
-     ELSE
-        IF nLastFolio==nFolioFactura
-           nFolioFactura:= nLastFolio+1
-        ENDIF
-     ENDIF
-  ENDIF
+ nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
   ::oSQLEmpresas:Edit()
   ::oSQLEmpresas:fol_facturas:= nFolioFactura
   ::oSQLEmpresas:Update()
@@ -10755,29 +10733,7 @@ METHOD BtnSaveKilosClick( oSender ) CLASS TFormFacturasOG
   IF lNuevaFacturaGlobal
      lNuevo:= .T.
      ::oSQLEmpresas:Refresh()
-     nFolioFactura:= ::oSQLEmpresas:fol_facturas + 1
-     nLastFolio:= 0
-     cSQLQuery:= "SELECT id_empresa,folio_factura FROM facturas_historico "+;
-                 "WHERE id_empresa='"+AppData:cIDCompany+"' "+;
-                 "ORDER BY id_empresa,folio_factura"
-     aLastFolios:= AppData:oMySQLMain:QueryArray( cSQLQuery )
-     nLen:= Len( aLastFolios)
-      IF nLen > 0
-         FOR EACH aFolios IN aLastFolios
-             aFolios[2]:= Val(aFolios[2])
-         NEXT
-         aLastFolios:= ASORT( aLastFolios,, , { | a1,a2 | a1[2] < a2[2] } )
-         FOR EACH aFolios IN aLastFolios
-             nLastFolio:= aFolios[2]
-         NEXT
-         IF nLastFolio > nFolioFactura
-            nFolioFactura:= nLastFolio
-         ELSE
-            IF nLastFolio==nFolioFactura
-               nFolioFactura:= nLastFolio+1
-            ENDIF
-         ENDIF
-      ENDIF
+     nFolioFactura:= OG_SiguienteFolio( ::oSQLEmpresas:fol_facturas, ::oSQLEmpresas:serie_factura )
       ::oSQLEmpresas:Edit()
       ::oSQLEmpresas:fol_facturas:= nFolioFactura
       ::oSQLEmpresas:Update()
@@ -15586,6 +15542,24 @@ STATIC FUNCTION OG_NombreFormaPago( xClave )
                  "SELECT nombre_pago FROM cat_formaspago WHERE id_formaspago=?", cClave ) )
 
 RETURN Upper( IIF( HB_ISCHAR( cNombre ) .AND. ! Empty( cNombre ), AllTrim( cNombre ), cClave ) )
+
+//------------------------------------------------------------------------------
+// Siguiente folio de factura: el mayor entre el contador de la empresa y el
+// ultimo folio grabado con la MISMA serie, mas 1. Antes, con el contador 2 o mas
+// folios abajo del ultimo, se repetia el ultimo; y con serie Val() daba 0.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_SiguienteFolio( xContador, xSerie )
+
+   LOCAL cSerie := IIF( HB_ISCHAR( xSerie ), AllTrim( xSerie ), "" )
+   LOCAL cNumero := "SUBSTRING(folio_factura," + hb_NToS( Len( cSerie ) + 1 ) + ")"
+   LOCAL xUltimo
+
+   xUltimo := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                 "SELECT MAX(CAST(" + cNumero + " AS UNSIGNED)) FROM facturas_historico " + ;
+                 "WHERE id_empresa=? AND LEFT(folio_factura," + hb_NToS( Len( cSerie ) ) + ")=? " + ;
+                 "AND " + cNumero + " REGEXP '^[0-9]{1,8}$'", AppData:cIDCompany, cSerie ) )
+
+RETURN Max( Val( hb_ValToStr( xContador ) ), Val( hb_ValToStr( xUltimo ) ) ) + 1
 
 //------------------------------------------------------------------------------
 // Va al registro de la factura: por RecNo y, si el folio no coincide (el
