@@ -3370,7 +3370,12 @@ RETURN AppData:oMySQLMain:Execute( cSQL )
 // lTransaccion se recibe por referencia para que el CATCH sepa si debe
 // hacer RollBackTrans.
 //------------------------------------------------------------------------------
-FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
+// cUUIDSustituye (opcional): UUID del REP timbrado al que sustituye. Genera el
+// mismo complemento con los abonos activos de sus pagos, que deben seguir
+// TIMBRADO con ese UUID; el pago NO cambia de estatus. El UUID queda en
+// facturas_historico.cfdi_sustituye (relacion 04).
+//------------------------------------------------------------------------------
+FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, cUUIDSustituye )
 
    LOCAL cSQLQuery, cSQL
    LOCAL aPago, aAplicaciones, aClientes, aEmpresa, aFactura
@@ -3386,6 +3391,10 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
    LOCAL aPagos, aAbonosPago, hPagoAux, nIdPago
    LOCAL dFechaPago, cReferencias, cPagos, cUUIDApl
    LOCAL nFacturasPago, nRemisiones, cMetodo, cEstatusFact
+   LOCAL lSustituto, lPagoOk, cUUIDPago, cErrSust, nNCPost, cDoctos := ""
+
+   cUUIDSustituye := IIF( HB_ISCHAR( cUUIDSustituye ), AllTrim( cUUIDSustituye ), "" )
+   lSustituto     := ! Empty( cUUIDSustituye )
 
    lTransaccion := .F.
 
@@ -3444,12 +3453,22 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
          "WHERE id_empresa=? AND id_pago_cxc=?", ;
          AppData:cIdCompany, nIdPago )
 
-      IF Upper( AllTrim( hb_ValToStr( hPagoAux[ "estatus" ] ) ) ) != "PENDIENTE" .OR. ;
-         AppData:oMySQLMain:QueryValue( cSQLQuery ) > 0
+      IF lSustituto
+         // Sustituto: el pago sigue TIMBRADO con el REP que se sustituye.
+         cUUIDPago := IIF( HB_ISCHAR( hPagoAux[ "uuid_pago" ] ), AllTrim( hPagoAux[ "uuid_pago" ] ), "" )
+         lPagoOk := Upper( AllTrim( hb_ValToStr( hPagoAux[ "estatus" ] ) ) ) == "TIMBRADO" .AND. ;
+                    Upper( cUUIDPago ) == Upper( cUUIDSustituye )
+      ELSE
+         lPagoOk := Upper( AllTrim( hb_ValToStr( hPagoAux[ "estatus" ] ) ) ) == "PENDIENTE" .AND. ;
+                    AppData:oMySQLMain:QueryValue( cSQLQuery ) == 0
+      ENDIF
+
+      IF ! lPagoOk
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "EL PAGO " + hb_NToS( nIdPago ) + " YA FUE PROCESADO.", ;
+         MsgStop( "EL PAGO " + hb_NToS( nIdPago ) + ;
+                  IIF( lSustituto, " YA NO ESTA TIMBRADO CON EL REP QUE SE SUSTITUYE.", " YA FUE PROCESADO." ), ;
                   "Complemento de Pago" )
          RETURN .F.
       ENDIF
@@ -3588,6 +3607,19 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
       AAdd( aPagos, hPagoAux )
 
    NEXT
+
+   // Sustituto: con los pagos ya bloqueados (dos PCs no pasan a la vez), el REP
+   // original debe seguir vigente y sin otro sustituto.
+   IF lSustituto
+      cErrSust := RevisarREPSustituirCxC( cUUIDSustituye )
+      IF ! Empty( cErrSust )
+         AppData:oMySQLMain:RollBackTrans()
+         lTransaccion := .F.
+         Wait_Off()
+         MsgStop( cErrSust, "REP sustituto" )
+         RETURN .F.
+      ENDIF
+   ENDIF
 
    hPago := aPagos[ 1 ]
 
@@ -3783,6 +3815,21 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
       RETURN .F.
    ENDIF
 
+   // Sustituto: UUID del REP original (relacion 04 al timbrar).
+   IF lSustituto
+      cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+         "UPDATE facturas_historico SET cfdi_sustituye=? " + ;
+         "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=?", ;
+         cUUIDSustituye, AppData:cIdCompany, cFolioComplemento, DToS( dFechaComplemento ) )
+      IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 1
+         AppData:oMySQLMain:RollBackTrans()
+         lTransaccion := .F.
+         Wait_Off()
+         MsgStop( "NO FUE POSIBLE GRABAR EL UUID DEL REP QUE SE SUSTITUYE.", "REP sustituto" )
+         RETURN .F.
+      ENDIF
+   ENDIF
+
    // ---------------------------------------------------------------
    // 9. Crear cada DoctoRelacionado
    // ---------------------------------------------------------------
@@ -3817,6 +3864,42 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
          nNCAnt := Round( CxCNumNC( nNCAnt ), 2 )
          nSaldoAnterior += nNCAnt
          nSaldoInsoluto += nNCAnt
+      ENDIF
+
+      // Sustituto con MENOS_NC: el abono guarda el saldo del momento del pago y
+      // no baja con las NC aplicadas despues; se restan aqui. (Con TOTAL las NC
+      // no cuentan en el saldo del REP: no hay nada que restar.)
+      IF lSustituto
+         IF ! lREPTotal
+            nNCPost := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                         "SELECT COALESCE(SUM(importe_abono),0) FROM mov_clientes_detalle " + ;
+                         "WHERE id_empresa=? AND uuid=? AND tipo_movimiento='ABONO' " + ;
+                         "AND origen='NOTA_CREDITO' AND COALESCE(estatus,'')<>'CANCELADO' AND id_fila>?", ;
+                         AppData:cIdCompany, hApl["uuid"], hApl["id_fila"] ) )
+            nNCPost := Round( CxCNumNC( nNCPost ), 2 )
+            nSaldoAnterior -= nNCPost
+            nSaldoInsoluto -= nNCPost
+         ENDIF
+         nSaldoAnterior := Round( nSaldoAnterior, 2 )
+         nSaldoInsoluto := Round( nSaldoInsoluto, 2 )
+
+         IF nSaldoInsoluto < 0
+            AppData:oMySQLMain:RollBackTrans()
+            lTransaccion := .F.
+            Wait_Off()
+            MsgStop( "FACTURA " + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
+                     ": EL PAGO (" + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
+                     ") ES MAYOR QUE EL SALDO DESPUES DE LAS NOTAS DE CREDITO (" + ;
+                     AllTrim( Transform( nSaldoAnterior, "999,999,999.99" ) ) + ")." + CRLF + CRLF + ;
+                     "No se genero el sustituto. Revise el pago en Cuentas por Cobrar.", ;
+                     "REP sustituto" )
+            RETURN .F.
+         ENDIF
+
+         cDoctos += CRLF + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
+                    ":  anterior " + AllTrim( Transform( nSaldoAnterior, "999,999,999.99" ) ) + ;
+                    "   pagado " + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
+                    "   insoluto " + AllTrim( Transform( nSaldoInsoluto, "999,999,999.99" ) )
       ENDIF
 
       // ------------------------------------------------------------
@@ -4055,8 +4138,13 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
 
    // ---------------------------------------------------------------
    // 13. Marcar todos los pagos CxC del complemento
+   //     (sustituto: siguen TIMBRADO con el REP original)
    // ---------------------------------------------------------------
    FOR EACH nIdPago IN aIdPagos
+
+      IF lSustituto
+         EXIT
+      ENDIF
 
       cSQL := AppData:oMySQLMain:BuildSQLSt( ;
          "UPDATE mov_clientes_pagos SET estatus=? " + ;
@@ -4101,7 +4189,17 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso )
 
    Wait_Off()
    // lSinAviso: Registrar abono lo dice en su ventana de resultado.
-   IF ! HB_ISLOGICAL( lSinAviso ) .OR. ! lSinAviso
+   IF lSustituto
+      MsgInfo( "REP SUSTITUTO GENERADO (SIN TIMBRAR)." + CRLF + CRLF + ;
+               "Folio: " + cFolioComplemento + CRLF + ;
+               "Sustituye a: " + cUUIDSustituye + CRLF + ;
+               IIF( Len( aIdPagos ) > 1, "Pagos CxC: ", "Pago CxC: " ) + cPagos + CRLF + ;
+               "Total: " + AllTrim( Transform( nTotal, "999,999,999.99" ) ) + CRLF + ;
+               cDoctos + CRLF + CRLF + ;
+               "Revise los saldos antes de timbrarlo. El REP original no se cancela " + ;
+               "hasta que el sustituto este timbrado.", ;
+               "REP sustituto" )
+   ELSEIF ! HB_ISLOGICAL( lSinAviso ) .OR. ! lSinAviso
    MsgInfo( "COMPLEMENTO DE PAGO GENERADO CORRECTAMENTE." + CRLF + CRLF + ;
             IIF( Len( aIdPagos ) > 1, "Pagos CxC: ", "Pago CxC: " ) + cPagos + CRLF + ;
             "Folio: " + cFolioComplemento + CRLF + ;
@@ -4271,6 +4369,80 @@ FUNCTION REPVigenteDePagoCxC( nIdPago )
       NEXT
    ENDIF
    RETURN ""
+
+//------------------------------------------------------------------------------
+// REP sustituto: ids de los pagos de CxC que ampara el REP timbrado cUUID.
+// {} si el REP no existe o no tiene liga con CxC.
+//------------------------------------------------------------------------------
+FUNCTION PagosDeREPCxC( cUUID )
+   LOCAL aREP, aDocs, hDoc, aIds := {}
+   // Sin JOIN: det_complemento_pagos y facturas_historico tienen collations distintas.
+   aREP := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+              "SELECT folio_factura, fecha_factura FROM facturas_historico " + ;
+              "WHERE id_empresa=? AND uuid=? LIMIT 1", AppData:cIdCompany, cUUID ) )
+   IF HB_ISARRAY( aREP ) .AND. Len( aREP ) > 0
+      aDocs := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+                  "SELECT DISTINCT id_pago_cxc FROM det_complemento_pagos " + ;
+                  "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=? AND id_pago_cxc > 0", ;
+                  AppData:cIdCompany, aREP[ 1 ][ "folio_factura" ], aREP[ 1 ][ "fecha_factura" ] ) )
+      IF HB_ISARRAY( aDocs )
+         FOR EACH hDoc IN aDocs
+            AAdd( aIds, CxCNumNC( hDoc[ "id_pago_cxc" ] ) )
+         NEXT
+      ENDIF
+   ENDIF
+   RETURN aIds
+
+//------------------------------------------------------------------------------
+// REP sustituto: motivo por el que el REP cUUID no se puede sustituir ("" = si).
+//------------------------------------------------------------------------------
+FUNCTION RevisarREPSustituirCxC( cUUID )
+   LOCAL aREP, cEstatus, cVigente, cFolio
+
+   aREP := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+              "SELECT folio_factura, estatus, vigente, tipo_comprobante FROM facturas_historico " + ;
+              "WHERE id_empresa=? AND uuid=? LIMIT 1", AppData:cIdCompany, cUUID ) )
+   IF ! HB_ISARRAY( aREP ) .OR. Len( aREP ) == 0
+      RETURN "No se encontró el REP timbrado " + cUUID + "."
+   ENDIF
+
+   cFolio   := AllTrim( hb_ValToStr( aREP[ 1 ][ "folio_factura" ] ) )
+   cEstatus := Upper( AllTrim( hb_ValToStr( aREP[ 1 ][ "estatus" ] ) ) )
+   cVigente := Upper( AllTrim( hb_ValToStr( aREP[ 1 ][ "vigente" ] ) ) )
+
+   IF ! ( Upper( AllTrim( hb_ValToStr( aREP[ 1 ][ "tipo_comprobante" ] ) ) ) == "P" )
+      RETURN "El folio " + cFolio + " no es un complemento de pago."
+   ENDIF
+   IF ! ( cEstatus == "T" ) .OR. cVigente == "X"
+      RETURN "El REP " + cFolio + " no está timbrado y vigente (estatus " + cEstatus + ")."
+   ENDIF
+   IF CancelacionEnProceso( cUUID ) != NIL
+      RETURN "El REP " + cFolio + " tiene una cancelación en proceso. Consulte primero su estatus."
+   ENDIF
+
+   // Un solo sustituto activo (sin timbrar o timbrado).
+   cFolio := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                "SELECT folio_factura FROM facturas_historico " + ;
+                "WHERE id_empresa=? AND cfdi_sustituye=? " + ;
+                "AND estatus IN ('P','T') AND COALESCE(vigente,'') <> 'X' LIMIT 1", ;
+                AppData:cIdCompany, cUUID ) )
+   IF HB_ISCHAR( cFolio ) .AND. ! Empty( cFolio )
+      RETURN "Este REP ya tiene un sustituto: folio " + AllTrim( cFolio ) + "." + CRLF + CRLF + ;
+             "Si ese sustituto está mal y no se ha timbrado, descártelo en Facturas no timbradas " + ;
+             "y genérelo de nuevo."
+   ENDIF
+
+   RETURN ""
+
+//------------------------------------------------------------------------------
+// UUID del REP al que sustituye un documento ("" si no es un sustituto).
+//------------------------------------------------------------------------------
+FUNCTION CfdiSustituyeDe( cIdEmpresa, cFolio )
+   LOCAL xUUID := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                     "SELECT cfdi_sustituye FROM facturas_historico " + ;
+                     "WHERE id_empresa=? AND folio_factura=? AND COALESCE(cfdi_sustituye,'')<>'' LIMIT 1", ;
+                     cIdEmpresa, cFolio ) )
+   RETURN IIF( HB_ISCHAR( xUUID ), AllTrim( xUUID ), "" )
 
 //------------------------------------------------------------------------------
 // Candado de las OPERACIONES de CxC (abonos, complementos, cancelaciones).

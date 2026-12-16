@@ -13,7 +13,8 @@
  *   - hay XML timbrado en la carpeta del mes (RFC + folio + .XML, el mismo
  *     nombre que usa el timbrado);
  *   - es un REP ligado a un pago de CxC (id_pago_cxc): va por CxC, "eliminar
- *     pago sin timbrar";
+ *     pago sin timbrar" (un REP sustituto sin timbrar SI se puede descartar:
+ *     su pago sigue amparado por el REP original);
  *   - tiene movimientos activos en CxC con su folio.
  * El PAC (SW) y el SAT solo se consultan por UUID: sin UUID no se puede
  * confirmar ahi. Por eso se pide revisar el portal del PAC antes de descartar.
@@ -266,7 +267,7 @@ STATIC FUNCTION FNT_Cargar( lDescartadas, cNif )
                "f.total, f.clave_caja, COALESCE(LENGTH(f.xml_pac),0) AS bytes_pac, " + ;
                "COALESCE((SELECT MAX(p.id_pago_cxc) FROM det_complemento_pagos p WHERE p.id_empresa=f.id_empresa " + ;
                "AND p.folio_factura=f.folio_factura AND p.fecha_factura=f.fecha_factura),0) AS id_pago_cxc, " + ;
-               "COALESCE(f.por_cancelar,'N') AS por_cancelar, " + ;
+               "COALESCE(f.por_cancelar,'N') AS por_cancelar, COALESCE(f.cfdi_sustituye,'') AS cfdi_sustituye, " + ;
                "f.descarte_fecha, f.descarte_usuario, f.descarte_motivo " + ;
                "FROM facturas_historico f WHERE " + cFiltro + ;
                " ORDER BY f.fecha_factura DESC, f.folio_factura DESC", cEmp ) )
@@ -311,6 +312,7 @@ STATIC FUNCTION FNT_Cargar( lDescartadas, cNif )
                  "caja"             => FNT_Txt( hRow[ "clave_caja" ] ), ;
                  "bytes_pac"        => FNT_Num( hRow[ "bytes_pac" ] ), ;
                  "id_pago_cxc"      => FNT_Num( hRow[ "id_pago_cxc" ] ), ;
+                 "cfdi_sustituye"   => FNT_Txt( hRow[ "cfdi_sustituye" ] ), ;
                  "por_cancelar"     => Upper( FNT_Txt( hRow[ "por_cancelar" ] ) ), ;
                  "descarte_fecha"   => hRow[ "descarte_fecha" ], ;
                  "descarte_usuario" => FNT_Txt( hRow[ "descarte_usuario" ] ), ;
@@ -338,7 +340,7 @@ STATIC FUNCTION FNT_Bloqueo( hFila, cNif, hCxC, hDirs )
    IF hFila[ "bytes_pac" ] > 0
       RETURN "TIENE XML DEL PAC (USE RECUPERAR TIMBRADO)"
    ENDIF
-   IF hFila[ "tipo" ] == "P" .AND. hFila[ "id_pago_cxc" ] > 0
+   IF hFila[ "tipo" ] == "P" .AND. hFila[ "id_pago_cxc" ] > 0 .AND. Empty( hFila[ "cfdi_sustituye" ] )
       RETURN "REP LIGADO A UN PAGO DE CXC (ELIMINE EL PAGO EN CXC)"
    ENDIF
    IF hb_HHasKey( hCxC, Upper( hFila[ "folio" ] ) )

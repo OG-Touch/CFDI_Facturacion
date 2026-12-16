@@ -1943,6 +1943,17 @@ FUNCTION FechaEmisionAlDia( Self )
      RETURN .T.
   ENDIF
 
+  // REP sustituto: el XML todavia no lleva la relacion 04; timbrarlo asi
+  // duplicaria el pago ante el SAT. Quitar cuando el XML la incluya.
+  IF AllTrim( hb_ValToStr( ::oSQLHistorico:tipo_comprobante ) ) == "P" .AND. ;
+     !Empty( CfdiSustituyeDe( ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura ) )
+     Wait_Off()
+     MsgStop( "El complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + " es un REP SUSTITUTO." + CRLF + CRLF + ;
+              "Esta versión todavía no agrega la relación 04 al XML, por eso no se timbró." + CRLF + ;
+              "Actualice el sistema para timbrarlo.", "REP sustituto" )
+     RETURN .F.
+  ENDIF
+
   dVieja    := ::oSQLHistorico:fecha_factura
   cHora     := IIF( HB_ISCHAR( ::oSQLHistorico:hora_factura ) .AND. !Empty( ::oSQLHistorico:hora_factura ), ;
                     AllTrim( ::oSQLHistorico:hora_factura ), "00:00:00" )

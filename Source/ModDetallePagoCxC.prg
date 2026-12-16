@@ -74,6 +74,8 @@ CLASS TFormDetallePagoCxC FROM TForm
    DATA cTextoCancelarREP INIT ""     // texto original del boton
    DATA nClrEstatus                   // color original del estatus
    DATA cTextoCancelarPago INIT ""    // texto original del boton Cancelar pago
+   DATA cTextoCrearREP INIT ""        // texto original del boton Crear complemento
+   METHOD GenerarSustitutoREP( cUUID )
    METHOD EliminarPagoSinTimbrar( cMotivo )
    METHOD ConsultarCancelacionREP()
 
@@ -250,6 +252,10 @@ METHOD FormShow( oSender ) CLASS TFormDetallePagoCxC
       ::cTextoCancelarPago := ::oBtnCancelarPago:cText
    ENDIF
    ::oBtnCancelarPago:cText := ::cTextoCancelarPago
+   IF Empty( ::cTextoCrearREP )
+      ::cTextoCrearREP := ::oBtnCrearComplementoPago:cText
+   ENDIF
+   ::oBtnCrearComplementoPago:cText := ::cTextoCrearREP
    ::oNE_Estatus:nClrText := ::nClrEstatus
    ::lCancelEnProceso := .F.
 
@@ -296,6 +302,10 @@ METHOD FormShow( oSender ) CLASS TFormDetallePagoCxC
             ::oNE_Estatus:Value := "TIMBRADO - CANCELACIÓN EN PROCESO" + ;
                                    IIF( Empty( hPend[ "fecha" ] ), "", " (solicitada el " + hPend[ "fecha" ] + ")" )
             ::oNE_Estatus:nClrText := ClrCancelEnProceso()
+         ELSE
+            // REP timbrado: el mismo boton genera el REP que lo sustituye (04).
+            ::oBtnCrearComplementoPago:cText    := "Generar REP sustituto (relación 04)"
+            ::oBtnCrearComplementoPago:lEnabled := .T.
          ENDIF
 
       CASE cEstatus == "CANCELADO"
@@ -355,6 +365,12 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
    ENDIF
 
    hPago := aPago[1]
+
+   // REP ya timbrado: se ofrece el sustituto con relacion 04.
+   IF Upper( AllTrim( hPago["estatus"] ) ) == "TIMBRADO"
+      ::GenerarSustitutoREP( hPago["uuid_pago"] )
+      RETURN NIL
+   ENDIF
 
    IF Upper( AllTrim( hPago["estatus"] ) ) != "PENDIENTE"
       MsgStop( "ESTE PAGO YA NO ESTA PENDIENTE." + CRLF + ;
@@ -420,6 +436,72 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
 
       MsgStop( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
                AllTrim( cDetalle ), "Complemento de Pago" )
+   END TRY
+
+   Wait_Off()
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Genera (sin timbrar) el REP que sustituye al timbrado de este pago: mismos
+// pagos y abonos, saldos de hoy y relacion 04 con el UUID original. Si el REP
+// ampara varios pagos, el sustituto los lleva todos. El pago no cambia.
+//------------------------------------------------------------------------------
+METHOD GenerarSustitutoREP( cUUID ) CLASS TFormDetallePagoCxC
+
+   LOCAL aIdPagos, cError, cPagos := "", cDetalle, oError
+   LOCAL lTransaccion := .F.
+
+   cUUID := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
+   IF Empty( cUUID )
+      MsgStop( "El pago está TIMBRADO pero no tiene UUID.", "REP sustituto" )
+      RETURN NIL
+   ENDIF
+
+   cError := RevisarREPSustituirCxC( cUUID )
+   IF ! Empty( cError )
+      MsgStop( cError, "REP sustituto" )
+      RETURN NIL
+   ENDIF
+
+   aIdPagos := PagosDeREPCxC( cUUID )
+   IF AScan( aIdPagos, {| n | n == ::nIdPago } ) == 0
+      MsgStop( "El REP timbrado no está ligado a este pago de Cuentas por Cobrar." + CRLF + ;
+               "No se puede generar el sustituto desde aquí.", "REP sustituto" )
+      RETURN NIL
+   ENDIF
+   AEval( aIdPagos, {| n | cPagos += IIF( Empty( cPagos ), "", ", " ) + hb_NToS( n ) } )
+
+   IF ! MsgNoYes( "Este pago ya tiene un REP timbrado." + CRLF + CRLF + ;
+                  "¿Generar un REP nuevo que lo SUSTITUYA (relación 04)?" + CRLF + CRLF + ;
+                  "UUID original: " + cUUID + CRLF + ;
+                  IIF( Len( aIdPagos ) > 1, "Pagos CxC incluidos: ", "Pago CxC: " ) + cPagos + CRLF + CRLF + ;
+                  "Lleva los mismos pagos, con los saldos corregidos por las notas de crédito." + CRLF + ;
+                  "Queda sin timbrar; Cuentas por Cobrar no cambia.", ;
+                  "REP sustituto" )
+      RETURN NIL
+   ENDIF
+
+   Wait_On( "Generando REP sustituto... un momento, por favor" )
+
+   TRY
+      GenerarComplementoPagoCxC( aIdPagos, @lTransaccion, NIL, .F., cUUID )
+   CATCH oError
+      Wait_Off()
+
+      IF lTransaccion
+         AppData:oMySQLMain:RollBackTrans()
+         lTransaccion := .F.
+      ENDIF
+
+      IF ValType( oError ) == "O"
+         cDetalle := oError:Description + " " + hb_ValToStr( oError:Operation )
+      ELSE
+         cDetalle := hb_ValToStr( oError )
+      ENDIF
+
+      MsgStop( "ERROR AL GENERAR EL REP SUSTITUTO." + CRLF + CRLF + ;
+               AllTrim( cDetalle ), "REP sustituto" )
    END TRY
 
    Wait_Off()
