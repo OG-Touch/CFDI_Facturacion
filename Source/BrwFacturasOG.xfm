@@ -224,7 +224,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
       END
 
       WITH OBJECT ::oLB_PAC := TLabel():New( ::oBevel13 )
-         :SetBounds( 0, 2, 250, 26 )
+         :SetBounds( 1068, 3, 250, 28 )
          :cText := "PAC"
          :nAlign := alRIGHT
          :nAlignMarginTop := 3
@@ -242,7 +242,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
       END
 
       WITH OBJECT ::oLB_HostMySQL := TLabel():New( ::oBevel13 )
-         :SetBounds( 483, 1, 838, 32 )
+         :SetBounds( 483, 1, 580, 32 )
          :nAlign := alCLIENT
          :nAlignMarginLeft := 5
          :nAlignMarginTop := 1
@@ -818,7 +818,6 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                      :cBalloon := "Crear facturas para Deli o Rapi"
                      :cTooltipTitle := "Deli-Rappi"
                      :nClrPane := 0x55AFB7
-                     :oBitmaps := "Deli_32"
                      :nClrInnerBorder := 0x367B81
                      :OnClick := "BtnDeliClick"
                      :Create()
@@ -3478,7 +3477,6 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                  :nAlign := alLEFT
                                  :nAlignMarginTop := 5
                                  :nAlignMarginBottom := 5
-                                 :oBitmaps := "Ok_Green48"
                                  :OnClick := "BtnCapturaClick"
                                  :Create()
                               END
@@ -4571,7 +4569,6 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                         :nAlignMarginLeft := 1
                         :nAlignMarginTop := 2
                         :lMultiLine := .T.
-                        :oBitmaps := "Kileado_24"
                         :OnClick := "BtnJalarKileadoClick"
                         :OnDblClick := "BtnJalarKileadoDblClick"
                         :Create()
@@ -4655,7 +4652,6 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                   :nAlignMarginTop := 8
                   :nAlignMarginBottom := 8
                   :lMultiLine := .T.
-                  :oBitmaps := "GrabarKIlos_48"
                   :OnDblClick := "BtnGrabarFacturaGlobalDblClick"
                   :OnClick := "BtnSaveKilosClick"
                   :Create()

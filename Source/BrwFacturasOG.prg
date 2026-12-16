@@ -1907,7 +1907,7 @@ METHOD AddFacturaGlobal( oSender ) CLASS TFormFacturasOG
 
   ::oChkFacturarPorLote:lEnabled:= .T.
   ::oChkSinPropinas:lEnabled:= .T.
-  ::oChkPorKilos:lEnabled:= .T.
+  ::oChkPorKilos:lEnabled:= .F.
 
   ::oChkFacturarPorLote:lChecked:= .F.
   ::oChkSinPropinas:lChecked:= .F.
@@ -2051,7 +2051,7 @@ METHOD AddFacturaGlobal( oSender ) CLASS TFormFacturasOG
 
    ::oChkFacturarPorLote:lEnabled:= .T.
    ::oChkSinPropinas:lEnabled:= .T.
-   ::oChkPorKilos:lEnabled:= .T.
+   ::oChkPorKilos:lEnabled:= .F.
 
    ::oChkFacturarPorLote:lChecked:= .F.
    ::oChkSinPropinas:lChecked:= .F.
@@ -2084,7 +2084,7 @@ METHOD FacturaGlobalAutho(cConSin) CLASS TFormFacturasOG
 
   ::oChkFacturarPorLote:lEnabled:= .T.
   ::oChkSinPropinas:lEnabled:= .T.
-  ::oChkPorKilos:lEnabled:= .T.
+  ::oChkPorKilos:lEnabled:= .F.
 
   ::oChkFacturarPorLote:lChecked:= .F.
   ::oChkSinPropinas:lChecked:= .F.
@@ -2231,7 +2231,7 @@ METHOD FacturaGlobalAutho(cConSin) CLASS TFormFacturasOG
 
    ::oChkFacturarPorLote:lEnabled:= .T.
    ::oChkSinPropinas:lEnabled:= .T.
-   ::oChkPorKilos:lEnabled:= .T.
+   ::oChkPorKilos:lEnabled:= .F.
 
    ::oChkFacturarPorLote:lChecked:= .F.
    ::oChkSinPropinas:lChecked:= .F.
@@ -2267,7 +2267,7 @@ METHOD FacturaGlobalAutho(cConSin) CLASS TFormFacturasOG
       ENDIF
       ::oBtnOkFacturaGlobal:lEnabled:= .F.
       ::oBtnOkFacturaGlobal:Redraw()
-      ::oChkPorKilos:lChecked:= .T.
+      ::oChkPorKilos:lChecked:= .F.
       ::oBtnSaveKilos:lVisible:= .T.
       ::oBtnSaveKilos:lEnabled:= .T.
       ::oBtnJalarKileado:lVisible:= .T.
@@ -10615,10 +10615,11 @@ METHOD BtnSaveKilosClick( oSender ) CLASS TFormFacturasOG
 
   // 4. Procesamiento por Lotes (Optimización de flujos de salida rápida)
   IF ::oChkPorKilos:lChecked
-
+     /*
      IF ::FacturasPorLotesKilos() == NIL   // no se creo nada: se queda la lista
         RETURN .F.
      ENDIF
+     */
 
      // Limpieza y reseteo de controles de interfaz por Lote
      ::oED_FechaNotasVenta:Value := CToD("  /  /    ")
