@@ -10292,13 +10292,13 @@ METHOD BtnJalarKileadoClick( oSender ) CLASS TFormFacturasOG
                      "folio_venta>='" + AllTrim(str(::oED_FolioInicial:Value)) +"' AND "+ ;
                      "folio_venta<='" + AllTrim(str(::oED_FolioFinal:Value))   +"' AND "+ ;
                      "tot_facturado<>tot_venta AND "+;
-                     "cuenta_conkilos='SI' OR cuenta_conkilos='S' ORDER BY fecha_venta,folio_venta"
+                     "( cuenta_conkilos='SI' OR cuenta_conkilos='S' ) ORDER BY fecha_venta,folio_venta"
       ELSE
          cSQLQuery:= "SELECT * FROM mesas_historico WHERE " + ;
                      "fecha_venta>='" + DToS( ::oED_FechaNotasVenta:Value ) +"' AND "+ ;
                      "fecha_venta<='" + DToS( ::oED_FechaNVFinal:Value ) +"' AND "+ ;
                      "tot_facturado<>tot_venta AND "+;
-                     "cuenta_conkilos='SI' OR cuenta_conkilos='S' ORDER BY fecha_venta,folio_venta"
+                     "( cuenta_conkilos='SI' OR cuenta_conkilos='S' ) ORDER BY fecha_venta,folio_venta"
       ENDIF
    ELSE
       IF ::oED_FolioInicial:Value>0 .AND. ::oED_FolioFinal:Value>0
@@ -10307,7 +10307,7 @@ METHOD BtnJalarKileadoClick( oSender ) CLASS TFormFacturasOG
                      "folio_venta>='" + AllTrim(str(::oED_FolioInicial:Value)) +"' AND "+ ;
                      "folio_venta<='" + AllTrim(str(::oED_FolioFinal:Value)) +"' AND "+ ;
                      "tot_facturado<>tot_venta AND "+;
-                     "cuenta_conkilos='SI' OR cuenta_conkilos='S' ORDER BY fecha_venta,folio_venta"
+                     "( cuenta_conkilos='SI' OR cuenta_conkilos='S' ) ORDER BY fecha_venta,folio_venta"
       ELSE
          cSQLQuery:= "SELECT * FROM mesas_historico WHERE " + ;
                      "fecha_venta='" + DToS( ::oED_FechaNotasVenta:Value ) + "' AND "+ ;
