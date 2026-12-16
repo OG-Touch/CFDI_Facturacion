@@ -13653,7 +13653,7 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
       ENDIF
       // Ventana de avance con el estado de cada factura (OG_AvanceCrear); sin la
       // ventana de resultado por factura (TimbrarSilencioso).
-      hAv := OG_AvanceCrear( ::oSQLHistorico, aSelected )
+      hAv := OG_AvanceCrear( Self, ::oSQLHistorico, aSelected )
       OG_LogVarias( "Timbrar varias: " + AllTrim( Str( nLenSelected ) ) + " seleccionadas" )
       lSilencioAnt := TimbrarSilencioso( .T. )
       TRY
@@ -13708,9 +13708,7 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
           ENDIF
       NEXT
       CATCH oErr
-         IF HB_ISHASH( hAv )
-            hAv[ "form" ]:End()
-         ENDIF
+         OG_AvanceCerrar( hAv )
          TimbrarSilencioso( lSilencioAnt )
          Wait_Off()
          Eval( ErrorBlock(), oErr )
@@ -15247,7 +15245,7 @@ RETURN IIF( HB_ISCHAR( xValor ), AllTrim( xValor ), "" )
 // el resumen y el botón Cerrar. Con "Timbrar y apagar" se cierra sola.
 // Renglón: { nRecNo, cFolio, cCliente, cForma, nTotal, oLblEstado, oLblIcono, lYaTimbrada }
 //------------------------------------------------------------------------------
-STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
+STATIC FUNCTION OG_AvanceCrear( oPadre, oHist, aSelected )
    LOCAL nRecNo := oHist:RecNo(), h := { => }, aFilas := {}, n, aF
    LOCAL oForm, oPanel, oFont, oFontB, oFontTit, oFontIco, oLbl
    LOCAL nAncho := 1000, nMargen := 24, nRen, nAlto, nY, nFacturas := 0, nTotal := 0
@@ -15273,10 +15271,13 @@ STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
 
    nAlto := 20 + 40 + 10 + nRen + Len( aFilas ) * nRen + 16 + 3 * 27 + 64
 
-   WITH OBJECT oForm := TForm():New( Application:oMainForm )
+   // Depende de la pantalla de Facturas (no del menu): asi Windows la mantiene
+   // siempre encima de ella, aunque otra ventana le quite el foco.
+   WITH OBJECT oForm := TForm():New( oPadre )
       :SetClientSize( nAncho, nAlto )
       :cText     := "Timbrar facturas"
       :lCentered := .T.
+      :OnClose   := {|| h[ "cerrar" ] }   // Alt+F4 no la cierra a medio timbrado
       :lSysMenu  := .F.      // sin X: se cierra con el botón al terminar
       :Create()
    END
@@ -15337,12 +15338,28 @@ STATIC FUNCTION OG_AvanceCrear( oHist, aSelected )
    END
 
    h[ "form" ]   := oForm
+   h[ "padre" ]  := oPadre
    h[ "filas" ]  := aFilas
    h[ "cerrar" ] := .F.
    oForm:Show()
+   oPadre:Disable()          // Facturas no se usa ni se cierra mientras se timbra
    ProcessMessages()
 
 RETURN h
+
+//------------------------------------------------------------------------------
+// Cierra la ventana de avance. Facturas se habilita ANTES de cerrarla: si no,
+// Windows activa otra ventana.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_AvanceCerrar( h )
+
+   IF HB_ISHASH( h )
+      h[ "cerrar" ] := .T.
+      h[ "padre" ]:Enable()
+      h[ "form" ]:End()
+   ENDIF
+
+RETURN NIL
 
 //------------------------------------------------------------------------------
 STATIC FUNCTION OG_AvanceCelda( oForm, nX, nY, nAncho, nAlto, cTexto, oFont, nColor, lDerecha )
@@ -15376,6 +15393,7 @@ STATIC FUNCTION OG_AvanceEstado( h, n, cEstado )
    aF := h[ "filas" ][ n ]
    DO CASE
    CASE cEstado == "TIMBRANDO"
+      h[ "padre" ]:Disable()     // un mensaje de error de la anterior la habilita al cerrarse
       aF[ 6 ]:nClrText := RGB( 0, 70, 200 )
       aF[ 6 ]:cText    := "TIMBRANDO..."
    CASE cEstado == "TIMBRADO"
@@ -15418,6 +15436,8 @@ STATIC FUNCTION OG_AvanceTerminar( h, nOk, nTotalOk, nFallas, lApagar )
    h[ "resumen" ]:cText    := cTexto
    h[ "resumen" ]:Refresh()
    h[ "boton" ]:lEnabled   := .T.
+   h[ "padre" ]:Disable()
+   h[ "form" ]:SetFocus()
    h[ "boton" ]:SetFocus()
    ProcessMessages()
 
@@ -15429,7 +15449,7 @@ STATIC FUNCTION OG_AvanceTerminar( h, nOk, nTotalOk, nFallas, lApagar )
          EXIT
       ENDIF
    ENDDO
-   h[ "form" ]:End()
+   OG_AvanceCerrar( h )
 
 RETURN NIL
 

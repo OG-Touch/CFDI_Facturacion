@@ -30,7 +30,10 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
      RETURN .F.
   ENDIF
 
-  Wait_On( "Preparando y Creando archivo XML..")
+  // Timbrar varias: sin avisos, la ventana de avance muestra el estado.
+  IF !TimbrarSilencioso()
+     Wait_On( "Preparando y Creando archivo XML..")
+  ENDIF
   WITH OBJECT oSQLComplePagos:= TSQLQuery():New()
        :nCursorType:= adOpenDynamic
        :nLockType  := adLockOptimistic
@@ -2038,7 +2041,9 @@ FUNCTION FechaEmisionAlDia( Self )
      RETURN .F.
   ENDIF
 
-  Wait_On( "Timbrando Factura.. Por Favor Espere.." )
+  IF !TimbrarSilencioso()
+     Wait_On( "Timbrando Factura.. Por Favor Espere.." )
+  ENDIF
   RETURN .T.
 
 /*-----------------------------------------------------------------------------------------------*/
