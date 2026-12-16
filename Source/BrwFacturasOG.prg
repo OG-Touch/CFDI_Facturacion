@@ -8811,23 +8811,37 @@ METHOD CrearFacturaGlobal(cFormaDePago) CLASS TFormFacturasOG
 
 //------------------------------------------------------------------------------
 METHOD FacturasPorLotesKilos()  CLASS TFormFacturasOG
-  LOCAL aVenta, nCredito := 0, nDebito := 0
+  LOCAL aVenta, nCredito := 0, nDebito := 0, nFuera := 0, cFuera := ""
 
   // aCredito y aDebito son copias de TODAS las ventas: su Len() no dice si hay
   // de cada tarjeta (creaba una factura vacia). Se cuentan las de la lista, con
-  // el mismo criterio que FacturaGlobalPorKilos().
+  // el mismo criterio que FacturaGlobalPorKilos(): OG_VentaPorKilos().
+  // Devuelve NIL si no creo nada (la lista se queda en pantalla).
   FOR EACH aVenta IN ::oBrwNotasDeVenta:aArrayData
-      IF aVenta[6]="Credito"
+      IF ! OG_VentaPorKilos( aVenta )
+         ++nFuera
+         IF nFuera <= 15
+            cFuera += IIF( nFuera > 1, ", ", "" ) + AllTrim( hb_ValToStr( aVenta[2] ) )
+         ENDIF
+      ELSEIF aVenta[6]="Credito"
          ++nCredito
-      ELSEIF aVenta[6]="Debito"
+      ELSE
          ++nDebito
       ENDIF
   NEXT
 
   IF nCredito == 0 .AND. nDebito == 0
-     MsgStop( "No hay ventas por kilos con tarjeta de crédito o débito en la lista."+CRLF+;
-              "No se creó ninguna factura.", "Oregano-CFDI" )
-     RETURN .F.
+     AvisoGrande( "No hay ventas por kilos con tarjeta de crédito o débito en la lista."+CRLF+;
+                  "No se creó ninguna factura.", "Global por kilos" )
+     RETURN NIL
+  ENDIF
+
+  IF nFuera > 0
+     IF ! PreguntaGrande( "Estas ventas no tienen kilos o importe por facturar y NO se van a incluir:"+CRLF+CRLF+;
+                          cFuera + IIF( nFuera > 15, " y " + hb_NToS( nFuera - 15 ) + " más", "" )+CRLF+CRLF+;
+                          "¿Crear la factura con las demás?", "Global por kilos" )
+        RETURN NIL
+     ENDIF
   ENDIF
 
   IF nCredito > 0
@@ -9000,7 +9014,8 @@ METHOD FacturaGlobalPorKilos(cFormaDePago) CLASS TFormFacturasOG
            aNotasDeVenta:= {}
            nLenArray:= Len( ::oBrwNotasDeVenta:aArrayData )
            FOR nn:= 1 TO nLenArray
-               IF ::oBrwNotasDeVenta:aArrayData[nn,6]="Credito"
+               IF ::oBrwNotasDeVenta:aArrayData[nn,6]="Credito" .AND. ;
+                  OG_VentaPorKilos( ::oBrwNotasDeVenta:aArrayData[nn] )
                   AAdd(aNotasDeVenta, ;
                        { ::oBrwNotasDeVenta:aArrayData[nn,1],;
                          ::oBrwNotasDeVenta:aArrayData[nn,2],;
@@ -9022,7 +9037,8 @@ METHOD FacturaGlobalPorKilos(cFormaDePago) CLASS TFormFacturasOG
            aNotasDeVenta:= {}
            nLenArray:= Len( ::oBrwNotasDeVenta:aArrayData )
            FOR nn:= 1 TO nLenArray
-               IF ::oBrwNotasDeVenta:aArrayData[nn,6]="Debito"
+               IF ::oBrwNotasDeVenta:aArrayData[nn,6]="Debito" .AND. ;
+                  OG_VentaPorKilos( ::oBrwNotasDeVenta:aArrayData[nn] )
                   AAdd(aNotasDeVenta, ;
                        { ::oBrwNotasDeVenta:aArrayData[nn,1],;
                          ::oBrwNotasDeVenta:aArrayData[nn,2],;
@@ -10600,7 +10616,9 @@ METHOD BtnSaveKilosClick( oSender ) CLASS TFormFacturasOG
   // 4. Procesamiento por Lotes (Optimización de flujos de salida rápida)
   IF ::oChkPorKilos:lChecked
 
-     ::FacturasPorLotesKilos()
+     IF ::FacturasPorLotesKilos() == NIL   // no se creo nada: se queda la lista
+        RETURN .F.
+     ENDIF
 
      // Limpieza y reseteo de controles de interfaz por Lote
      ::oED_FechaNotasVenta:Value := CToD("  /  /    ")
@@ -15428,6 +15446,23 @@ STATIC FUNCTION OG_NombreFormaPago( xClave )
                  "SELECT nombre_pago FROM cat_formaspago WHERE id_formaspago=?", cClave ) )
 
 RETURN Upper( IIF( HB_ISCHAR( cNombre ) .AND. ! Empty( cNombre ), AllTrim( cNombre ), cClave ) )
+
+//------------------------------------------------------------------------------
+// Renglon de la lista que va en la global por kilos: tarjeta de credito o
+// debito, con kilos (12 total, 13 por facturar) e importe (8). Las ventas
+// normales quedaban como renglones en cero.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_VentaPorKilos( aVenta )
+
+   IF Len( aVenta ) < 13 .OR. ! HB_ISCHAR( aVenta[6] )
+      RETURN .F.
+   ENDIF
+   IF ! ( aVenta[6]="Credito" .OR. aVenta[6]="Debito" )
+      RETURN .F.
+   ENDIF
+
+RETURN StrValueField( aVenta[8] ) > 0 .AND. ;
+       ( StrValueField( aVenta[12] ) > 0 .OR. StrValueField( aVenta[13] ) > 0 )
 
 //------------------------------------------------------------------------------
 // Siguiente folio de factura: el mayor entre el contador de la empresa y el
