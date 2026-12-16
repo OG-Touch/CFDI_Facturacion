@@ -941,6 +941,7 @@ METHOD ReConectar( cArgument ) CLASS TMariaDBDataSource
    LOCAL lSuccess := .F.
    LOCAL nIntento := 0
    LOCAL cError   := ""
+   LOCAL cAviso   // servidor y base: hay dos conexiones (la de facturacion y la de Oregano Touch)
 
    //--------------------------------------------------------------------------
    // Protección contra llamadas recursivas.
@@ -950,6 +951,8 @@ METHOD ReConectar( cArgument ) CLASS TMariaDBDataSource
    ENDIF
 
    ::lReconectando := .T.
+   cAviso := "Servidor: " + AllTrim( hb_ValToStr( ::cHost ) ) + "  Base: " + AllTrim( hb_ValToStr( ::cDataBase ) ) + ;
+             "  Error: " + hb_NToS( ::nLastError ) + "  (30 intentos)"
 
    //--------------------------------------------------------------------------
    // Descripción de la operación.
@@ -978,7 +981,7 @@ METHOD ReConectar( cArgument ) CLASS TMariaDBDataSource
    //--------------------------------------------------------------------------
    // Informar al usuario.
    //--------------------------------------------------------------------------
-   WaitOnMeter("Reconectando.. Se haran 30 Intentos de reconexión","Conexión perdida..", 30 )
+   WaitOnMeter( cAviso,"Conexión perdida..", 30 )
 
    ProcessMessages()
 
