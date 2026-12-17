@@ -575,7 +575,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
 
    LOCAL nResult1
    LOCAL nResult2
-   LOCAL hRes, aFact, cRFCReceptor, nTotal
+   LOCAL hRes, aFact, cRFCReceptor, nTotal, cFolioOrig, cNotasCxC
 
    // =========================================================================
    // PAGO
@@ -649,6 +649,20 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    IF At( "-", cUUID ) == 0
 
       MsgStop( "El UUID del Complemento no es válido." )
+      RETURN NIL
+
+   ENDIF
+
+   // El pago ya apunta al REP sustituto: aqui se cancelaria el nuevo, no el
+   // original. Primero se cancela el original, con motivo 01.
+   cFolioOrig := REPOriginalVigenteCxC( cUUID )
+   IF ! Empty( cFolioOrig )
+
+      MsgStop( "Este pago ya tiene un REP sustituto, y el REP original (folio " + cFolioOrig + ;
+               ") sigue vigente." + CRLF + CRLF + ;
+               "Desde aquí se cancelaría el sustituto, no el original." + CRLF + CRLF + ;
+               "Cancele el folio " + cFolioOrig + " en Facturas, con motivo 01.", ;
+               "Cancelación de Complemento de Pago" )
       RETURN NIL
 
    ENDIF
@@ -810,6 +824,23 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    // CANCELACION FISCAL CONFIRMADA.
    // AHORA Y SOLO AHORA TOCAMOS CxC.
    // =========================================================================
+   AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+      "UPDATE facturas_historico SET estatus='X', vigente='X' WHERE id_empresa=? AND uuid=?", ;
+      AppData:cIDCompany, cUUID ) )
+
+   // Motivo 01: el pago sigue valido, lo ampara el sustituto. No se revierte.
+   IF cMotivo == "01"
+
+      cNotasCxC := AplicarCancelacionCxC( cUUID, cMotivo )
+      ::oBtnCancelarComplemento:lEnabled := .F.
+
+      MsgInfo( "El Complemento de Pago fue cancelado por sustitución (motivo 01)." + ;
+               CRLF + CRLF + "UUID: " + cUUID + CRLF + cNotasCxC, ;
+               "Cancelación terminada" )
+      RETURN NIL
+
+   ENDIF
+
    IF ! CancelarPagoCxC( ;
       ::nIdPago, ;
       "CANCELACION FISCAL UUID " + cUUID, ;

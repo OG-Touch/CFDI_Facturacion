@@ -656,6 +656,7 @@ FUNCTION AmbienteVirtualXML( cAmbiente )
 // CFDI relacionado; tipo_relacion_cfdi). Se buscan los renglones con uuid = CFDI
 // a cancelar y relacion 04, y se toma el UUID del documento nuevo en
 // facturas_historico, solo si esta timbrado y vigente.
+// REP sustituto: la liga esta en facturas_historico.cfdi_sustituye.
 //
 // Uno: se confirma. Varios: lista para elegir. Ninguno: se avisa que primero se
 // timbre la sustituta con relacion 04.
@@ -663,7 +664,7 @@ FUNCTION AmbienteVirtualXML( cAmbiente )
 //------------------------------------------------------------------------------
 FUNCTION PedirUUIDSustituto( cUUIDOriginal )
 
-   LOCAL cSQL, aDocs, hDoc, aValidos, aLista, nOpcion, nPendientes
+   LOCAL cSQL, aDocs, aREPs, hDoc, aValidos, aLista, nOpcion, nPendientes
    LOCAL cUUIDDoc, cEstatus, cVigente
    LOCAL bFec := {| x | IIF( ValType( x ) == "D", DToC( x ), AllTrim( hb_ValToStr( x ) ) ) }
    LOCAL bImp := {| x | AllTrim( Transform( IIF( ValType( x ) == "N", x, Val( hb_ValToStr( x ) ) ), "999,999,999.99" ) ) }
@@ -694,6 +695,20 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
 
    IF ! HB_ISARRAY( aDocs )
       aDocs := {}
+   ENDIF
+
+   // REP sustitutos generados desde Cuentas por Cobrar.
+   IF ColumnaCfdiSustituye() == .T.
+      aREPs := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+                  "SELECT folio_factura, fecha_factura, uuid AS uuid_nuevo, estatus, vigente, " + ;
+                  "total, nom_cliente FROM facturas_historico " + ;
+                  "WHERE id_empresa=? AND cfdi_sustituye=? ORDER BY fecha_factura, folio_factura", ;
+                  AppData:cIDCompany, cUUIDOriginal ) )
+      IF HB_ISARRAY( aREPs )
+         FOR EACH hDoc IN aREPs
+            AAdd( aDocs, hDoc )
+         NEXT
+      ENDIF
    ENDIF
 
    // Solo los timbrados y vigentes, y nunca el mismo CFDI que se cancela.
@@ -963,12 +978,13 @@ FUNCTION CancelacionEnProceso( cUUID )
 // RevisarCancelacionPendiente, para que los dos caminos hagan lo mismo:
 //   - REP (tipo P): CancelarPagoCxC de cada pago CxC del complemento (revierte
 //     abonos y reconstruye el maestro). Motivo 01 (sustitucion): no se revierte.
+//     Tampoco, con cualquier motivo, si el pago ya lo ampara otro REP.
 //   - Factura / NC: CancelarFacturaCxC (empresas con CxC en uso, CxCEnUso()).
 // Regresa las notas para el usuario ("" si no hubo nada que hacer).
 //------------------------------------------------------------------------------
 FUNCTION AplicarCancelacionCxC( cUUID, cMotivo )
    LOCAL aFac, hFac, cTipo, aPagos, hPago, nIdPago, cErrCxC, cNotas := ""
-   LOCAL nRevertidos
+   LOCAL nRevertidos, xUUIDPago
 
    cUUID   := AllTrim( hb_ValToStr( cUUID ) )
    cMotivo := AllTrim( hb_ValToStr( cMotivo ) )
@@ -983,6 +999,13 @@ FUNCTION AplicarCancelacionCxC( cUUID, cMotivo )
    cTipo := Upper( AllTrim( hb_ValToStr( HB_HGetDef( hFac, "tipo_comprobante", "" ) ) ) )
 
    IF cTipo == "P"
+      // Por si al timbrar el sustituto no se pudo pasar el pago al UUID nuevo.
+      IF cMotivo == "01"
+         xUUIDPago := SustitutoTimbradoDe( cUUID )
+         IF !Empty( xUUIDPago )
+            ActualizarPagosCxCDeREP( xUUIDPago, .F. )
+         ENDIF
+      ENDIF
       aPagos := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
                    "SELECT DISTINCT id_pago_cxc FROM det_complemento_pagos " + ;
                    "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=? AND id_pago_cxc > 0", ;
@@ -990,7 +1013,14 @@ FUNCTION AplicarCancelacionCxC( cUUID, cMotivo )
       IF HB_ISARRAY( aPagos )
          FOR EACH hPago IN aPagos
             nIdPago := CancelarNumero( hPago[ "id_pago_cxc" ] )
-            IF cMotivo == "01"
+            xUUIDPago := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                            "SELECT uuid_pago FROM mov_clientes_pagos WHERE id_empresa=? AND id_pago=?", ;
+                            AppData:cIDCompany, nIdPago ) )
+            xUUIDPago := IIF( HB_ISCHAR( xUUIDPago ), AllTrim( xUUIDPago ), "" )
+            IF !Empty( xUUIDPago ) .AND. !( Upper( xUUIDPago ) == Upper( cUUID ) )
+               cNotas += CRLF + "Pago CxC " + hb_NToS( nIdPago ) + ": lo ampara otro REP (" + xUUIDPago + "), " + ;
+                         "los abonos NO se revirtieron."
+            ELSEIF cMotivo == "01"
                cNotas += CRLF + "Pago CxC " + hb_NToS( nIdPago ) + ": motivo 01 (sustitución), " + ;
                          "los abonos NO se revirtieron."
             ELSEIF !CancelarPagoCxC( nIdPago, "CANCELACION FISCAL UUID " + cUUID, .T. )

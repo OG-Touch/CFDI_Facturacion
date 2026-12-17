@@ -4224,6 +4224,8 @@ RETURN .T.
 //
 // Idempotente: solo cambia pagos en 'COMPLEMENTO GENERADO'. Un pago ya
 // TIMBRADO con el mismo UUID no se toca ni se avisa.
+// REP sustituto (cfdi_sustituye): ademas pasa al UUID nuevo los pagos TIMBRADO
+// que tienen el UUID del REP original.
 // NO genera ABONO, NO modifica saldos ni mov_clientes_maestro.
 //
 // lAvisar: .T. muestra MsgStop/MsgInfo si algo no se pudo marcar.
@@ -4234,6 +4236,7 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
    LOCAL aREP, hREP, cFolio, xFechaTim, aPagos, hPago, nIdPago
    LOCAL cSQL, aEstado, cEstatus, cUUIDPago
    LOCAL aAvisos := {}, cAvisos := ""
+   LOCAL cOriginal, cSiguen
 
    lAvisar := ( lAvisar == .T. )
    cUUID   := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
@@ -4271,11 +4274,17 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
       RETURN .T.   // complemento manual: sin liga a CxC
    ENDIF
 
+   // REP sustituto: UUID del REP original ("" si no es sustituto).
+   cOriginal := CfdiSustituyeDe( AppData:cIdCompany, hREP[ "folio_factura" ] )
+   cOriginal := IIF( HB_ISCHAR( cOriginal ), cOriginal, "" )
+   cSiguen   := IIF( Empty( cOriginal ), "siguen como COMPLEMENTO GENERADO.", ;
+                                         "siguen con el UUID del REP original." )
+
    IF !AppData:oMySQLMain:BeginTrans()
       IF lAvisar
          MsgStop( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
                   "iniciar la transacción para marcar sus pagos de Cuentas por Cobrar como TIMBRADO." + CRLF + CRLF + ;
-                  "Los pagos siguen como COMPLEMENTO GENERADO.", "Complemento de Pago" )
+                  "Los pagos " + cSiguen, "Complemento de Pago" )
       ENDIF
       RETURN .F.
    ENDIF
@@ -4289,15 +4298,16 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
 
       cSQL := AppData:oMySQLMain:BuildSQLSt( ;
                  "UPDATE mov_clientes_pagos SET uuid_pago=?, fecha_timbrado=?, estatus='TIMBRADO' " + ;
-                 "WHERE id_empresa=? AND id_pago=? AND estatus='COMPLEMENTO GENERADO'", ;
-                 cUUID, xFechaTim, AppData:cIdCompany, nIdPago )
+                 "WHERE id_empresa=? AND id_pago=? AND ( estatus='COMPLEMENTO GENERADO' " + ;
+                 "OR ( ?<>'' AND estatus='TIMBRADO' AND UPPER(TRIM(uuid_pago))=? ) )", ;
+                 cUUID, xFechaTim, AppData:cIdCompany, nIdPago, cOriginal, Upper( cOriginal ) )
       IF !AppData:oMySQLMain:Execute( cSQL )
          AppData:oMySQLMain:RollBackTrans()
          IF lAvisar
             MsgStop( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
                      "actualizar el pago CxC No. " + hb_NToS( nIdPago ) + "." + CRLF + CRLF + ;
-                     "Ningún pago de este complemento se marcó como TIMBRADO; siguen como " + ;
-                     "COMPLEMENTO GENERADO." + CRLF + AppData:oMySQLMain:cLastError, "Complemento de Pago" )
+                     "Ningún pago de este complemento se actualizó; " + cSiguen + CRLF + ;
+                     AppData:oMySQLMain:cLastError, "Complemento de Pago" )
          ENDIF
          RETURN .F.
       ENDIF
@@ -4327,7 +4337,7 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
       IF lAvisar
          MsgStop( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
                   "confirmar la actualización de sus pagos de Cuentas por Cobrar." + CRLF + CRLF + ;
-                  "Los pagos siguen como COMPLEMENTO GENERADO.", "Complemento de Pago" )
+                  "Los pagos " + cSiguen, "Complemento de Pago" )
       ENDIF
       RETURN .F.
    ENDIF
@@ -4440,15 +4450,12 @@ FUNCTION RevisarREPSustituirCxC( cUUID )
 // Si la base aun no tiene la columna no puede haber sustitutos: regresa "".
 //------------------------------------------------------------------------------
 FUNCTION CfdiSustituyeDe( cIdEmpresa, cFolio )
-   LOCAL xUUID, nCol
+   LOCAL xUUID, lCol := ColumnaCfdiSustituye()
 
-   nCol := AppData:oMySQLMain:QueryValue( ;
-              "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() " + ;
-              "AND table_name='facturas_historico' AND column_name='cfdi_sustituye'" )
-   IF nCol == NIL
+   IF lCol == NIL
       RETURN NIL
    ENDIF
-   IF Val( hb_ValToStr( nCol ) ) == 0
+   IF ! lCol
       RETURN ""
    ENDIF
 
@@ -4458,6 +4465,50 @@ FUNCTION CfdiSustituyeDe( cIdEmpresa, cFolio )
                "SELECT CONCAT('|',COALESCE(MAX(cfdi_sustituye),'')) FROM facturas_historico " + ;
                "WHERE id_empresa=? AND folio_factura=?", cIdEmpresa, cFolio ) )
    RETURN IIF( HB_ISCHAR( xUUID ) .AND. Left( xUUID, 1 ) == "|", AllTrim( SubStr( xUUID, 2 ) ), NIL )
+
+//------------------------------------------------------------------------------
+// ¿Existe facturas_historico.cfdi_sustituye? NIL si no se pudo consultar.
+//------------------------------------------------------------------------------
+FUNCTION ColumnaCfdiSustituye()
+   LOCAL nCol := AppData:oMySQLMain:QueryValue( ;
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() " + ;
+                    "AND table_name='facturas_historico' AND column_name='cfdi_sustituye'" )
+   RETURN IIF( nCol == NIL, NIL, Val( hb_ValToStr( nCol ) ) > 0 )
+
+//------------------------------------------------------------------------------
+// UUID del REP sustituto TIMBRADO y vigente del REP cUUID ("" si no hay).
+//------------------------------------------------------------------------------
+FUNCTION SustitutoTimbradoDe( cUUID )
+   LOCAL xUUID
+   IF !( ColumnaCfdiSustituye() == .T. )
+      RETURN ""
+   ENDIF
+   xUUID := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT uuid FROM facturas_historico WHERE id_empresa=? AND cfdi_sustituye=? " + ;
+               "AND estatus='T' AND COALESCE(vigente,'')<>'X' AND COALESCE(uuid,'')<>'' LIMIT 1", ;
+               AppData:cIdCompany, cUUID ) )
+   RETURN IIF( HB_ISCHAR( xUUID ), AllTrim( xUUID ), "" )
+
+//------------------------------------------------------------------------------
+// Si el REP cUUID es un sustituto y el REP original sigue vigente, folio del
+// original; "" si no.
+//------------------------------------------------------------------------------
+FUNCTION REPOriginalVigenteCxC( cUUID )
+   LOCAL xFolio, cOriginal
+   xFolio := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                "SELECT folio_factura FROM facturas_historico WHERE id_empresa=? AND uuid=? LIMIT 1", ;
+                AppData:cIdCompany, cUUID ) )
+   IF ! HB_ISCHAR( xFolio )
+      RETURN ""
+   ENDIF
+   cOriginal := CfdiSustituyeDe( AppData:cIdCompany, xFolio )
+   IF ! HB_ISCHAR( cOriginal ) .OR. Empty( cOriginal )
+      RETURN ""
+   ENDIF
+   xFolio := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                "SELECT folio_factura FROM facturas_historico WHERE id_empresa=? AND uuid=? " + ;
+                "AND estatus='T' AND COALESCE(vigente,'')<>'X' LIMIT 1", AppData:cIdCompany, cOriginal ) )
+   RETURN IIF( HB_ISCHAR( xFolio ), AllTrim( xFolio ), "" )
 
 //------------------------------------------------------------------------------
 // Candado de las OPERACIONES de CxC (abonos, complementos, cancelaciones).
