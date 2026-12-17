@@ -383,6 +383,12 @@ METHOD BrwPagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, hDC, aRe
       RETURN Nil
    ENDIF
 
+   // Celda seleccionada: se dejan los colores de la seleccion (letra blanca
+   // sobre azul). Con el fondo rosa o la letra gris la letra blanca no se veia.
+   IF lHighLite
+      RETURN Nil
+   ENDIF
+
    // Solo remisiones: en gris (no entra al complemento).
    IF ::oMemPagos:pg_sel == "-"
       nClrText := RGB( 140, 140, 140 )
