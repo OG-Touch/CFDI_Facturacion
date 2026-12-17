@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-15. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-17. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -112,6 +112,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   etiqueta sigue diciendo "Del 01/12 al 14/12 · 1 remisión" aunque la búsqueda ignora las fechas.
   **Hechos:** vencida y liquidada en CxC → PAGADA verde, fuera de Vencidas (3f26380; pagada sin vencer sigue
   PENDIENTE = pendiente de facturar); línea "Folio B00028583 · todas las fechas" (8616a16). Probados en pruebas.
+- **Agregados al exe (17-dic, compilan):** ventana de abonos con "Aplicar y timbrar" / "Aplicar sin timbrar" (d842422);
+  Cobranza PPD se queda en el complemento timbrado (411d5e1); la lista de facturas de la NC incluye PUE y liquidadas,
+  saldo 0.00, las 500 más recientes (c66a271). NC a factura PUE: con el exe anterior se puede escribiendo el folio.
+  No resta las NC anteriores de la misma factura PUE.
 - **Exe nuevo para MOEL — LISTO para instalar** (B00044570 liquidada y parcialidad 8890f2e ya hechos). Lleva:
   búsqueda por folio (Remisiones, CxC, Cobranza PPD), botón Abonos con cursor en la remisión, abonos sumando,
   PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema, la parcialidad sin cancelados y
@@ -315,12 +319,15 @@ Mismo pago y mismos abonos de CxC (no se crea otro pago); saldo anterior 7,081.8
 después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 1. Paso 22 de ModEstructuraBD: `facturas_historico.cfdi_sustituye` — hecho (ff35c40).
 2. Generar el sustituto desde el detalle del pago (pago TIMBRADO: el botón dice "Generar REP sustituto") — hecho y
-   compila (679712c); falta probarlo en la copia de MOEL. El timbrado del sustituto está **bloqueado** en
-   FechaEmisionAlDia (Mod_Cfdi40) hasta el paso 3. Un sustituto sin timbrar se puede descartar.
+   probado en la copia de MOEL (679712c). Un sustituto sin timbrar se puede descartar.
    Falta reaplicar el pago (B00047395, opción B): en espera de confirmar el reparto correcto del pago 11.
-3. XML con CfdiRelacionados 04 (VirtualXML y SW) y quitar el bloqueo del paso 2.
-4. Al timbrar: el pago pasa al UUID nuevo; motivo 01 encuentra el sustituto por `cfdi_sustituye`.
-5. Pruebas en el ambiente de pruebas.
+3. XML con CfdiRelacionados 04 (VirtualXML y SW) — hecho (7e9b395), timbrado en pruebas con VirtualXML (B00047774).
+4. Al timbrar, el pago pasa al UUID nuevo; "Cancelar complemento" del pago se niega y nombra el folio original; motivo 01
+   encuentra el sustituto por `cfdi_sustituye` y no revierte abonos — hecho, compila (7dd241c).
+5. Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
+   el saldo no cambia). Después **quitar el bloqueo de producción** en FechaEmisionAlDia (Mod_Cfdi40): mientras esté, en
+   MOEL el sustituto se genera pero no se timbra.
+6. Pendiente menor: la pregunta del sustituto dice "saldos corregidos por las NC" aunque la empresa esté en TOTAL.
 
 **REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — OPCIÓN B elegida por la contadora (2026-12-05):
 el pago 11 (01/12, 3,499.45 = total de B00046224) se aplicó 3,454.22 a B00046475 y 45.23 a B00046224.
