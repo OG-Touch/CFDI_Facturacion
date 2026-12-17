@@ -80,6 +80,7 @@ CLASS TFormDetalleDR FROM TDarkForm
    DATA lRemisionNC     INIT .F.
 
    DATA cIdCliente INIT ""
+   DATA cAvisoSinCxC INIT ""   // folio ya avisado de que la NC no afecta CxC (no repetir)
    DATA lConConcepto    INIT .F.   // NC con concepto e importe (SIA, Remisiones)
    DATA lCxC            INIT .F.   // se consulta CxC (solo con concepto y CxCEnUso)
    DATA lCambiosDR       INIT .F.  // se agrego o quito un renglon (para cerrar con la X)
@@ -569,6 +570,7 @@ METHOD AddNewDR( oSender ) CLASS TFormDetalleDR
    // Limpiar datos del documento relacionado.
    // ---------------------------------------------------------------
    ::nIdFilaCxC := 0
+   ::cAvisoSinCxC := ""
 
    ::oED_FolioFacDR:Value     := ""
    ::oNE_FechaFactura:Value   := NIL
@@ -944,7 +946,8 @@ METHOD BuscarFactura( cFolio ) CLASS TFormDetalleDR
       IF ! Empty( aCargo )
          ::nIdFilaCxC         := aCargo[1]["id_fila"]
          ::oNE_SaldoCxC:Value := aCargo[1]["saldo_documento"]
-      ELSE
+      ELSEIF !( ::cAvisoSinCxC == cFolio )
+         ::cAvisoSinCxC := cFolio
          MsgInfo( "Esta nota de crédito no afectará Cuentas por Cobrar." + CRLF + CRLF + ;
                   "La factura " + cFolio + " no tiene saldo pendiente en CxC " + ;
                   "(es PUE, ya está liquidada o no tiene cargo).", ;
@@ -1304,6 +1307,18 @@ METHOD SeleccionarDocumentoCxC() CLASS TFormDetalleDR
 
    // Posición 1 = id_fila del CARGO original en CxC.
    nIdFilaCxC := aSeleccionados[1,1]
+
+   // Factura sin saldo en CxC (PUE o liquidada): igual que escribir su folio.
+   IF ! ::lRemisionNC .AND. nIdFilaCxC == 0
+      ::oED_FolioFacDR:Value := DR_Txt( aSeleccionados[1,2] )
+      ::oNE_AplicarCxC:Value := 0
+      IF ::BuscarFactura( DR_Txt( aSeleccionados[1,2] ) )
+         ::oED_TipoRelacionDR:SetFocus( .T. )
+         RETURN .T.
+      ENDIF
+      ::oED_FolioFacDR:SetFocus( .T. )
+      RETURN .F.
+   ENDIF
 
    IF !::CargarDocumentoCxC( nIdFilaCxC )
 

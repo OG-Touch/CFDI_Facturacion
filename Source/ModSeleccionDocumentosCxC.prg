@@ -70,6 +70,9 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
    LOCAL cOrigen   := Upper( AllTrim( ::cOrigen ) )
    LOCAL aTmp      := {}
    LOCAL hDoc
+   LOCAL hConCargo := {=>}
+   LOCAL cUUID
+   LOCAL xTotal
 
    IF Empty( AllTrim( ::cCVE_Cliente ) )
 
@@ -128,7 +131,50 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
          hDoc["id_fila"], ;
          hDoc["uuid"] } )
 
+      IF HB_ISCHAR( hDoc["uuid"] )
+         hConCargo[ Upper( AllTrim( hDoc["uuid"] ) ) ] := .T.
+      ENDIF
+
    NEXT
+
+   // NC de factura: también las facturas timbradas del cliente sin saldo en CxC
+   // (PUE o ya liquidadas), con saldo 0 e id_fila 0: la NC las relaciona pero
+   // no afecta CxC. Las 500 más recientes; las anteriores, escribiendo el folio.
+   // Sin JOIN: las tablas pueden tener collations distintas.
+   IF cOrigen == "FACTURA"
+
+      aTmp := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT folio_factura,fecha_factura,total,uuid " + ;
+         "FROM facturas_historico " + ;
+         "WHERE id_empresa=? AND id_cliente=? AND estatus='T' " + ;
+         "AND uuid IS NOT NULL AND uuid<>'' " + ;
+         "AND COALESCE(tipo_comprobante,'I')='I' " + ;
+         "ORDER BY fecha_factura DESC,folio_factura DESC LIMIT 500", ;
+         AppData:cIDCompany, AllTrim( ::cCVE_Cliente ) ) )
+
+      IF HB_ISARRAY( aTmp )
+         FOR EACH hDoc IN aTmp
+            cUUID := Upper( AllTrim( hb_ValToStr( hDoc["uuid"] ) ) )
+            IF ! HB_HHasKey( hConCargo, cUUID )
+               xTotal := hDoc["total"]
+               IF ! HB_ISNUMERIC( xTotal )
+                  xTotal := Val( hb_ValToStr( xTotal ) )
+               ENDIF
+               AAdd( ::aDocumentos, { hDoc["fecha_factura"], hDoc["folio_factura"], ;
+                                      xTotal, 0, "N", 0, hDoc["uuid"] } )
+            ENDIF
+         NEXT
+      ENDIF
+
+      ASort( ::aDocumentos,,, {| a, b | ;
+             IIF( HB_ISDATE( a[ 1 ] ), DToS( a[ 1 ] ), "" ) + hb_ValToStr( a[ 2 ] ) > ;
+             IIF( HB_ISDATE( b[ 1 ] ), DToS( b[ 1 ] ), "" ) + hb_ValToStr( b[ 2 ] ) } )
+
+      ::cText           := "SELECCIONE LA FACTURA PARA LA NOTA DE CRÉDITO"
+      ::oLabel1:nWidth  := 690
+      ::oLabel1:cText   := "Facturas del cliente (saldo 0.00 = PUE o ya liquidada)"
+
+   ENDIF
 
    ::oBrwFiltro:aArrayData := ::aDocumentos
    ::oBrwFiltro:Refresh()
