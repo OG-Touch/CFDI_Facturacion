@@ -116,6 +116,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Cobranza PPD se queda en el complemento timbrado (411d5e1); la lista de facturas de la NC incluye PUE y liquidadas,
   saldo 0.00, las 500 más recientes (c66a271). NC a factura PUE: con el exe anterior se puede escribiendo el folio.
   No resta las NC anteriores de la misma factura PUE.
+  Caso B00047376 (PUE, 02/12/2026, 53,767.96, sin cargo en CxC): la contadora hará la NC; falta que avise que timbró.
 - **Exe nuevo para MOEL — LISTO para instalar** (B00044570 liquidada y parcialidad 8890f2e ya hechos). Lleva:
   búsqueda por folio (Remisiones, CxC, Cobranza PPD), botón Abonos con cursor en la remisión, abonos sumando,
   PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema, la parcialidad sin cancelados y
@@ -325,8 +326,8 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 4. Al timbrar, el pago pasa al UUID nuevo; "Cancelar complemento" del pago se niega y nombra el folio original; motivo 01
    encuentra el sustituto por `cfdi_sustituye` y no revierte abonos — hecho, compila (7dd241c).
 5. Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
-   el saldo no cambia). Después **quitar el bloqueo de producción** en FechaEmisionAlDia (Mod_Cfdi40): mientras esté, en
-   MOEL el sustituto se genera pero no se timbra.
+   el saldo no cambia). El bloqueo de producción ya se quitó (17-dic, compila): **no instalar este exe en MOEL hasta
+   ver pasar esa prueba**, porque ahí el sustituto se timbra de verdad.
 6. Pendiente menor: la pregunta del sustituto dice "saldos corregidos por las NC" aunque la empresa esté en TOTAL.
 
 **REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — OPCIÓN B elegida por la contadora (2026-12-05):
