@@ -1960,16 +1960,6 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
                  " sustituye a otro." + CRLF + "No se timbró; intente de nuevo.", "REP sustituto" )
         RETURN .F.
      ENDIF
-     // Temporal: en produccion sigue bloqueado hasta que al timbrar se pase el
-     // pago de CxC al UUID nuevo y la cancelacion con motivo 01 no revierta abonos.
-     IF !Empty( cUUIDSust ) .AND. ;
-        !( AmbienteVirtualXML( PacAmbiente( ::oSQLEmpresas:proveedor_pac ) ) == "demo" )
-        Wait_Off()
-        MsgStop( "El complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + " es un REP SUSTITUTO." + CRLF + CRLF + ;
-                 "En esta versión solo se puede timbrar en el ambiente de pruebas." + CRLF + ;
-                 "Actualice el sistema para timbrarlo.", "REP sustituto" )
-        RETURN .F.
-     ENDIF
   ENDIF
 
   IF ::oSQLHistorico:uuid != NIL .AND. !Empty( AllTrim( ::oSQLHistorico:uuid ) )
