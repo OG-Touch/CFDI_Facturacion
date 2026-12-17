@@ -3611,10 +3611,9 @@ METHOD ImportarTotalCon_ISR( oSender ) CLASS TFormFacturasOG
       ELSE
          RETURN .F.
       ENDIF
-      IF lRefacturar
-         ::ReFacturarVenta_ISR()
-         RETURN .T.
-      ELSE
+      // Contraseña correcta: se libera el ticket y sigue igual que uno sin facturar
+      // (total, forma de pago), sin volver a teclear el folio.
+      IF ! lRefacturar .OR. ! ::ReFacturarVenta_ISR()
          RETURN .F.
       ENDIF
    ELSE
@@ -7728,146 +7727,43 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD ReFacturarVenta_ISR() CLASS TFormFacturasOG
-  LOCAL oSQLPagos,cSQLQuery,lPedirFormaPago,nLenFields,nField,cNameField,nReglon
-  LOCAL nPosField,cValor
+   LOCAL cSQLQuery, cIdUnique, cFolio, cFecha, lOk
 
-  lPedirFormaPago:= .F.
+   // Captura manual: libera el ticket que se acaba de buscar (::oSQLMesas), por su
+   // id_unique. Antes usaba Folio/Fecha de la captura normal, que aquí están en
+   // cero y hoy: la venta se quedaba como facturada. .F. = no se liberó.
+   cIdUnique:= AllTrim( Str( ::oSQLMesas:id_unique ) )
+   cFolio   := AllTrim( Str( ::oSQLMesas:folio_venta ) )
+   cFecha   := DToS( ::oSQLMesas:fecha_venta )
 
-  cSQLQuery:= "UPDATE mesas_formas_pago SET tot_facturado='0' WHERE " + ;
-              "id_empresa='"+::oSQLMesas:id_empresa+"' AND "+;
-              "fecha_venta='"+DToS(::oSQLMesas:fecha_venta)+"' AND "+;
-              "folio_venta='"+AllTrim(str(::oSQLMesas:folio_venta))+"' AND "+;
-              "folio_unique='"+AllTrim(str(::oSQLMesas:id_unique))+"'"
-  AppData:oDSOreGTouch:Execute( cSQLQuery )
+   cSQLQuery:= "UPDATE mesas_formas_pago SET tot_facturado='0' WHERE " + ;
+               "id_empresa='" + ::oSQLMesas:id_empresa + "' AND " + ;
+               "fecha_venta='" + cFecha + "' AND " + ;
+               "folio_venta='" + cFolio + "' AND " + ;
+               "folio_unique='" + cIdUnique + "'"
+   lOk:= AppData:oDSOreGTouch:Execute( cSQLQuery )
 
-  cSQLQuery:= "UPDATE mesas_historico "+;
-              "SET tot_facturado='0',id_cliente='' WHERE " + ;
-              "folio_venta='" + AllTrim( Str(::oED_FolioVenta:Value) ) + "' AND " + ;
-              "fecha_venta='" + DToS( ::oED_FechaVenta:Value ) + "'"
-  AppData:oDSOreGTouch:Execute( cSQLQuery )
+   IF lOk
+      cSQLQuery:= "UPDATE mesas_historico SET tot_facturado='0',id_cliente='' WHERE " + ;
+                  "id_unique='" + cIdUnique + "' AND " + ;
+                  "folio_venta='" + cFolio + "' AND " + ;
+                  "fecha_venta='" + cFecha + "'"
+      lOk:= AppData:oDSOreGTouch:Execute( cSQLQuery )
+   ENDIF
 
-  ::oSQLMesas:RefreshCurrent()
+   // Volver a leer el ticket ya liberado (misma consulta de ImportarTotalCon_ISR).
+   IF lOk
+      ::oSQLMesas:Close()
+      ::oSQLMesas:lOpen:= .T.
+      lOk:= ::oSQLMesas:RecCount() > 0 .AND. ::oSQLMesas:tot_facturado == 0
+   ENDIF
 
-  cSQLQuery:= "SELECT * FROM mesas_formas_pago WHERE "+;
-              "id_empresa='"+::oSQLMesas:id_empresa+"' AND "+;
-              "fecha_venta='"+DToS(::oSQLMesas:fecha_venta)+"' AND "+;
-              "folio_venta='"+AllTrim(str(::oSQLMesas:folio_venta))+"' AND "+;
-              "folio_unique='"+AllTrim(str(::oSQLMesas:id_unique))+"'"
-  oSQLPagos:= AppData:oDSOreGTouch:Query(cSQLQuery)
-  oSQLPagos:nCursorLocation:= adUseClient
-  oSQLPagos:nCursorType:= adOpenDynamic
-  oSQLPagos:nLockType:= adLockOptimistic
-  oSQLPagos:Open()
-  IF oSQLPagos:RecCount()==0
-     IF ::oSQLMesas:tipo_tarjeta=="Debito"
-        ::oED_FormaDePago:Value:= "28"
-        ::oED_FormaDePago:lEnabled:= .F.
-     ELSEIF ::oSQLMesas:tipo_tarjeta=="Credito"
-        ::oED_FormaDePago:Value:= "04"
-        ::oED_FormaDePago:lEnabled:= .F.
-     ELSEIF ::oSQLMesas:tot_cheque > 0
-        ::oED_FormaDePago:Value:= "02"
-        ::oED_FormaDePago:lEnabled:= .F.
-     ELSEIF ::oSQLMesas:tot_transfer > 0
-        ::oED_FormaDePago:Value:= "03"
-        ::oED_FormaDePago:lEnabled:= .F.
-     ELSE
-        ::oED_FormaDePago:Value:= "01"
-        ::oED_FormaDePago:lEnabled:= .F.
-     ENDIF
-     cSQLQuery:= "SELECT nombre_pago FROM cat_formaspago WHERE "+;
-                 "id_formaspago='"+::oED_FormaDePago:value+"'"
-     cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
-     ::oNE_FormaDePago:Value:= cValor
-     RETURN NIL
+   IF ! lOk
+      MsgStop( "No fue posible liberar el ticket " + cFolio + " para volver a facturarlo." + CRLF + ;
+               "Intente de nuevo; si continúa, avise a sistemas.", "Oregano-Software" )
+   ENDIF
 
-  ENDIF
-  ::oMemDSPagos:= TMemDataSet():Create( Self )
-  ::oMemDSPagos:GetStructFrom(oSQLPagos)
-  ::oMemDSPagos:Open()
-
-  oSQLPagos:GoTop()
-  nLenFields:= oSQLPagos:FieldCount()
-  DO WHILE ! oSQLPagos:Eof()
-     ::oMemDSPagos:AddNew()
-     FOR nField:= 1 TO nLenFields
-         cNameField:= oSQLPagos:FieldName( nField )
-         nPosField:= ::oMemDSPagos:FieldPos( cNameField )
-         IF nPosField > 0
-            ::oMemDSPagos:FieldPut( nPosField, oSQLPagos:FieldGet( nField ) )
-         ENDIF
-     NEXT nField
-     ::oMemDSPagos:Update()
-     oSQLPagos:Skip()
-  ENDDO
-   WITH OBJECT TFormPagosMixto():New(Self)
-        ::oMemDSPagos:GoTop()
-        DO WHILE ! ::oMemDSPagos:EOF()
-           AAdd( :oBrwPagosTiques:aArrayData, ;
-                 { ::oMemDSPagos:id_mesa,;
-                   ::oMemDSPagos:folio_venta, ;
-                   ::oMemDSPagos:tot_efectivo, ;
-                   ::oMemDSPagos:tot_tarjetas, ;
-                   ::oMemDSPagos:tot_transfer, ;
-                   0, ;
-                   "N", ;
-                   IF( !Empty(::oMemDSPagos:tipo_tarjeta),;
-                        ::oMemDSPagos:tipo_tarjeta, ;
-                        ::oMemDSPagos:forma_pago), ;
-                   ::oMemDSPagos:tot_facturado, ;
-                   ::oMemDSPagos:id_pago } )
-           ::oMemDSPagos:Skip()
-        ENDDO
-        :ShowModal()
-        IF :nModalResult==mrOK
-           FOR nReglon:= 1 TO :oBrwPagosTiques:nLen
-               IF :oBrwPagosTiques:aArrayData[nReglon,7]=="S"
-                  IF :oBrwPagosTiques:aArrayData[nReglon,3]>0 // EFECTIVO
-                     ::oED_FormaDePago:Value:= "01"
-                     ::oED_FormaDePago:lEnabled:= .F.
-                     ::oED_PropinaDeTarjeta:Value:= 0
-                     ::oED_ComisionTarjeta:Value:= 0
-                     ::oED_PropinaDeTarjeta:lEnabled:= .F.
-                     ::oED_ComisionTarjeta:lEnabled:= .F.
-                  ELSEIF :oBrwPagosTiques:aArrayData[nReglon,4]>0 // TARJETAS
-                     IF :oBrwPagosTiques:aArrayData[nReglon,8]=="Debito"
-                        ::oED_FormaDePago:Value:= "28"
-                        ::oED_FormaDePago:lEnabled:= .F.
-                     ELSEIF :oBrwPagosTiques:aArrayData[nReglon,8]=="Credito"
-                        ::oED_FormaDePago:Value:= "04"
-                        ::oED_FormaDePago:lEnabled:= .F.
-                     ENDIF
-                  ELSEIF :oBrwPagosTiques:aArrayData[nReglon,5]>0 // TRANSFERENCIAS
-                     ::oED_FormaDePago:Value:= "03"
-                     ::oED_FormaDePago:lEnabled:= .F.
-                  ENDIF
-                  cSQLQuery:= "SELECT nombre_pago FROM cat_formaspago WHERE "+;
-                              "id_formaspago='"+::oED_FormaDePago:value+"'"
-                  cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
-                  ::oNE_FormaDePago:Value:= cValor
-
-                  ::oED_TotalVentaOG:Value:= :oBrwPagosTiques:aArrayData[nReglon,6]
-                  ::oED_TotalVentaOG:SetFocus(.T.)
-                  ::oMemDSPagos:GoTop()
-                  DO WHILE !::oMemDSPagos:EoF()
-                     IF :oBrwPagosTiques:aArrayData[nReglon,10]==::oMemDSPagos:id_pago
-                        ::oMemDSPagos:Edit()
-                        ::oMemDSPagos:tot_facturado:= ::oMemDSPagos:tot_facturado + :oBrwPagosTiques:aArrayData[nReglon,6]
-                        ::oMemDSPagos:nombre_mesero:= "*FACTURAR*"
-                        ::oMemDSPagos:UpDate()
-                     ENDIF
-                     ::oMemDSPagos:Skip()
-                  ENDDO
-                  EXIT
-               ENDIF
-           NEXT
-        ELSE
-           ::oED_RFC:SetFocus(.T.)
-           RETURN .F.
-        ENDIF
-   END WITH
-
-RETURN Nil
+RETURN lOk
 
 //------------------------------------------------------------------------------
 METHOD SeguirFacturandoVariosPagos(oSQLPagos) CLASS TFormFacturasOG
