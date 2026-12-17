@@ -3866,36 +3866,41 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          nSaldoInsoluto += nNCAnt
       ENDIF
 
-      // Sustituto con MENOS_NC: el abono guarda el saldo del momento del pago y
-      // no baja con las NC aplicadas despues; se restan aqui. (Con TOTAL las NC
-      // no cuentan en el saldo del REP: no hay nada que restar.)
+      // MENOS_NC: el abono guarda el saldo del momento del pago y no baja con
+      // las NC aplicadas despues (pago registrado y NC hecha antes de generar
+      // el complemento, o sustituto); se restan aqui. (Con TOTAL las NC no
+      // cuentan en el saldo del REP: no hay nada que restar.)
+      IF ! lREPTotal
+         nNCPost := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                      "SELECT COALESCE(SUM(importe_abono),0) FROM mov_clientes_detalle " + ;
+                      "WHERE id_empresa=? AND uuid=? AND tipo_movimiento='ABONO' " + ;
+                      "AND origen='NOTA_CREDITO' AND COALESCE(estatus,'')<>'CANCELADO' AND id_fila>?", ;
+                      AppData:cIdCompany, hApl["uuid"], hApl["id_fila"] ) )
+         nNCPost := Round( CxCNumNC( nNCPost ), 2 )
+         nSaldoAnterior -= nNCPost
+         nSaldoInsoluto -= nNCPost
+      ENDIF
+      nSaldoAnterior := Round( nSaldoAnterior, 2 )
+      nSaldoInsoluto := Round( nSaldoInsoluto, 2 )
+      IF Abs( nSaldoInsoluto ) < 0.01
+         nSaldoInsoluto := 0
+      ENDIF
+
+      IF nSaldoInsoluto < 0
+         AppData:oMySQLMain:RollBackTrans()
+         lTransaccion := .F.
+         Wait_Off()
+         MsgStop( "FACTURA " + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
+                  ": EL PAGO (" + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
+                  ") ES MAYOR QUE EL SALDO DESPUES DE LAS NOTAS DE CREDITO (" + ;
+                  AllTrim( Transform( nSaldoAnterior, "999,999,999.99" ) ) + ")." + CRLF + CRLF + ;
+                  "No se genero el " + IIF( lSustituto, "sustituto", "complemento" ) + ;
+                  ". Revise el pago en Cuentas por Cobrar.", ;
+                  IIF( lSustituto, "REP sustituto", "Complemento de pago" ) )
+         RETURN .F.
+      ENDIF
+
       IF lSustituto
-         IF ! lREPTotal
-            nNCPost := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
-                         "SELECT COALESCE(SUM(importe_abono),0) FROM mov_clientes_detalle " + ;
-                         "WHERE id_empresa=? AND uuid=? AND tipo_movimiento='ABONO' " + ;
-                         "AND origen='NOTA_CREDITO' AND COALESCE(estatus,'')<>'CANCELADO' AND id_fila>?", ;
-                         AppData:cIdCompany, hApl["uuid"], hApl["id_fila"] ) )
-            nNCPost := Round( CxCNumNC( nNCPost ), 2 )
-            nSaldoAnterior -= nNCPost
-            nSaldoInsoluto -= nNCPost
-         ENDIF
-         nSaldoAnterior := Round( nSaldoAnterior, 2 )
-         nSaldoInsoluto := Round( nSaldoInsoluto, 2 )
-
-         IF nSaldoInsoluto < 0
-            AppData:oMySQLMain:RollBackTrans()
-            lTransaccion := .F.
-            Wait_Off()
-            MsgStop( "FACTURA " + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
-                     ": EL PAGO (" + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
-                     ") ES MAYOR QUE EL SALDO DESPUES DE LAS NOTAS DE CREDITO (" + ;
-                     AllTrim( Transform( nSaldoAnterior, "999,999,999.99" ) ) + ")." + CRLF + CRLF + ;
-                     "No se genero el sustituto. Revise el pago en Cuentas por Cobrar.", ;
-                     "REP sustituto" )
-            RETURN .F.
-         ENDIF
-
          cDoctos += CRLF + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
                     ":  anterior " + AllTrim( Transform( nSaldoAnterior, "999,999,999.99" ) ) + ;
                     "   pagado " + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
