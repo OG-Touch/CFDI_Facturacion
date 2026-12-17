@@ -13641,7 +13641,7 @@ RETURN 0
 
 //------------------------------------------------------------------------------
 // Timbrar sin la pregunta de siempre: Registrar abono ya pidio confirmacion
-// (casilla "Generar y timbrar el complemento al terminar").
+// (boton "Aplicar y timbrar").
 //------------------------------------------------------------------------------
 METHOD TimbrarSinPreguntar() CLASS TFormFacturaSIA
 

@@ -12,6 +12,10 @@
  *   - cOpcion: casilla opcional (p. ej. "Timbrar el complemento al terminar");
  *     su valor inicial y final va en lOpcion (por referencia).
  *
+ * ElegirAccion( cTitulo, aLineas, cTexto1, cTexto2, cTextoCancelar, lIrreversible ) -> nOpcion
+ *   - Dos acciones, cada una con su boton: 1 = cTexto1, 2 = cTexto2, 0 = regresar.
+ *   - Enter = regresar: hay que elegir la accion a proposito.
+ *
  * ResultadoAccion( cTitulo, aHecho, aPendiente ) -> NIL
  *   - Que se hizo y que quedo pendiente, con un solo boton "Aceptar".
  *
@@ -28,6 +32,7 @@
  *                                 (numero -> 999,999,999.99; fecha -> dd/mm/aaaa)
  *   { "Etiqueta", xValor, .T. }   igual, en negritas (totales)
  *   { "Etiqueta", xValor, "V" }  solo el valor en negritas (cliente, fecha...)
+ *   { "texto", NIL, "A" }        aviso: texto en negritas rojas
  *   La columna de etiquetas se ajusta a la etiqueta mas larga, para dejarle
  *   mas espacio al valor (nombres largos de clientes).
  *
@@ -53,6 +58,19 @@ FUNCTION ConfirmarAccion( cTitulo, aLineas, cTextoOk, cTextoCancelar, lIrreversi
    lOk := ConfVentana( cTitulo, aLineas, NIL, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, @lOpcion )
 
    RETURN lOk
+
+//------------------------------------------------------------------------------
+FUNCTION ElegirAccion( cTitulo, aLineas, cTexto1, cTexto2, cTextoCancelar, lIrreversible )
+
+   LOCAL nBoton := 0
+
+   DEFAULT cTextoCancelar TO "Regresar"
+   DEFAULT lIrreversible  TO .F.
+
+   ConfVentana( cTitulo, aLineas, NIL, cTexto1, cTextoCancelar, lIrreversible, NIL, NIL, NIL, .T., ;
+                cTexto2, @nBoton )
+
+   RETURN nBoton
 
 //------------------------------------------------------------------------------
 FUNCTION ResultadoAccion( cTitulo, aHecho, aPendiente )
@@ -196,13 +214,14 @@ STATIC FUNCTION ConfLineasTexto( xTexto )
    RETURN aLineas
 //------------------------------------------------------------------------------
 // Arma y muestra la ventana. Con cTextoCancelar NIL solo hay un boton.
+// cTextoOk2: segunda accion; nBoton (por referencia) = 1, 2 o 0 (regresar).
 //------------------------------------------------------------------------------
-STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, lOpcion, nClrTitulo, lEnterNo )
+STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, lOpcion, nClrTitulo, lEnterNo, cTextoOk2, nBoton )
 
-   LOCAL oForm, oPanel, oBtnOk, oBtnCancel, oChk, oTimer, oLbl
+   LOCAL oForm, oPanel, oBtnOk, oBtnOk2, oBtnCancel, oChk, oTimer, oLbl
    LOCAL oFont, oFontB, oFontTit
-   LOCAL aRenglones := {}, aRen, nY, nAlto, lOk, x
-   LOCAL nAnchoBtnOk, nAnchoBtnCan, nCol
+   LOCAL aRenglones := {}, aRen, nY, nAlto, lOk, x, lSegunda := .F.
+   LOCAL nAnchoBtnOk, nAnchoBtnOk2, nAnchoBtnCan, nCol
 
    IF ! HB_ISARRAY( aLineas )
       aLineas := {}
@@ -322,7 +341,9 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
    END
 
    nAnchoBtnOk  := Max( 160, Len( cTextoOk ) * 10 + 40 )
+   nAnchoBtnOk2 := IIF( HB_ISCHAR( cTextoOk2 ), Max( 160, Len( cTextoOk2 ) * 10 + 40 ) + 16, 0 )
    nAnchoBtnCan := IIF( HB_ISCHAR( cTextoCancelar ), Max( 130, Len( cTextoCancelar ) * 10 + 40 ), 0 )
+   nBoton       := 0
 
    WITH OBJECT oBtnOk := TButton():New( oPanel )
       :SetBounds( CONF_ANCHO - CONF_MARGEN - nAnchoBtnOk, 12, nAnchoBtnOk, 40 )
@@ -334,9 +355,21 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
       :Create()
    END
 
+   // Segunda accion: cierra igual que la primera; lSegunda dice cual fue.
+   IF HB_ISCHAR( cTextoOk2 )
+      WITH OBJECT oBtnOk2 := TButton():New( oPanel )
+         :SetBounds( CONF_ANCHO - CONF_MARGEN - nAnchoBtnOk - nAnchoBtnOk2, 12, nAnchoBtnOk2 - 16, 40 )
+         :cText       := cTextoOk2
+         :lParentFont := .F.
+         :oFont       := oFontB
+         :OnClick     := {|| lSegunda := .T., oForm:nModalResult := mrOK, oForm:Close() }
+         :Create()
+      END
+   ENDIF
+
    IF HB_ISCHAR( cTextoCancelar )
       WITH OBJECT oBtnCancel := TButton():New( oPanel )
-         :SetBounds( CONF_ANCHO - CONF_MARGEN - nAnchoBtnOk - 16 - nAnchoBtnCan, 12, nAnchoBtnCan, 40 )
+         :SetBounds( CONF_ANCHO - CONF_MARGEN - nAnchoBtnOk - nAnchoBtnOk2 - 16 - nAnchoBtnCan, 12, nAnchoBtnCan, 40 )
          :cText        := cTextoCancelar
          :lParentFont  := .F.
          :oFont        := oFont
@@ -350,9 +383,13 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
    // Accion irreversible: el boton se habilita despues de 1 segundo.
    IF lIrreversible .AND. HB_ISCHAR( cTextoCancelar )
       oBtnOk:lEnabled := .F.
+      IF HB_ISOBJECT( oBtnOk2 )
+         oBtnOk2:lEnabled := .F.
+      ENDIF
       WITH OBJECT oTimer := TTimer():New( oForm )
          :nInterval := 1000
-         :OnTimer   := {|| oTimer:Stop(), oBtnOk:lEnabled := .T. }
+         :OnTimer   := {|| oTimer:Stop(), oBtnOk:lEnabled := .T., ;
+                             IIF( HB_ISOBJECT( oBtnOk2 ), oBtnOk2:lEnabled := .T., NIL ) }
          :Create()
       END
       oTimer:Enable()
@@ -365,6 +402,9 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
 
    oForm:ShowModal()
    lOk := ( oForm:nModalResult == mrOK )
+   IF lOk
+      nBoton := IIF( lSegunda, 2, 1 )
+   ENDIF
    IF HB_ISOBJECT( oChk )
       lOpcion := oChk:lChecked
    ENDIF
@@ -381,6 +421,14 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
 STATIC FUNCTION ConfAgregar( aRenglones, x, nColor )
 
    LOCAL cTexto, cValor, lNegrita, lValorNeg, aPartes, c
+
+   // Aviso: texto en negritas rojas.
+   IF HB_ISARRAY( x ) .AND. Len( x ) >= 3 .AND. HB_ISCHAR( x[ 3 ] ) .AND. x[ 3 ] == "A"
+      FOR EACH c IN ConfPartir( x[ 1 ], CONF_CARACTERES )
+         AAdd( aRenglones, { "T", c, NIL, .T., RGB( 170, 20, 20 ) } )
+      NEXT
+      RETURN NIL
+   ENDIF
 
    IF HB_ISARRAY( x )
       cTexto   := IIF( Len( x ) >= 1 .AND. HB_ISCHAR( x[ 1 ] ), x[ 1 ], "" )

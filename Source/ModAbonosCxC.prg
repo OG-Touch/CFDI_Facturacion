@@ -500,8 +500,8 @@ METHOD BtnGrabarAbonoClick( oSender ) CLASS TFormAbonosCxC
       RETURN Nil
    ENDIF
 
-   // Una sola confirmacion con el detalle; con facturas PPD (desde SIA) trae
-   // la casilla para generar y timbrar el complemento al terminar.
+   // Una sola confirmacion con el detalle; con facturas PPD (desde SIA) se
+   // elige con el boton si ademas se genera y timbra el complemento.
    IF ! ::ConfirmarAbono( @lGenerar )
       ::lGuardandoAbono := .F.
       RETURN Nil
@@ -1339,7 +1339,7 @@ RETURN .T.
 //------------------------------------------------------------------------------
 
 //------------------------------------------------------------------------------
-// Solo desde SIA (lDesdeSIA) y si en la confirmacion se dejo marcada la casilla
+// Solo desde SIA (lDesdeSIA) y si en la confirmacion se eligio el boton
 // "Generar y timbrar el complemento": genera el complemento del pago recien
 // grabado sin preguntar ni avisar (lo dice la ventana de resultado). Deja
 // cFolioComplemento y lTimbrarAhora para que SIA lo timbre y muestre el
@@ -1487,13 +1487,14 @@ RETURN Nil
 //------------------------------------------------------------------------------
 // Confirmacion unica de Registrar abono (ConfirmarAccion): cliente, fecha,
 // forma de pago, cada documento con lo que se le aplica y el total. Si alguna
-// factura es PPD y Abonos se abrio desde SIA, trae la casilla para generar y
-// timbrar el complemento al terminar (lGenerar, por referencia).
+// factura es PPD y Abonos se abrio desde SIA, hay dos botones: "Aplicar y
+// timbrar" y "Aplicar sin timbrar" (lGenerar, por referencia), con un aviso de
+// que el complemento se timbra de inmediato. Enter = Regresar.
 //------------------------------------------------------------------------------
 METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
 
-   LOCAL aLineas, aRegistro, nRecibido, xPPD, cOpcion := NIL
-   LOCAL lSuma
+   LOCAL aLineas, aRegistro, nRecibido, xPPD, cTitulo
+   LOCAL lSuma, nOpcion
 
    nRecibido      := Round( ::oED_ImporteRecibido:Value, 2 )
    lSuma          := ::lRecibidoSuma .AND. nRecibido == Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
@@ -1533,13 +1534,26 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
    ENDIF
 
    lGenerar := .F.
+   cTitulo  := "Aplicar abono de " + AllTrim( Transform( nRecibido, "999,999,999.99" ) )
+
    IF ::lDesdeSIA .AND. ::nFacturasPPD > 0
-      cOpcion  := "Generar y timbrar el complemento de pago al terminar"
-      lGenerar := .T.
+      AAdd( aLineas, "" )
+      AAdd( aLineas, { "APLICAR Y TIMBRAR: el complemento de pago se timbra DE INMEDIATO, " + ;
+                       "sin otra pregunta.", NIL, "A" } )
+      IF PacEsPruebas()
+         AAdd( aLineas, "AMBIENTE DE PRUEBAS del PAC: no tiene validez fiscal." )
+      ELSE
+         AAdd( aLineas, "Si el pago está mal, hay que cancelar el complemento ante el SAT." )
+      ENDIF
+      AAdd( aLineas, "" )
+      AAdd( aLineas, "APLICAR SIN TIMBRAR: solo se registra el abono; el complemento se genera " + ;
+                     "y se timbra después." )
+      nOpcion  := ElegirAccion( cTitulo, aLineas, "Aplicar y timbrar", "Aplicar sin timbrar", "Regresar", lSuma )
+      lGenerar := ( nOpcion == 1 )
+      RETURN nOpcion > 0
    ENDIF
 
-RETURN ConfirmarAccion( "Aplicar abono de " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ), ;
-                        aLineas, "Aplicar abono", "Regresar", lSuma, cOpcion, @lGenerar )
+RETURN ConfirmarAccion( cTitulo, aLineas, "Aplicar abono", "Regresar", lSuma )
 
 //------------------------------------------------------------------------------
 // .T. si lo marcado o capturado en Aplicar debe formar el importe recibido:
