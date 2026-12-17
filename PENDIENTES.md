@@ -59,6 +59,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   **Prueba con el cliente: 2026-12-15** (exe nuevo con SesionBDLatin1 + paso 2; grabar una global y revisar el log).
 
 ## 0i. 2026-12-15 — Facturas OG: global por kilos y folios
+- **Captura manual con ticket ya facturado (024cdc4, compila, 17-dic, gringoscentro):** con la contraseña de supervisor
+  no liberaba el ticket (usaba folio 0 y fecha de hoy); ahora libera con el ticket leído y sigue con el total.
+  Falta probar: ticket facturado + contraseña llena el total; al grabar se vuelve a marcar; contraseña mala no
+  libera; dos formas de pago preguntan una vez. Siguiente: que "NO EXISTE" diga la causa (otra fecha, no Cobrado).
 - **Global por kilos: tema cerrado (16-dic).** El código queda como en 96fef0e, sin más cambios. Antes de timbrar B00009068 de
   El Mesón (venta 18430, 400.00), el contador debe revisar el IVA: si fue consumo, causa 16%.
 - **Factura vacía por lotes de kilos** (25bddfc): con ventas solo de débito creaba también la de crédito vacía (y al revés).
@@ -116,7 +120,17 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Cobranza PPD se queda en el complemento timbrado (411d5e1); la lista de facturas de la NC incluye PUE y liquidadas,
   saldo 0.00, las 500 más recientes (c66a271). NC a factura PUE: con el exe anterior se puede escribiendo el folio.
   No resta las NC anteriores de la misma factura PUE.
-  Caso B00047376 (PUE, 02/12/2026, 53,767.96, sin cargo en CxC): la contadora hará la NC; falta que avise que timbró.
+  Caso B00047376 (PUE, 02/12/2026, 53,767.96, sin cargo en CxC): la contadora ya hizo la NC (17-dic).
+- **Pago 94 (Carlos Gutemberg, 49,417.12, 17-dic):** NC B00047791 (2,600.90, pronto pago) a B00047313/25/26 grabada
+  antes que los abonos; complemento B00047796 generado con saldo anterior = pagado e insoluto 0 (correcto). Se le
+  dijo que ya lo puede timbrar; falta confirmar que lo timbró. Ella creía que la NC no se restaba.
+- **NC después del pago (d4c51bf, compila):** con MENOS_NC el complemento resta las NC aplicadas después de registrar
+  el pago (antes solo el sustituto). Falta probar en pruebas: factura 1,000, pago 900 sin timbrar, NC 100, generar
+  complemento → anterior 900, pagado 900, insoluto 0; y un pago sin NC igual que antes.
+- **Pendiente:** letras blancas en el renglón seleccionado (la contadora no veía el pago). Posibles: lista de pagos
+  de Generar complemento (rosa, ModComplementosCxC BrwPagosDrawCell) y Registrar pago (verde/naranja,
+  ModAbonosCxC BrwDetallePagosDrawCell): cambian el fondo sin poner letra negra. Falta saber la ventana.
+- **Preguntar a la contadora:** qué necesita con B00047396.
 - **Exe nuevo para MOEL — LISTO para instalar** (B00044570 liquidada y parcialidad 8890f2e ya hechos). Lleva:
   búsqueda por folio (Remisiones, CxC, Cobranza PPD), botón Abonos con cursor en la remisión, abonos sumando,
   PAGADA y línea de folio en Remisiones, SesionBDLatin1 en todo el sistema, la parcialidad sin cancelados y
