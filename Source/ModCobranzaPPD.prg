@@ -600,7 +600,7 @@ METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
    ::oSIA:SetFocus( .T. )
 
    IF HB_ISCHAR( cFolioNuevo ) .AND. ! Empty( cFolioNuevo ) .AND. HB_ISLOGICAL( lTimbrar ) .AND. lTimbrar
-      ::TimbrarEnSIA( cFolioNuevo, Date(), .T. )   // al regresar a la pestaña 3 se recarga
+      ::TimbrarEnSIA( cFolioNuevo, Date(), .T. )   // timbrado: se queda en el complemento
    ELSE
       ::Cargar()
    ENDIF
@@ -886,9 +886,12 @@ RETURN Nil
 // Localiza el folio en la pestaña 1 de SIA y lo timbra con su timbrado normal
 // (pregunta y confirma como siempre). Se cambia a la pestaña 1 para que
 // Timbrar_VirtualXML trabaje sobre ese folio y no sobre la factura de la
-// cobranza; al terminar se regresa a la pestaña 3, que recarga.
+// cobranza. Si quedo timbrado se queda ahi, en el renglon del complemento; si
+// no, regresa a la pestaña 3. La 3 se recarga al volver a entrar.
 //------------------------------------------------------------------------------
 METHOD TimbrarEnSIA( cFolio, dFecha, lSinPreguntar ) CLASS TCobranzaPPD
+
+   LOCAL lTimbrado := .F.
 
    ::oSIA:oTF_Browses:nIndex := 1
    IF ::oSIA:IrAFactura( cFolio, dFecha )
@@ -897,8 +900,16 @@ METHOD TimbrarEnSIA( cFolio, dFecha, lSinPreguntar ) CLASS TCobranzaPPD
       ELSE
          ::oSIA:Timbrar_VirtualXML()
       ENDIF
+      lTimbrado := HB_ISCHAR( ::oSIA:oSQLHistorico:uuid ) .AND. ;
+                   ! Empty( AllTrim( ::oSIA:oSQLHistorico:uuid ) )
    ENDIF
-   ::oSIA:oTF_Browses:nIndex := 3
+
+   IF lTimbrado
+      ::oSIA:oBrwFacturasMod:Refresh()
+      ::oSIA:oBrwFacturasMod:SetFocus( .T. )
+   ELSE
+      ::oSIA:oTF_Browses:nIndex := 3
+   ENDIF
 
 RETURN Nil
 
