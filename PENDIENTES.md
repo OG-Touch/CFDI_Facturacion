@@ -345,14 +345,20 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 3. XML con CfdiRelacionados 04 (VirtualXML y SW) — hecho (7e9b395), timbrado en pruebas con VirtualXML (B00047774).
 4. Al timbrar, el pago pasa al UUID nuevo; "Cancelar complemento" del pago se niega y nombra el folio original; motivo 01
    encuentra el sustituto por `cfdi_sustituye` y no revierte abonos — hecho, compila (7dd241c).
-5. Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
+5. **Prueba en curso (18-dic, pruebas):** factura B00046595, pago 96 (300.00): REP B00047778 → sustituto B00047782
+   timbrado; el pago ya tiene el UUID nuevo, `cfdi_sustituye` correcto y al cancelar B00047778 con motivo 01 el sistema
+   propuso B00047782. Falta el mensaje final de la cancelación y ver el pago y el saldo (0.00) iguales.
+   Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
    el saldo no cambia). El bloqueo de producción ya se quitó (17-dic, compila): **no instalar este exe en MOEL hasta
    ver pasar esa prueba**, porque ahí el sustituto se timbra de verdad.
 6. Pendiente menor: la pregunta del sustituto dice "saldos corregidos por las NC" aunque la empresa esté en TOTAL.
-7. **Después de la prueba del paso 4 (decidido 17-dic):** botón "Generar REP sustituto" en Cobranza PPD, en la fila
-   de botones junto a "Generar complemento"; botones más pequeños y multilínea (monitores chicos). Elige el REP
-   timbrado de la factura (uno: directo; varios: lista), misma confirmación y revisiones, al final saldos y
-   "¿Timbrarlo ahora?" (TimbrarEnSIA). La generación sale de TFormDetallePagoCxC a una función que usan los dos.
+7. **Cobranza PPD — hecho (3878ea1, 103a9f7, 18-dic):** botón "REP sustituto" y botones en dos renglones; panel "Pagos de la
+   factura" abajo de la lista (pago, forma, aplicado, estado del complemento, REP y UUID) con Generar complemento, Timbrar
+   complemento, REP sustituto, Ver REP y Detalle del pago sobre el pago elegido. La generación está en
+   GenerarSustitutoREPCxC (ModCxCUtilidades). Visto con los 4 pagos de B00046595. Faltan pruebas: Generar, Timbrar, Ver REP
+   y Detalle desde el panel, y un pago aplicado a varias facturas.
+8. **Cancelar el sustituto por error — hecho (4946682):** con motivo 01 sobre el sustituto, el mensaje dice cuál es el original
+   que se cancela. Falta probar (B00047777, sin cancelar B00047395).
 
 **REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — OPCIÓN B elegida por la contadora (2026-12-05):
 el pago 11 (01/12, 3,499.45 = total de B00046224) se aplicó 3,454.22 a B00046475 y 45.23 a B00046224.
@@ -499,6 +505,9 @@ Falta probar en `sw-sapiens@pruebas`:
 - cancelación pendiente / consulta de estatus
 
 ## 8. Otros
+- **Mensajes en ventana grande (18-dic, sin compilar):** MsgInfo → InfoGrande y MsgStop → AvisoGrande en Cobranza PPD,
+  Cancelación, Generar complemento, Detalle del pago, Registrar abono y ModCxCUtilidades. Los demás módulos (Facturas SIA,
+  Remisiones, OG, Rozep, SOS...) siguen con los mensajes chicos; hacerlos por partes si gusta el resultado.
 - **Bitácora de correo (paso 6)** (a69d8e5): cada envío (Gmail, SMTP, Correo Oregano) graba en `correo_envios`;
   paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Paso 7: Rozep y SOS ya usaban la ventana nueva; Remisiones migrada (866360e, tipo remisión, solo PDF), falta probar. ZIPs al contador migrado (c09d173, se abre en el menú de herramientas de facturación); falta probar. General, Budget y Hanasho están obsoletas, no se migran. Con esto el paso 7 queda completo.
 - **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
