@@ -1253,7 +1253,7 @@ METHOD CargarPagos() CLASS TCobranzaPPD
 
    IF ! ::oSQLPPD:lOpen .OR. ::oSQLPPD:RecCount() == 0 .OR. ::oSQLPPD:Eof()
       ::oLB_Pagos:cText := "Pagos de la factura"
-      ::oBrwPagos:Refresh()
+      ::oBrwPagos:Refresh( .T. )
       ::ActivarBotonesPago()
       RETURN Nil
    ENDIF
@@ -1335,11 +1335,12 @@ METHOD CargarPagos() CLASS TCobranzaPPD
       NEXT
    ENDIF
 
+   // Refresh( .T. ): TDbBrowseMod guarda su propia lista de renglones y Append()
+   // no le avisa; sin .T. los pagos estan cargados pero no se ven.
+   ::oBrwPagos:Refresh( .T. )
    IF ::oMemPagos:RecCount() > 0
       ::oMemPagos:GoTop()
    ENDIF
-
-   ::oBrwPagos:Refresh()
    ::ActivarBotonesPago()
 
 RETURN Nil
