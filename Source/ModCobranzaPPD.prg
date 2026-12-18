@@ -1458,7 +1458,7 @@ METHOD PagoGenerarClick() CLASS TCobranzaPPD
       ENDIF
    ENDIF
 
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "¿REALMENTE DESEA CREAR Y GENERAR EL COMPLEMENTO DE PAGO FISCAL (SAT)?" + CRLF + CRLF + ;
       "Cliente: " + AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) ) + CRLF + ;
       "Pago: " + hb_NToS( nIdPago ) + " del " + DToC( dFecha ) + CRLF + ;

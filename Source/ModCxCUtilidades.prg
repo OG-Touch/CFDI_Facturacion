@@ -1493,7 +1493,7 @@ FUNCTION MigrarCarteraFiscalCxC()
    // Confirmar integración.
    // ------------------------------------------------------------
 
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "Se realizará la integración histórica de las facturas PPD a CxC." + ;
       CRLF + CRLF + ;
       "Empresa: " + AppData:cIdCompany + CRLF + ;
@@ -2050,7 +2050,7 @@ FUNCTION IntegrarCarteraInicial()
    // 7. CONFIRMACION HUMANA
    // ========================================================================
 
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "Se realizara la liquidacion tecnica de la cartera inicial." + ;
       CRLF + CRLF + ;
       "Corte historico: 31/10/2026" + CRLF + ;
@@ -4486,7 +4486,7 @@ FUNCTION GenerarSustitutoREPCxC( cUUID, nIdPago, cFolio )
    ENDIF
    AEval( aIdPagos, {| n | cPagos += IIF( Empty( cPagos ), "", ", " ) + hb_NToS( n ) } )
 
-   IF ! MsgNoYes( "El pago ya tiene un REP timbrado." + CRLF + CRLF + ;
+   IF ! PreguntaGrandeNo( "El pago ya tiene un REP timbrado." + CRLF + CRLF + ;
                   "¿Generar un REP nuevo que lo SUSTITUYA (relación 04)?" + CRLF + CRLF + ;
                   "UUID original: " + cUUID + CRLF + ;
                   IIF( Len( aIdPagos ) > 1, "Pagos CxC incluidos: ", "Pago CxC: " ) + cPagos + CRLF + CRLF + ;

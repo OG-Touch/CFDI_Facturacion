@@ -549,7 +549,7 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
       AEval( aVencidos, {| c | cAviso += "   Pago " + c + CRLF } )
    ENDIF
 
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "¿REALMENTE DESEA CREAR Y GENERAR EL COMPLEMENTO DE PAGO FISCAL (SAT)?" + ;
       CRLF + CRLF + ;
       "Cliente: " + AllTrim( ::oMemClientes:cl_id_cliente ) + " " + ;

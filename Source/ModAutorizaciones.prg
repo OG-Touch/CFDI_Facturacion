@@ -559,7 +559,7 @@ FUNCTION RevisarCreditoCliente( cIdCliente, cRFC, nImporte, hDoc, cAutorizo )
    ENDIF
 
    // ---- BLOQUEO: solo con autorizacion, que vale para este documento
-   IF ! MsgYesNo( "El cliente no cumple con la política de crédito:" + CRLF + CRLF + cMotivo + CRLF + ;
+   IF ! PreguntaGrande( "El cliente no cumple con la política de crédito:" + CRLF + CRLF + cMotivo + CRLF + ;
                   "El documento no se puede grabar sin autorización." + CRLF + ;
                   "¿Desea solicitar la autorización?", cTitulo )
       RETURN .F.

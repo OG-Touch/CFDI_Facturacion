@@ -24,6 +24,7 @@
  * PreguntaGrande( xTexto, cTitulo, cSi, cNo, lEnterNo ) -> lSi  (MsgYesNo / MsgNoYes)
  *   - Mismo texto que los Msg*: los CRLF separan renglones; titulo grande.
  *   - lEnterNo: Enter = No (como MsgNoYes).
+ * PreguntaGrandeNo( xTexto, cTitulo ) -> lSi   (en lugar de MsgNoYes: Enter = No)
  *
  * Formato de aLineas / aHecho / aPendiente (cada elemento):
  *   "texto"                       renglon de texto (se parte si es largo)
@@ -121,8 +122,19 @@ FUNCTION PreguntaGrande( xTexto, cTitulo, cSi, cNo, lEnterNo )
    DEFAULT cNo      TO "No"
    DEFAULT lEnterNo TO .F.
 
+   // Texto que no cabe en el monitor: pregunta normal de Windows.
+   IF ! ConfCabeTexto( xTexto )
+      RETURN IIF( lEnterNo, MsgNoYes( xTexto, cTitulo ), MsgYesNo( xTexto, cTitulo ) )
+   ENDIF
+
    RETURN ConfVentana( IIF( HB_ISCHAR( cTitulo ) .AND. ! Empty( cTitulo ), cTitulo, "Confirmar" ), ;
                        ConfLineasTexto( xTexto ), NIL, cSi, cNo, .F., NIL, NIL, NIL, lEnterNo )
+
+//------------------------------------------------------------------------------
+// Como MsgNoYes: Enter = No.
+//------------------------------------------------------------------------------
+FUNCTION PreguntaGrandeNo( xTexto, cTitulo )
+RETURN PreguntaGrande( xTexto, cTitulo, NIL, NIL, .T. )
 
 //------------------------------------------------------------------------------
 // Confirmacion antes de timbrar un CFDI de facturas_historico (Rozep, SOS):

@@ -1850,14 +1850,14 @@ RETURN NIL
 METHOD Cancelar_Folio( oSender ) CLASS TFormFacturaSIA
 
    IF ::oSQLHistorico:estatus == "C"
-      IF MsgYesNo( "DESEA VOLVER ACTIVAR LA FACTURA?", "CANCELACION" )
+      IF PreguntaGrande( "DESEA VOLVER ACTIVAR LA FACTURA?", "CANCELACION" )
          ::oSQLHistorico:Edit()
          ::oSQLHistorico:estatus := "A"
          ::oSQLHistorico:Update()
          ::oBrwFacturasMod:RefreshCurrent()
       ENDIF
    ELSE
-      IF MsgYesNo( "DESEA CANCELAR LA FACTURA?", "CANCELACION" )
+      IF PreguntaGrande( "DESEA CANCELAR LA FACTURA?", "CANCELACION" )
          ::oSQLHistorico:Edit()
          ::oSQLHistorico:estatus := "C"
          ::oSQLHistorico:Update()
@@ -3912,7 +3912,7 @@ METHOD MenuComplementoPago() CLASS TFormFacturaSIA
    // ------------------------------------------------------------
    IF Len( aPagos ) == 0
 
-      IF MsgYesNo( "Esta factura se controla en Cuentas por Cobrar. " + ;
+      IF PreguntaGrande( "Esta factura se controla en Cuentas por Cobrar. " + ;
                    "Primero registre el pago en Abonos." + CRLF + CRLF + ;
                    "¿Abrir Abonos con este cliente?", ;
                    "Complemento de Pago" )
@@ -4007,7 +4007,7 @@ METHOD MenuComplementoPago() CLASS TFormFacturaSIA
                    " remisión(es) de este pago no entra en el complemento."
       ENDIF
 
-      IF ! MsgYesNo( "¿Generar el complemento de pago (REP) de este pago?" + CRLF + CRLF + ;
+      IF ! PreguntaGrande( "¿Generar el complemento de pago (REP) de este pago?" + CRLF + CRLF + ;
                      "Pago CxC No. " + hb_NToS( nIdPago ) + CRLF + ;
                      "Fecha: " + Eval( bFec, hPago[ "fecha_pago" ] ) + CRLF + ;
                      "Forma de pago: " + AllTrim( hb_ValToStr( hPago[ "forma_pago" ] ) ) + CRLF + ;
@@ -6620,7 +6620,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
       ENDIF
       IF AppData:oMemDSPagos == NIL .OR. AppData:oMemDSPagos:RecCount() == 0
          AppData:oMemDSPagos := NIL
-         IF MsgYesNo( "Se quitaron todas las facturas relacionadas de la nota de crédito." + CRLF + CRLF + ;
+         IF PreguntaGrande( "Se quitaron todas las facturas relacionadas de la nota de crédito." + CRLF + CRLF + ;
                       "¿Borrar también sus conceptos? (el total queda en cero)", "Nota de Crédito" )
             AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
                "DELETE FROM det_complemento_pagos WHERE id_empresa=? AND folio_factura=?", ;
@@ -7207,7 +7207,7 @@ METHOD ED_VendedorExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
       cNombre:= AppData:oMySQLMain:QueryValue(cSQLQuery)
       IF cNombre==NIL .OR. Empty(cNombre)
          cNombre:= "NO EXISTE VENDEDOR EN EL CATALOGO"
-         IF !MsgYesNo(cNombre,"Oregano-SoftWare")
+         IF !PreguntaGrande(cNombre,"Oregano-SoftWare")
             RETURN .F.
          ENDIF
       ENDIF
@@ -8482,13 +8482,13 @@ METHOD BtnImportarVentaClick( oSender ) CLASS TFormFacturaSIA
   ENDIF
   IF ::oSQLEmpresas:nif == "MOEL950228RS9"
      IF Empty(::oED_Vendedor:Value)
-        IF !MsgNoYes("El campo <VENDEDOR> esta vacío.. desea continuar","Oregano Software")
+        IF !PreguntaGrandeNo("El campo <VENDEDOR> esta vacío.. desea continuar","Oregano Software")
            ::oED_Vendedor:SetFocus(.T.)
            RETURN .F.
         ENDIF
      ENDIF
      IF ::oED_DiasCredito:Value==0
-        IF !MsgNoYes("El campo <DÍAS DE CRÉDITO> esta vacío.. desea continuar","Oregano Software")
+        IF !PreguntaGrandeNo("El campo <DÍAS DE CRÉDITO> esta vacío.. desea continuar","Oregano Software")
            ::oED_DiasCredito:SetFocus(.T.)
            RETURN .F.
          ENDIF
@@ -9365,7 +9365,7 @@ RETURN NIL
 METHOD BtnBorrarDetalleClick( oSender ) CLASS TFormFacturaSIA
    LOCAL cSQLQuery
 
-   IF MsgYesNo( "DESEA ELIMINAR LOS CONCEPTOS DE LA FACTURA?", "CANCELACION" )
+   IF PreguntaGrande( "DESEA ELIMINAR LOS CONCEPTOS DE LA FACTURA?", "CANCELACION" )
 
       cSQLQuery:= "DELETE FROM facturas_detalle WHERE " + ;
                   "id_empresa='" + AppData:cIDCompany + "' AND " + ;
@@ -9569,7 +9569,7 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
    ENDIF
 
    IF !lExistePath
-      IF !MsgNoYes( "TIENE CONFIGURADO EL ENTORNO PARA GRABAR LOS XMLs EN UN EQUIPO REMOTO o DE RED.."+CRLF+;
+      IF !PreguntaGrandeNo( "TIENE CONFIGURADO EL ENTORNO PARA GRABAR LOS XMLs EN UN EQUIPO REMOTO o DE RED.."+CRLF+;
                     "VERIFIQUE QUE TIENE ACCESO A ESE EQUIPO.. EN LA SIGUIENTE VENTANA.. PUEDE VERIFICARLO"+CRLF+;
                     "SI DESEA CONTINUAR LOS XMLs SE GRABARAN EN LA CARPETA \EMPRESAS\RFC emisor (su rfc)\SAT\XML\"+CRLF+;
                     "Continuar.....", "OreganoSoftware CFDI 4.0")
@@ -10509,7 +10509,7 @@ METHOD BtnXML2SQLClick( oSender ) CLASS TFormFacturaSIA
   LOCAL xVarAuxiliar,aFormaPago,aMetodoPago,nn,nLenPagos,aRegimen,aUsoCFD,aRelacion,cFileXML
   LOCAL nLenRelacion,cSQLQuery,aPeriocidad,aMeses,cEstado,cMunicipio,oSQLcp,HH,hXML,hCFD,cDirXML,cMes_Anio
 
-  IF !MsgNoYes("ESTE PROCESO ACTUALIZARA EL REGISTRO ACTUAL DE LA FACTURA CON LOS DATOS DEL XML..")
+  IF !PreguntaGrandeNo("ESTE PROCESO ACTUALIZARA EL REGISTRO ACTUAL DE LA FACTURA CON LOS DATOS DEL XML..")
      RETURN .F.
   ENDIF
 
@@ -12153,7 +12153,7 @@ METHOD BorrarRelacionDeConcepto() CLASS TFormFacturaSIA
    END TRY
 
    IF HB_ISARRAY( aRel ) .AND. Len( aRel ) > 0
-      IF ! MsgYesNo( "Este concepto viene de la factura " + SIA_Txt( aRel[ 1 ][ "folio_interno" ] ) + ;
+      IF ! PreguntaGrande( "Este concepto viene de la factura " + SIA_Txt( aRel[ 1 ][ "folio_interno" ] ) + ;
                      " (aplicado " + AllTrim( Transform( nTotal, "999,999,999.99" ) ) + ")." + CRLF + CRLF + ;
                      "Si lo borra, también se quita esa relación y su importe aplicado, " + ;
                      "para que el total de la nota de crédito cuadre con lo aplicado." + CRLF + CRLF + ;
@@ -12169,7 +12169,7 @@ METHOD BorrarRelacionDeConcepto() CLASS TFormFacturaSIA
 
    // NC de antes del paso 18: un solo concepto para todas sus relaciones.
    IF ::oSQLDetalle:RecCount() == 1
-      IF ! MsgYesNo( "Es el único concepto de la nota de crédito: si lo borra, también se quitan " + ;
+      IF ! PreguntaGrande( "Es el único concepto de la nota de crédito: si lo borra, también se quitan " + ;
                      "sus " + hb_NToS( nConImporte ) + " relaciones y sus importes aplicados." + CRLF + CRLF + ;
                      "¿Borrar el concepto y sus relaciones?", "Nota de Crédito" )
          RETURN .F.

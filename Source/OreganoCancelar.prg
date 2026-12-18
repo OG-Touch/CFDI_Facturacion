@@ -764,7 +764,7 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
 
       hDoc := aValidos[ 1 ]
 
-      IF ! MsgYesNo( "Motivo 01: el CFDI que sustituye al que se cancela es:" + CRLF + CRLF + ;
+      IF ! PreguntaGrande( "Motivo 01: el CFDI que sustituye al que se cancela es:" + CRLF + CRLF + ;
                      "Folio: " + AllTrim( hb_ValToStr( hDoc[ "folio_factura" ] ) ) + ;
                      "   Fecha: " + Eval( bFec, hDoc[ "fecha_factura" ] ) + CRLF + ;
                      "Cliente: " + AllTrim( hb_ValToStr( hDoc[ "nom_cliente" ] ) ) + CRLF + ;
@@ -1272,7 +1272,7 @@ FUNCTION CancelacionEnProcesoConsultar( cUUID, cFolio, hRes )
    IF cFechaSol == NIL
       RETURN .F.
    ENDIF
-   IF MsgYesNo( "Ya hay una solicitud de cancelación en proceso para el folio " + ;
+   IF PreguntaGrande( "Ya hay una solicitud de cancelación en proceso para el folio " + ;
                 AllTrim( hb_ValToStr( cFolio ) ) + ;
                 IIF( Empty( cFechaSol ), "", " (solicitada el " + cFechaSol + ")" ) + "." + CRLF + CRLF + ;
                 "¿Consultar el estatus ante el SAT?", "Cancelación de CFDI" )

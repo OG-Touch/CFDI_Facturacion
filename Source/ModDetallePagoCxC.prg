@@ -407,7 +407,7 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
    // ---------------------------------------------------------------
    // Confirmar generación fiscal del Complemento de Pago
    // ---------------------------------------------------------------
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "¿REALMENTE DESEA CREAR Y GENERAR EL COMPLEMENTO DE PAGO FISCAL (SAT)?" + ;
       CRLF + CRLF + ;
       "Pago CxC No. " + AllTrim( Str( ::nIdPago ) ) + CRLF + ;
@@ -704,7 +704,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    // =========================================================================
    // CONFIRMACION
    // =========================================================================
-   IF ! MsgNoYes( ;
+   IF ! PreguntaGrandeNo( ;
       "ESTA SEGURO QUE DESEA CANCELAR EL COMPLEMENTO DE PAGO" + ;
       CRLF + CRLF + ;
       "UUID:" + CRLF + ;
@@ -1149,7 +1149,7 @@ METHOD BtnAplicarCancelacionClick( oSender ) CLASS TFormDetallePagoCxC
       RETURN NIL
    ENDIF
 
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "¿Desea cancelar el pago No. " + ;
       LTrim( Str( ::nIdPago ) ) + "?" + ;
       CRLF + CRLF + ;
