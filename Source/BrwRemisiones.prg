@@ -1289,7 +1289,7 @@ METHOD SendEmail( oSender ) CLASS TFormRemisiones
    HB_SYMBOL_UNUSED( oSender )
 
    IF ::oBrwFacturas:nLen == 0 .OR. ::oSQLFacturas:Eof()
-      MsgInfo( "No hay remisiones para enviar por correo.", "Enviar correo" )
+      InfoGrande( "No hay remisiones para enviar por correo.", "Enviar correo" )
       RETURN NIL
    ENDIF
 

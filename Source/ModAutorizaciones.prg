@@ -71,7 +71,7 @@ FUNCTION AutorizarOperacion( cOperacion, cAutorizo, hDatos )
             cMsg := "El usuario " + hUsu[ "usuario" ] + " (" + UsuarioRolNombre( hUsu[ "rol" ] ) + ;
                     ") no puede autorizar: " + AutorizacionNombre( cOperacion ) + "." + CRLF + CRLF + ;
                     "Pida la autorización a un encargado, la contadora o el administrador."
-            MsgStop( cMsg, cTitulo )
+            AvisoGrande( cMsg, cTitulo )
             RETURN .F.
          ENDIF
       ENDIF
@@ -84,11 +84,11 @@ FUNCTION AutorizarOperacion( cOperacion, cAutorizo, hDatos )
       ENDIF
       AutorizacionBitacora( cOperacion, "RECHAZADA", "", hDatos, IIF( lConPIN, "PIN", "CXC" ) )
       IF nIntento < AUT_INTENTOS
-         MsgStop( IIF( lConPIN, "PIN incorrecto.", "Contraseña incorrecta." ) + " Intente de nuevo.", cTitulo )
+         AvisoGrande( IIF( lConPIN, "PIN incorrecto.", "Contraseña incorrecta." ) + " Intente de nuevo.", cTitulo )
       ENDIF
    NEXT
 
-   MsgStop( IIF( lConPIN, "PIN incorrecto.", "Contraseña incorrecta." ) + ;
+   AvisoGrande( IIF( lConPIN, "PIN incorrecto.", "Contraseña incorrecta." ) + ;
             " La operación no fue autorizada.", cTitulo )
 
 RETURN .F.
@@ -203,10 +203,10 @@ FUNCTION PedirUsuarioPIN( cTitulo )
          RETURN hUsu
       ENDIF
       IF nIntento < AUT_INTENTOS
-         MsgStop( "PIN incorrecto. Intente de nuevo.", cTitulo )
+         AvisoGrande( "PIN incorrecto. Intente de nuevo.", cTitulo )
       ENDIF
    NEXT
-   MsgStop( "PIN incorrecto.", cTitulo )
+   AvisoGrande( "PIN incorrecto.", cTitulo )
 
 RETURN NIL
 
@@ -553,7 +553,7 @@ FUNCTION RevisarCreditoCliente( cIdCliente, cRFC, nImporte, hDoc, cAutorizo )
 
    // ---- AVISO: informar y seguir
    IF cModo == "AVISO"
-      MsgAlert( "El cliente no cumple con la política de crédito:" + CRLF + CRLF + cMotivo + CRLF + ;
+      AvisoGrande( "El cliente no cumple con la política de crédito:" + CRLF + CRLF + cMotivo + CRLF + ;
                 "(Solo aviso: puede continuar.)", cTitulo )
       RETURN .T.
    ENDIF
@@ -849,7 +849,7 @@ STATIC FUNCTION UsuEntrada()
             IF hUsu[ "rol" ] == "ADMINISTRADOR"
                RETURN hUsu[ "usuario" ]
             ENDIF
-            MsgStop( "Solo un administrador puede entrar a Usuarios.", USU_TITULO )
+            AvisoGrande( "Solo un administrador puede entrar a Usuarios.", USU_TITULO )
             RETURN ""
          ENDIF
       ENDIF
@@ -857,10 +857,10 @@ STATIC FUNCTION UsuEntrada()
          RETURN "CxC"
       ENDIF
       IF nIntento < AUT_INTENTOS
-         MsgStop( IIF( lHay, "PIN o contraseña incorrectos.", "Contraseña incorrecta." ) + " Intente de nuevo.", USU_TITULO )
+         AvisoGrande( IIF( lHay, "PIN o contraseña incorrectos.", "Contraseña incorrecta." ) + " Intente de nuevo.", USU_TITULO )
       ENDIF
    NEXT
-   MsgStop( IIF( lHay, "PIN o contraseña incorrectos.", "Contraseña incorrecta." ), USU_TITULO )
+   AvisoGrande( IIF( lHay, "PIN o contraseña incorrectos.", "Contraseña incorrecta." ), USU_TITULO )
 
 RETURN ""
 
