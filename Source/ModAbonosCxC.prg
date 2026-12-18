@@ -1636,9 +1636,10 @@ FUNCTION ResultadoAbonoCxC( aHecho, aPendiente, cFolio )
       "ORDER BY fecha_factura DESC LIMIT 1", ;
       AppData:cIdCompany, AllTrim( cFolio ) ) )
 
+   // Timbrado: el aviso de timbrado y el PDF ya lo dijeron; una ventana mas
+   // despues de cerrar el PDF sobraba. Solo se avisa si NO quedo timbrado.
    IF HB_ISCHAR( cUUID ) .AND. ! Empty( cUUID )
-      AAdd( aHecho, "Complemento " + AllTrim( cFolio ) + " timbrado." )
-      AAdd( aHecho, "UUID: " + AllTrim( cUUID ) )
+      RETURN NIL
    ELSE
       AAdd( aPendiente, "El complemento " + AllTrim( cFolio ) + " NO quedó timbrado: " + ;
                         "tímbrelo desde Facturación SIA antes del día 5 del mes siguiente." )

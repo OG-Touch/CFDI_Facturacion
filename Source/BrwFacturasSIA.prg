@@ -9634,6 +9634,10 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
        lTimbrado:= TimbrarConPAC( Self, {|| VXML_CFDI( Self ) } )
        IF lTimbrado
 
+          // Aviso mientras se actualiza CxC y se arma el PDF: despues del
+          // mensaje de timbrado la pantalla se quedaba unos segundos sin aviso.
+          Wait_On( "Timbrado. Actualizando Cuentas por Cobrar y generando el PDF..." )
+
           ::oSQLHistorico:RefreshCurrent()
 
           // Cargo de CxC primero: un error en lo siguiente no debe dejar la
