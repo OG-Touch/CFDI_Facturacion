@@ -429,7 +429,7 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
 
       WITH OBJECT TDbBrwColMod():New( ::oBrwPPD )
          :cHeader := "Complemento"
-         :nWidth := 110
+         :nWidth := 210
          :oDataField := "estado_complemento"
          :Create()
       END

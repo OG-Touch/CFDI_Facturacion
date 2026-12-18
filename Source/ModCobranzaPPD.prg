@@ -178,10 +178,12 @@ METHOD Cargar() CLASS TCobranzaPPD
 
    TEXT INTO cSQL
       SELECT x.*,
-             CASE WHEN x.pagos_pendientes > 0 THEN 'PENDIENTE'
-                  WHEN x.pagos_generados  > 0 THEN 'SIN TIMBRAR'
-                  WHEN x.pagos_timbrados  > 0 THEN 'TIMBRADO'
-                  ELSE 'SIN PAGOS' END AS estado_complemento
+             COALESCE( NULLIF( CONCAT_WS( ' / ',
+                IF( x.pagos_pendientes > 0, CONCAT( 'GENERAR ', CAST( x.pagos_pendientes AS CHAR ) ), NULL ),
+                IF( x.pagos_generados  > 0, CONCAT( 'TIMBRAR ', CAST( x.pagos_generados AS CHAR ) ), NULL ),
+                IF( x.pagos_timbrados  > 0, CONCAT( CAST( x.pagos_timbrados AS CHAR ),
+                    IF( x.pagos_timbrados > 1, ' TIMBRADOS', ' TIMBRADO' ) ), NULL ) ), '' ),
+                'SIN PAGOS' ) AS estado_complemento
       FROM (
          SELECT d.id_empresa, d.id_fila, d.id_cliente,
                 d.folio_factura, d.fecha_factura, d.uuid,
@@ -526,14 +528,17 @@ METHOD BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, 
       ENDCASE
       lNegrita := .T.
 
+   // Complemento: lo que falta y cuantos pagos ("GENERAR 1 / 1 TIMBRADO").
+   // El color es el de lo mas urgente: generar (rojo), timbrar (naranja),
+   // todo timbrado (verde).
    CASE oCol:cHeader == "Complemento"
       cEstado := Upper( AllTrim( hb_ValToStr( cValue ) ) )
       DO CASE
-      CASE cEstado == "PENDIENTE"
+      CASE Left( cEstado, 7 ) == "GENERAR"
          nClrText := RGB( 190, 35, 35 )
-      CASE cEstado == "SIN TIMBRAR"
+      CASE Left( cEstado, 7 ) == "TIMBRAR"
          nClrText := RGB( 190, 115, 0 )
-      CASE cEstado == "TIMBRADO"
+      CASE "TIMBRADO" $ cEstado
          nClrText := RGB( 25, 125, 65 )
       OTHERWISE
          nClrText := RGB( 120, 120, 120 )
