@@ -46,6 +46,9 @@
 #define CONF_RENGLON    27
 #define CONF_CARACTERES 62
 
+STATIC s_lPreguntarPDF := .F.   // ResultadoTimbradoCFDI: ofrecer "Ver PDF"
+STATIC s_lVerPDF       := .T.   // lo que contesto el usuario
+
 //------------------------------------------------------------------------------
 FUNCTION ConfirmarAccion( cTitulo, aLineas, cTextoOk, cTextoCancelar, lIrreversible, cOpcion, lOpcion )
 
@@ -180,6 +183,28 @@ FUNCTION ConfirmarTimbradoCFDI( oHist )
    RETURN ConfirmarAccion( "Timbrar " + cDoc + " " + cFolio, aLineas, "Timbrar", "Regresar", .F. )
 
 //------------------------------------------------------------------------------
+// "Timbrado exitoso" con los botones "Ver PDF" y "Cerrar". La pantalla llama
+// TimbradoPreguntarPDF() antes de timbrar y TimbradoVerPDF() despues: .F. solo si
+// el usuario eligio Cerrar. Las que no lo llaman conservan el boton Aceptar.
+//------------------------------------------------------------------------------
+FUNCTION TimbradoPreguntarPDF()
+
+   s_lPreguntarPDF := .T.
+   s_lVerPDF       := .T.
+
+   RETURN NIL
+
+//------------------------------------------------------------------------------
+FUNCTION TimbradoVerPDF()
+
+   LOCAL lVer := s_lVerPDF
+
+   s_lPreguntarPDF := .F.
+   s_lVerPDF       := .T.
+
+   RETURN lVer
+
+//------------------------------------------------------------------------------
 // Ventana de resultado despues de timbrar (SW Sapiens y VirtualXML; SIA, OG,
 // Rozep, SOS): documento, folio, cliente, RFC, total, UUID, fecha-hora y ambiente.
 //------------------------------------------------------------------------------
@@ -218,7 +243,14 @@ FUNCTION ResultadoTimbradoCFDI( oHist, cFolio, cUUID, cRFC, cFecha, lPruebas, cP
       AAdd( aHecho, "Timbrado ante el SAT con " + cPAC + " (producción)." )
    ENDIF
 
-   ResultadoAccion( "Timbrado exitoso: " + cDoc + " " + cFolio, aHecho )
+   IF s_lPreguntarPDF
+      AAdd( aHecho, "" )
+      AAdd( aHecho, "¿Quiere ver el PDF?" )
+      s_lVerPDF := ConfVentana( "Timbrado exitoso: " + cDoc + " " + cFolio, aHecho, NIL, ;
+                                "Ver PDF", "Cerrar", .F., NIL, NIL )
+   ELSE
+      ResultadoAccion( "Timbrado exitoso: " + cDoc + " " + cFolio, aHecho )
+   ENDIF
 
    RETURN NIL
 

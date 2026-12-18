@@ -583,6 +583,24 @@ FUNCTION Wait_Off()
 
 Return Nil
 
+//----------------------------------------------------------------------------//
+// .T. si el aviso de Wait_On esta en pantalla.
+FUNCTION Wait_Activo()
+Return __objHasMsg( AppData, "oWaitOnMsg" ) .AND. ValType( Appdata:oWaitOnMsg ) == 'O'
+
+//----------------------------------------------------------------------------//
+// Rehabilita la ventana que deshabilito Wait_On SIN quitar el aviso. Para abrir
+// un formulario modal que cierra el aviso al terminar de cargar (visor de PDF):
+// asi el modal administra su ventana duena y Wait_Off ya no le quita el foco.
+FUNCTION Wait_LiberaVentana()
+
+   If Valtype(oPrevForm) <> 'U'
+      oPrevForm:lEnabled:=.T.
+      oPrevForm:= Nil
+   ENDIF
+
+Return Nil
+
 *****************************************************************
 *  MENSAJE CON BARRA DE PROGRESO QUE QUEDA EN PANTALLA MIENTRAS *
 *  SE HACE OTRO PROCESO Y HASTA QUE SE EJECUTE  wait_off()       *

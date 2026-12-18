@@ -2694,7 +2694,7 @@ RETURN NIL
 
 //------------------------------------------------------------------------------
 METHOD Generar_PDF(nConFolio,lOpenPDF) CLASS TFormFacturaSIA
-   LOCAL cXmlPac
+   LOCAL cXmlPac, bErrorPrevio
    LOCAL cFilePDF,cMes_Anio,cDirXML,cDirPDF,cFileXML,handle,cXMLBody,aCFDI,cString
    LOCAL hXML,lUUid,cMsgError,nError,cSQLQuery
 
@@ -2797,14 +2797,29 @@ METHOD Generar_PDF(nConFolio,lOpenPDF) CLASS TFormFacturaSIA
       ENDIF
       // El aviso sigue mientras se arma el PDF (ImprimeFactura): antes se
       // cerraba aqui y el armado se veia como pantalla congelada.
+      // Sin lMantenerAviso, ImprimeFactura lo cierra al empezar.
+      :lMantenerAviso:= .T.
+      IF lOpenPDF .AND. ! Wait_Activo()
+         Wait_On( "Abriendo el PDF... un momento, por favor" )
+      ENDIF
+      // Si el PDF falla, cerrar el aviso: si no, la ventana queda deshabilitada.
+      bErrorPrevio:= ErrorBlock()
+      ErrorBlock( {|oErr| Wait_Off(), Eval( bErrorPrevio, oErr ) } )
       IF :ImprimeFactura()
          :End( .F. )
       ENDIF
+      ErrorBlock( bErrorPrevio )
       IF HB_ISPOINTER( :pPdf )
          HPDF_Free( :pPdf )
       ENDIF
       ::oSQLHistorico:RefreshCurrent()
-      Wait_Off()
+      IF lOpenPDF .AND. HB_FileExists( Application:cDirectory + "sumatrapdf.exe" )
+         // El aviso sigue hasta que el visor lanza SumatraPDF
+         // con el PDF (TFormViewPDF:FormShow hace el Wait_Off).
+         Wait_LiberaVentana()
+      ELSE
+         Wait_Off()
+      ENDIF
       IF lOpenPDF
          IF ! HB_FileExists( Application:cDirectory + "sumatrapdf.exe" )
             nError:= wapi_ShellExecute( 0, 'open', cFilePDF, , 0, 0 )
@@ -9488,7 +9503,7 @@ RETURN NIL
 //------------------------------------------------------------------------------
 METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
    LOCAL lTimbrado,oSQLRecno,cSQLQuery,lVs40,cField_XML,lExistePath,nPos,cFileTmp,Handle
-   LOCAL lCodigoPostal,oSQLPagos,nAplicado,nTotalNC,cErrorRec
+   LOCAL lCodigoPostal,oSQLPagos,nAplicado,nTotalNC,cErrorRec,lVerPDF
 
    // Trabajar sobre la factura seleccionada en la pestana activa.
    IF ! ::FacturaEnHistorico()
@@ -9633,7 +9648,10 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
        ENDIF
        /* credenciales de timbrado */
        // Regla unica de PAC (TimbrarConPAC, TOreganoXML.prg): sw-sapiens -> SW; otro -> VirtualXML.
+       // La ventana "Timbrado exitoso" pregunta si quiere ver el PDF.
+       TimbradoPreguntarPDF()
        lTimbrado:= TimbrarConPAC( Self, {|| VXML_CFDI( Self ) } )
+       lVerPDF  := TimbradoVerPDF()
        IF lTimbrado
 
           // Aviso mientras se actualiza CxC y se arma el PDF: despues del
@@ -9662,8 +9680,8 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
              LigarRemisionesFactura( ::oSQLHistorico:uuid, .T. )
           ENDIF
 
-          Wait_On( "Generado el archivo PDF Timbrado..." )
-          ::Generar_PDF()
+          // El archivo PDF se genera siempre; solo se abre si lo pidio.
+          ::Generar_PDF( NIL, lVerPDF )
 
        ENDIF
        oSQLRecno:= NIL

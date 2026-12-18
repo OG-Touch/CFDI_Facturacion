@@ -52,6 +52,7 @@ CLASS TFacturaPDF FROM TImprimePDF
     DATA nHojas          INIT 0     // Total de hojas; 0 = no imprimir "Hoja X de Y"
     DATA lSinXML         INIT .F.   // Timbrada sin XML: se imprime desde la BD
     DATA lVistaPrevia    INIT .F.   // Sin timbrar: VISTA PREVIA, sin QR (sin validez fiscal)
+    DATA lMantenerAviso  INIT .F.   // .T.: el Wait_On sigue hasta que lo cierre quien llama
     DATA cPdf2Zip INIT .F.
 
     METHOD Create( ) INLINE Self
@@ -139,7 +140,7 @@ RETURN Self
 METHOD ImprimeFactura() CLASS TFacturaPDF
 *********************************************************************
 
-  wait_off()
+  IIF( ::lMantenerAviso, NIL, Wait_Off() )
 
   ::lExisteXML:= ::XmlExists()
 

@@ -398,7 +398,6 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
                  "CFDI timbrado - Actualización pendiente" )
 
         VXml_Free( hPtrXML )
-        VXml_Free( nSellado )
 
         RETURN .F.
      ELSE
@@ -406,6 +405,12 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
         GuardarXmlPac( "facturas_historico", ::oSQLHistorico:folio_factura, AppData:cIDCompany, hb_MemoRead( cFileXML ) )
         // REP: marcar TIMBRADO sus pagos de CxC (no hace nada si no es REP de CxC; avisa si falla).
         ActualizarPagosCxCDeREP( aCFDI[7], .T. )
+        // Liberar la DLL tarda unos segundos (4 s medidos): se hace con aviso y antes
+        // de la ventana de resultado; despues de ella la pantalla se veia congelada.
+        // nSellado no se libera: es el codigo de resultado (aqui 0), no un puntero.
+        Wait_On( "Timbrado correcto. Terminando... un momento, por favor" )
+        VXml_Free( hPtrXML )
+        Wait_Off()
         // Resultado con la ventana grande (ModConfirmarAccion), igual que con SW.
         IF !TimbrarSilencioso()
            ResultadoTimbradoCFDI( ::oSQLHistorico, ::oSQLHistorico:folio_factura, aCFDI[7], ;
@@ -413,8 +418,6 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
         ENDIF
      ENDIF
   ENDIF
-  VXml_Free( hPtrXML )
-  VXml_Free( nSellado )
 
 RETURN .T.
 
