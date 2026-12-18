@@ -52,6 +52,7 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    COMPONENT oBV_Botones
    COMPONENT oBtnRegistrarPago
    COMPONENT oBtnGenerarComp
+   COMPONENT oBtnSustituto
    COMPONENT oBtnTimbrarComp
    COMPONENT oBtnVerComp
    COMPONENT oBtnEstadoCuenta
@@ -63,11 +64,23 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    DATA oSIA                          // formulario de facturación SIA que lo contiene
    DATA oFontBrw
    DATA cFiltro   INIT "CON_SALDO"    // filtro activo (FiltrosPPD())
+   // Panel "Pagos de la factura" (creado en codigo, no esta en el .xfm).
+   DATA oBV_Pagos
+   DATA oBV_PagosBtn
+   DATA oLB_Pagos
+   DATA oMemPagos
+   DATA oBrwPagos
+   DATA oBtnPagoGenerar
+   DATA oBtnPagoTimbrar
+   DATA oBtnPagoSustituto
+   DATA oBtnPagoVerREP
+   DATA oBtnPagoDetalle
+   DATA lSinPagos INIT .F.            // .T. mientras Cargar() busca el renglon: no recargar pagos
    DATA lCargando INIT .F.            // evita recargar al cambiar el combo desde el código
 
    METHOD New( oParent, oSIA )
    METHOD CreateForm( lCreate )
-   METHOD Cargar()
+   METHOD Cargar( nIdFila )
    METHOD ActualizarResumen()
    METHOD Filtrar( cFiltro )
    METHOD CbxFiltroChange()
@@ -76,6 +89,7 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD HayFactura()
    METHOD BtnRegistrarPagoClick()
    METHOD BtnGenerarComplementoClick()
+   METHOD BtnSustitutoClick()
    METHOD BtnTimbrarComplementoClick()
    METHOD BtnVerComplementosClick()
    METHOD BtnEstadoCuentaClick()
@@ -86,6 +100,16 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD MenuPPD( nX, nY )
    METHOD LiquidarSinComplemento()
    METHOD RevertirLiquidacion()
+   METHOD CrearPanelPagos()
+   METHOD CargarPagos()
+   METHOD HayPago()
+   METHOD ActivarBotonesPago()
+   METHOD BrwPagosDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect )
+   METHOD PagoGenerarClick()
+   METHOD PagoTimbrarClick()
+   METHOD PagoSustitutoClick()
+   METHOD PagoVerREPClick()
+   METHOD PagoDetalleClick()
 
 ENDCLASS
 
@@ -127,14 +151,16 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
    ::oBtnBuscar:OnClick      := {|| IIF( ::oSIA:AutorizarCxC(), ::Cargar(), NIL ) }
    ::oBtnRegistrarPago:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnRegistrarPagoClick(), NIL ) }
    ::oBtnGenerarComp:OnClick   := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnGenerarComplementoClick(), NIL ) }
+   ::oBtnSustituto:OnClick     := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnSustitutoClick(), NIL ) }
    ::oBtnTimbrarComp:OnClick   := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnTimbrarComplementoClick(), NIL ) }
    ::oBtnVerComp:OnClick       := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnVerComplementosClick(), NIL ) }
    ::oBtnEstadoCuenta:OnClick  := {|| IIF( ::oSIA:AutorizarCxC(), ::BtnEstadoCuentaClick(), NIL ) }
    // Antigüedad de saldos (ModAntiguedadSaldos.prg): solo lectura, sin contraseña.
    // Se crea aqui y no en el .xfm para no tocar el formulario del IDE.
    WITH OBJECT ::oBtnAntiguedad := TGlassBtn():New( ::oBV_Botones )
-      :SetBounds( 855, 1, 180, 34 )
-      :cText := "Antigüedad de saldos"
+      :SetBounds( 718, 1, 115, 44 )
+      :cText := e"Antigüedad\rde saldos"
+      :lMultiLine := .T.
       :nAlign := alLEFT
       :nAlignMarginLeft := 8
       :nAlignMarginTop := 1
@@ -164,6 +190,15 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
    ::oPM_PPD:aItems[ 3 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::RevertirLiquidacion(), NIL ) }
    ::oBrwPPD:OnContextMenu := {| oSender, nX, nY | ::MenuPPD( nX, nY ) }
 
+   // Pagos de la factura seleccionada, abajo de la lista (sin ir a CxC).
+   ::CrearPanelPagos()
+   // Xailer acomoda los controles en el orden de ::aControls: la lista (alCLIENT)
+   // se creo antes, tomaba todo el espacio y tapaba el panel (alBOTTOM). Se pasa
+   // al final para que tome lo que sobra; InsertControl vuelve a acomodar.
+   ::RemoveControl( ::oBrwPPD )
+   ::InsertControl( ::oBrwPPD )
+   ::oBrwPPD:OnChange := {| oSender, lRowChanged | IIF( HB_ISLOGICAL( lRowChanged ) .AND. ! lRowChanged, NIL, ::CargarPagos() ) }
+
 RETURN Self
 
 //------------------------------------------------------------------------------
@@ -172,7 +207,7 @@ RETURN Self
 // vencimiento que ModCxC.prg. Las columnas id_empresa, folio_factura,
 // fecha_factura, uuid, rfc_cliente y total son las que usa la barra de SIA.
 //------------------------------------------------------------------------------
-METHOD Cargar() CLASS TCobranzaPPD
+METHOD Cargar( nIdFila ) CLASS TCobranzaPPD
 
    LOCAL cSQL, cInterno := "", cExterno := "", cCliente, cLike, nPos, cFolio
 
@@ -311,6 +346,22 @@ METHOD Cargar() CLASS TCobranzaPPD
       MsgInfo( "No hay ninguna factura PPD con el folio " + cCliente + " en Cuentas por Cobrar." + CRLF + CRLF + ;
                "Las facturas PUE y las remisiones no aparecen en Cobranza PPD.", "Cobranza PPD" )
    ENDIF
+
+   // Regresar a la factura en la que estaba (despues de generar, sustituir o
+   // ver el detalle de un pago) y mostrar sus pagos.
+   IF HB_ISNUMERIC( nIdFila ) .AND. nIdFila > 0 .AND. ::oSQLPPD:RecCount() > 0
+      ::lSinPagos := .T.
+      ::oSQLPPD:GoTop()
+      DO WHILE ! ::oSQLPPD:Eof() .AND. NumeroValor( ::oSQLPPD:id_fila ) <> nIdFila
+         ::oSQLPPD:Skip()
+      ENDDO
+      IF ::oSQLPPD:Eof()
+         ::oSQLPPD:GoTop()
+      ENDIF
+      ::lSinPagos := .F.
+      ::oBrwPPD:Refresh()
+   ENDIF
+   ::CargarPagos()
 
 RETURN .T.
 
@@ -648,6 +699,92 @@ METHOD BtnGenerarComplementoClick() CLASS TCobranzaPPD
 RETURN Nil
 
 //------------------------------------------------------------------------------
+// REP sustituto (relacion 04) del complemento timbrado de la factura elegida,
+// sin ir a Cuentas por Cobrar. Solo los REP vigentes: los que hoy amparan sus
+// pagos (uuid_pago de pagos TIMBRADOS con abono activo a la factura); un REP ya
+// sustituido no aparece porque su pago tiene el UUID del sustituto. Uno: directo;
+// varios: se elige. Al final, Timbrar ahora / Timbrar despues.
+//------------------------------------------------------------------------------
+METHOD BtnSustitutoClick() CLASS TCobranzaPPD
+
+   LOCAL aUUID, hU, aFila, aREP := {}, aLista, nOpcion, hREP, cFolio := "", cFolioFac
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ! ::HayFactura()
+      RETURN Nil
+   ENDIF
+
+   cFolioFac := AllTrim( hb_ValToStr( ::oSQLPPD:folio_factura ) )
+
+   aUUID := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT DISTINCT p.uuid_pago FROM mov_clientes_pagos p " + ;
+      "JOIN mov_clientes_detalle a ON a.id_empresa = p.id_empresa AND a.id_pago = p.id_pago " + ;
+      "WHERE a.id_empresa = ? AND a.id_fila_relacionada = ? AND a.tipo_movimiento = 'ABONO' " + ;
+      "  AND COALESCE(a.estatus,'') <> 'CANCELADO' AND p.estatus = 'TIMBRADO' " + ;
+      "  AND COALESCE(p.uuid_pago,'') <> ''", ;
+      AppData:cIDCompany, ::oSQLPPD:id_fila ) )
+
+   IF HB_ISARRAY( aUUID )
+      FOR EACH hU IN aUUID
+         aFila := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+            "SELECT folio_factura, fecha_factura, total, estatus, vigente FROM facturas_historico " + ;
+            "WHERE id_empresa = ? AND uuid = ? LIMIT 1", ;
+            AppData:cIDCompany, AllTrim( hb_ValToStr( hU[ "uuid_pago" ] ) ) ) )
+         IF HB_ISARRAY( aFila ) .AND. Len( aFila ) > 0 .AND. ;
+            Upper( AllTrim( hb_ValToStr( aFila[ 1 ][ "estatus" ] ) ) ) == "T" .AND. ;
+            !( Upper( AllTrim( hb_ValToStr( aFila[ 1 ][ "vigente" ] ) ) ) == "X" )
+            AAdd( aREP, { "folio" => AllTrim( hb_ValToStr( aFila[ 1 ][ "folio_factura" ] ) ), ;
+                          "fecha" => aFila[ 1 ][ "fecha_factura" ], ;
+                          "total" => NumeroValor( aFila[ 1 ][ "total" ] ), ;
+                          "uuid"  => AllTrim( hb_ValToStr( hU[ "uuid_pago" ] ) ) } )
+         ENDIF
+      NEXT
+   ENDIF
+
+   IF Len( aREP ) == 0
+      MsgInfo( "La factura " + cFolioFac + " no tiene complementos de pago (REP) timbrados " + ;
+               "y vigentes ligados a sus pagos." + CRLF + CRLF + ;
+               "El REP sustituto solo se hace sobre un REP ya timbrado.", "REP sustituto" )
+      RETURN Nil
+   ENDIF
+
+   IF Len( aREP ) == 1
+      hREP := aREP[ 1 ]
+   ELSE
+      aLista := {}
+      FOR EACH hREP IN aREP
+         AAdd( aLista, { hREP[ "folio" ], FechaTexto( hREP[ "fecha" ] ), ;
+                         AllTrim( Transform( hREP[ "total" ], "999,999,999.99" ) ) } )
+      NEXT
+      nOpcion := MsgArray( aLista, { "REP", "Fecha", "Total" }, ;
+                           "La factura " + cFolioFac + " tiene " + hb_NToS( Len( aREP ) ) + ;
+                           " REP timbrados. Elija cuál sustituir.", ;
+                           "REP sustituto", .T., .F. )
+      IF ! HB_ISNUMERIC( nOpcion ) .OR. nOpcion == 0
+         RETURN Nil
+      ENDIF
+      hREP := aREP[ nOpcion ]
+   ENDIF
+
+   // Misma generacion que Detalle del pago (pregunta, revisiones y saldos).
+   IF ! GenerarSustitutoREPCxC( hREP[ "uuid" ], NIL, @cFolio )
+      ::Cargar()
+      RETURN Nil
+   ENDIF
+
+   IF PreguntaTimbrarSustituto( cFolio, hREP[ "folio" ], hREP[ "uuid" ] )
+      ::TimbrarEnSIA( cFolio, Date(), .T. )
+   ELSE
+      ::Cargar()
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
 // Timbrar complemento: busca los complementos generados sin timbrar de la
 // factura (det_complemento_pagos) y timbra el elegido con el timbrado normal
 // de SIA, con su confirmación de siempre.
@@ -929,11 +1066,635 @@ METHOD TimbrarEnSIA( cFolio, dFecha, lSinPreguntar ) CLASS TCobranzaPPD
 RETURN Nil
 
 //------------------------------------------------------------------------------
+// Panel "Pagos de la factura": abajo de la lista de facturas, con los pagos de
+// la factura seleccionada, el estado de su complemento y botones que actuan
+// sobre el pago elegido. Se crea en codigo para no tocar el .xfm.
+//------------------------------------------------------------------------------
+METHOD CrearPanelPagos() CLASS TCobranzaPPD
+
+   LOCAL oFontBtn := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+
+   WITH OBJECT ::oMemPagos := TMemDataSet():New( Self )
+      :lAbortOnErrors := .F.
+      :lDisplayErrors := .T.
+      :lReadOnly := .F.
+      :Create()
+      WITH OBJECT :AddField( "pg_id_pago" )
+         :cType := "N"
+         :nLen  := 10
+      END WITH
+      WITH OBJECT :AddField( "pg_fecha" )
+         :cType := "D"
+         :nLen  := 10
+      END WITH
+      WITH OBJECT :AddField( "pg_forma" )
+         :cType := "C"
+         :nLen  := 40
+      END WITH
+      WITH OBJECT :AddField( "pg_importe" )
+         :cType := "N"
+         :nLen  := 15
+         :nDec  := 2
+      END WITH
+      WITH OBJECT :AddField( "pg_aplicado" )
+         :cType := "N"
+         :nLen  := 15
+         :nDec  := 2
+      END WITH
+      WITH OBJECT :AddField( "pg_estado" )
+         :cType := "C"
+         :nLen  := 20
+      END WITH
+      WITH OBJECT :AddField( "pg_rep" )
+         :cType := "C"
+         :nLen  := 20
+      END WITH
+      WITH OBJECT :AddField( "pg_rep_fecha" )
+         :cType := "D"
+         :nLen  := 10
+      END WITH
+      WITH OBJECT :AddField( "pg_uuid" )
+         :cType := "C"
+         :nLen  := 40
+      END WITH
+      :Open()
+   END WITH
+
+   WITH OBJECT ::oBV_Pagos := TBevel():New( Self )
+      :SetBounds( 0, 345, 1304, 190 )
+      :nAlign := alBOTTOM
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oBV_PagosBtn := TBevel():New( ::oBV_Pagos )
+      :SetBounds( 0, 0, 1304, 36 )
+      :nAlign := alTOP
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT ::oLB_Pagos := TLabel():New( ::oBV_PagosBtn )
+      :SetBounds( 10, 0, 300, 36 )
+      :cText := "Pagos de la factura"
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 10
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 11, 0, 400 )
+      :nVAlignment := vaCENTER
+      :Create()
+   END
+
+   ::oBtnPagoGenerar   := BotonPago( ::oBV_PagosBtn, 320, 150, "Generar complemento", oFontBtn, {|| IIF( ::oSIA:AutorizarCxC(), ::PagoGenerarClick(), NIL ) } )
+   ::oBtnPagoTimbrar   := BotonPago( ::oBV_PagosBtn, 476, 150, "Timbrar complemento", oFontBtn, {|| IIF( ::oSIA:AutorizarCxC(), ::PagoTimbrarClick(), NIL ) } )
+   ::oBtnPagoSustituto := BotonPago( ::oBV_PagosBtn, 632, 120, "REP sustituto",       oFontBtn, {|| IIF( ::oSIA:AutorizarCxC(), ::PagoSustitutoClick(), NIL ) } )
+   ::oBtnPagoVerREP    := BotonPago( ::oBV_PagosBtn, 758, 100, "Ver REP",             oFontBtn, {|| IIF( ::oSIA:AutorizarCxC(), ::PagoVerREPClick(), NIL ) } )
+   ::oBtnPagoDetalle   := BotonPago( ::oBV_PagosBtn, 864, 130, "Detalle del pago",    oFontBtn, {|| IIF( ::oSIA:AutorizarCxC(), ::PagoDetalleClick(), NIL ) } )
+
+   WITH OBJECT ::oBrwPagos := TDbBrowseMod():New( ::oBV_Pagos )
+      :SetBounds( 0, 36, 1304, 154 )
+      :nAlign := alCLIENT
+      :nBorderStyle := bvNONE
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Pago"
+         :cPicture := "9999999999"
+         :nWidth := 70
+         :nDataAlignment := taRIGHT
+         :oDataField := "pg_id_pago"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Fecha"
+         :nWidth := 90
+         :oDataField := "pg_fecha"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Forma de pago"
+         :nWidth := 170
+         :oDataField := "pg_forma"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Importe del pago"
+         :cPicture := "9,999,999.99"
+         :nWidth := 120
+         :nDataAlignment := taRIGHT
+         :oDataField := "pg_importe"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Aplicado a la factura"
+         :cPicture := "9,999,999.99"
+         :nWidth := 140
+         :nDataAlignment := taRIGHT
+         :oDataField := "pg_aplicado"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Complemento"
+         :nWidth := 120
+         :oDataField := "pg_estado"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "REP"
+         :nWidth := 100
+         :oDataField := "pg_rep"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "Fecha REP"
+         :nWidth := 90
+         :oDataField := "pg_rep_fecha"
+         :Create()
+      END
+      WITH OBJECT TDbBrwColMod():New( ::oBrwPagos )
+         :cHeader := "UUID del REP"
+         :nWidth := 290
+         :oDataField := "pg_uuid"
+         :Create()
+      END
+      :nRowHeight := 25
+      :nClrDivider := 0xE0B089
+      :nClrHeaderPane := 0xEAEAEA
+      :nClrHeaderHotPane := 0xDDDDDD
+      :lColumnSeparator := .T.
+      :lHotTrack := .F.
+      :oDataSet := ::oMemPagos
+      :Create()
+   END
+
+   ::oBrwPagos:OnDrawCell := {| oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect | ;
+                             ::BrwPagosDrawCell( oSender, oCol, nIndex, xValue, cValue, @nImage, @nClrText, @nClrPane, nState, hDC, aRect ) }
+   ::oBrwPagos:OnChange   := {|| ::ActivarBotonesPago() }
+   ::oBrwPagos:OnDblClick := {|| IIF( ::oSIA:AutorizarCxC(), ::PagoDetalleClick(), NIL ) }
+
+   ::ActivarBotonesPago()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Pagos (mov_clientes_pagos) con abono activo a la factura seleccionada y su
+// complemento: POR GENERAR (PENDIENTE), POR TIMBRAR (COMPLEMENTO GENERADO) o
+// TIMBRADO. Sin JOIN entre det_complemento_pagos y facturas_historico
+// (collations distintas): el REP se busca aparte.
+//------------------------------------------------------------------------------
+METHOD CargarPagos() CLASS TCobranzaPPD
+
+   LOCAL aPagos, hPago, cEstado, cUUID, cREP, dFechaREP, aREP, aDocs, hDoc
+
+   IF ::lSinPagos .OR. ::oMemPagos == NIL
+      RETURN Nil
+   ENDIF
+
+   ::oMemPagos:Zap()
+
+   IF ! ::oSQLPPD:lOpen .OR. ::oSQLPPD:RecCount() == 0 .OR. ::oSQLPPD:Eof()
+      ::oLB_Pagos:cText := "Pagos de la factura"
+      ::oBrwPagos:Refresh()
+      ::ActivarBotonesPago()
+      RETURN Nil
+   ENDIF
+
+   ::oLB_Pagos:cText := "Pagos de la factura " + AllTrim( hb_ValToStr( ::oSQLPPD:folio_factura ) )
+
+   aPagos := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT p.id_pago, p.fecha_pago, COALESCE(p.forma_pago,'') AS forma_pago, " + ;
+      "       p.importe_pago, COALESCE(p.estatus,'') AS estatus, " + ;
+      "       COALESCE(p.uuid_pago,'') AS uuid_pago, SUM(a.importe_abono) AS aplicado " + ;
+      "FROM mov_clientes_detalle a " + ;
+      "JOIN mov_clientes_pagos p ON p.id_empresa = a.id_empresa AND p.id_pago = a.id_pago " + ;
+      "WHERE a.id_empresa = ? AND a.id_fila_relacionada = ? AND a.tipo_movimiento = 'ABONO' " + ;
+      "  AND COALESCE(a.estatus,'') <> 'CANCELADO' " + ;
+      "GROUP BY p.id_pago, p.fecha_pago, p.forma_pago, p.importe_pago, p.estatus, p.uuid_pago " + ;
+      "ORDER BY p.fecha_pago, p.id_pago", ;
+      AppData:cIDCompany, ::oSQLPPD:id_fila ) )
+
+   IF HB_ISARRAY( aPagos )
+      FOR EACH hPago IN aPagos
+
+         cEstado   := Upper( AllTrim( hb_ValToStr( hPago[ "estatus" ] ) ) )
+         cUUID     := AllTrim( hb_ValToStr( hPago[ "uuid_pago" ] ) )
+         cREP      := ""
+         dFechaREP := CToD( "" )
+
+         DO CASE
+         CASE cEstado == "TIMBRADO"
+            IF ! Empty( cUUID )
+               aREP := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+                  "SELECT folio_factura, fecha_factura FROM facturas_historico " + ;
+                  "WHERE id_empresa = ? AND uuid = ? LIMIT 1", AppData:cIDCompany, cUUID ) )
+               IF HB_ISARRAY( aREP ) .AND. Len( aREP ) > 0
+                  cREP      := AllTrim( hb_ValToStr( aREP[ 1 ][ "folio_factura" ] ) )
+                  dFechaREP := FechaValor( aREP[ 1 ][ "fecha_factura" ] )
+               ENDIF
+            ENDIF
+
+         CASE cEstado == "COMPLEMENTO GENERADO"
+            cEstado := "POR TIMBRAR"
+            cUUID   := ""
+            // El complemento mas reciente del pago que siga sin timbrar.
+            aDocs := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT DISTINCT folio_factura, fecha_factura FROM det_complemento_pagos " + ;
+               "WHERE id_empresa = ? AND id_pago_cxc = ? " + ;
+               "ORDER BY fecha_factura DESC, folio_factura DESC", ;
+               AppData:cIDCompany, hPago[ "id_pago" ] ) )
+            IF HB_ISARRAY( aDocs )
+               FOR EACH hDoc IN aDocs
+                  aREP := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+                     "SELECT folio_factura FROM facturas_historico " + ;
+                     "WHERE id_empresa = ? AND folio_factura = ? AND fecha_factura = ? " + ;
+                     "  AND COALESCE(uuid,'') = '' AND COALESCE(estatus,'') NOT IN ('X','C','D') LIMIT 1", ;
+                     AppData:cIDCompany, hDoc[ "folio_factura" ], hDoc[ "fecha_factura" ] ) )
+                  IF HB_ISARRAY( aREP ) .AND. Len( aREP ) > 0
+                     cREP      := AllTrim( hb_ValToStr( hDoc[ "folio_factura" ] ) )
+                     dFechaREP := FechaValor( hDoc[ "fecha_factura" ] )
+                     EXIT
+                  ENDIF
+               NEXT
+            ENDIF
+
+         CASE cEstado == "PENDIENTE"
+            cEstado := "POR GENERAR"
+            cUUID   := ""
+         ENDCASE
+
+         ::oMemPagos:Append()
+         ::oMemPagos:pg_id_pago   := NumeroValor( hPago[ "id_pago" ] )
+         ::oMemPagos:pg_fecha     := FechaValor( hPago[ "fecha_pago" ] )
+         ::oMemPagos:pg_forma     := FormaPagoTexto( hb_ValToStr( hPago[ "forma_pago" ] ) )
+         ::oMemPagos:pg_importe   := NumeroValor( hPago[ "importe_pago" ] )
+         ::oMemPagos:pg_aplicado  := NumeroValor( hPago[ "aplicado" ] )
+         ::oMemPagos:pg_estado    := cEstado
+         ::oMemPagos:pg_rep       := cREP
+         ::oMemPagos:pg_rep_fecha := dFechaREP
+         ::oMemPagos:pg_uuid      := cUUID
+         ::oMemPagos:Update()
+      NEXT
+   ENDIF
+
+   IF ::oMemPagos:RecCount() > 0
+      ::oMemPagos:GoTop()
+   ENDIF
+
+   ::oBrwPagos:Refresh()
+   ::ActivarBotonesPago()
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// .T. si hay un pago seleccionado en el panel; si no, avisa.
+//------------------------------------------------------------------------------
+METHOD HayPago() CLASS TCobranzaPPD
+
+   IF ::oMemPagos == NIL .OR. ::oMemPagos:RecCount() == 0 .OR. ::oMemPagos:Eof()
+      MsgInfo( "La factura seleccionada no tiene pagos registrados." + CRLF + CRLF + ;
+               "Use Registrar pago.", "Cobranza PPD" )
+      RETURN .F.
+   ENDIF
+
+RETURN .T.
+
+//------------------------------------------------------------------------------
+// Botones del panel segun el estado del pago seleccionado.
+//------------------------------------------------------------------------------
+METHOD ActivarBotonesPago() CLASS TCobranzaPPD
+
+   LOCAL lHay := .F., cEstado := "", lREP := .F.
+
+   IF ::oMemPagos != NIL .AND. ::oMemPagos:RecCount() > 0 .AND. ! ::oMemPagos:Eof()
+      lHay    := .T.
+      cEstado := AllTrim( ::oMemPagos:pg_estado )
+      lREP    := ! Empty( AllTrim( ::oMemPagos:pg_rep ) )
+   ENDIF
+
+   ::oBtnPagoGenerar:lEnabled   := lHay .AND. cEstado == "POR GENERAR"
+   ::oBtnPagoTimbrar:lEnabled   := lHay .AND. cEstado == "POR TIMBRAR" .AND. lREP
+   ::oBtnPagoSustituto:lEnabled := lHay .AND. cEstado == "TIMBRADO" .AND. ! Empty( AllTrim( ::oMemPagos:pg_uuid ) )
+   ::oBtnPagoVerREP:lEnabled    := lHay .AND. lREP
+   ::oBtnPagoDetalle:lEnabled   := lHay
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+METHOD BrwPagosDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect ) CLASS TCobranzaPPD
+
+   LOCAL cEstado, lNegrita := .F.
+
+   DO CASE
+   CASE oCol:cHeader == "Complemento"
+      cEstado := Upper( AllTrim( hb_ValToStr( cValue ) ) )
+      DO CASE
+      CASE cEstado == "POR GENERAR"
+         nClrText := RGB( 190, 35, 35 )
+      CASE cEstado == "POR TIMBRAR"
+         nClrText := RGB( 190, 115, 0 )
+      CASE cEstado == "TIMBRADO"
+         nClrText := RGB( 25, 125, 65 )
+      OTHERWISE
+         nClrText := RGB( 120, 120, 120 )
+      ENDCASE
+      lNegrita := .T.
+
+   CASE oCol:cHeader == "Aplicado a la factura" .OR. oCol:cHeader == "REP"
+      lNegrita := .T.
+   ENDCASE
+
+   ::oFontBrw:lBold := lNegrita
+   SelectObject( hDC, ::oFontBrw:Handle )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Generar complemento del pago seleccionado (solo ese pago; si el pago se
+// aplico a varias facturas, el complemento las incluye todas). Al final,
+// Timbrar ahora / Timbrar despues, igual que Generar complemento.
+//------------------------------------------------------------------------------
+METHOD PagoGenerarClick() CLASS TCobranzaPPD
+
+   LOCAL nIdPago, nIdFila, dFecha, dLimite, nFacturas, xCuenta
+   LOCAL cFolio := "", lTransaccion := .F., lGenerado := .F., oError, cDetalle, cAviso := ""
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ! ::HayPago()
+      RETURN Nil
+   ENDIF
+
+   nIdPago := ::oMemPagos:pg_id_pago
+   IF ! AllTrim( ::oMemPagos:pg_estado ) == "POR GENERAR"
+      MsgInfo( "El pago " + hb_NToS( nIdPago ) + " ya tiene complemento (" + ;
+               AllTrim( ::oMemPagos:pg_estado ) + ").", "Cobranza PPD" )
+      RETURN Nil
+   ENDIF
+
+   nIdFila := NumeroValor( ::oSQLPPD:id_fila )
+   dFecha  := ::oMemPagos:pg_fecha
+
+   // Facturas (con UUID) que ampara el pago.
+   xCuenta := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT COUNT(DISTINCT id_fila_relacionada) FROM mov_clientes_detalle " + ;
+      "WHERE id_empresa = ? AND id_pago = ? AND tipo_movimiento = 'ABONO' " + ;
+      "  AND COALESCE(estatus,'') <> 'CANCELADO' AND COALESCE(uuid,'') <> ''", ;
+      AppData:cIDCompany, nIdPago ) )
+   nFacturas := NumeroValor( xCuenta )
+   IF nFacturas > 1
+      cAviso += CRLF + CRLF + "El pago se aplicó a " + Entero( nFacturas ) + ;
+                " facturas: el complemento las incluye todas."
+   ENDIF
+
+   // Plazo del REP: dia 5 del mes siguiente al del pago.
+   IF ! Empty( dFecha )
+      dLimite := hb_Date( Year( dFecha ) + IIF( Month( dFecha ) == 12, 1, 0 ), ;
+                          IIF( Month( dFecha ) == 12, 1, Month( dFecha ) + 1 ), 5 )
+      IF dLimite < Date()
+         cAviso += CRLF + CRLF + "ATENCION: ya pasó la fecha límite (" + DToC( dLimite ) + ")."
+      ENDIF
+   ENDIF
+
+   IF ! MsgYesNo( ;
+      "¿REALMENTE DESEA CREAR Y GENERAR EL COMPLEMENTO DE PAGO FISCAL (SAT)?" + CRLF + CRLF + ;
+      "Cliente: " + AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) ) + CRLF + ;
+      "Pago: " + hb_NToS( nIdPago ) + " del " + DToC( dFecha ) + CRLF + ;
+      "Importe del pago: " + AllTrim( Transform( ::oMemPagos:pg_importe, "999,999,999.99" ) ) + ;
+      cAviso, "Generar Complemento de Pago" )
+      RETURN Nil
+   ENDIF
+
+   // Wait_Off() en todos los caminos: exito, error y CATCH.
+   Wait_On( "Generando complemento de pago... un momento, por favor" )
+
+   TRY
+      lGenerado := GenerarComplementoPagoCxC( { nIdPago }, @lTransaccion, @cFolio, .T. )
+   CATCH oError
+      Wait_Off()
+      IF lTransaccion
+         AppData:oMySQLMain:RollBackTrans()
+         lTransaccion := .F.
+      ENDIF
+      IF ValType( oError ) == "O"
+         cDetalle := oError:Description + " " + hb_ValToStr( oError:Operation )
+      ELSE
+         cDetalle := hb_ValToStr( oError )
+      ENDIF
+      MsgStop( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
+               AllTrim( cDetalle ), "Complemento de Pago" )
+   END TRY
+
+   Wait_Off()
+
+   IF HB_ISLOGICAL( lGenerado ) .AND. lGenerado .AND. HB_ISCHAR( cFolio ) .AND. ! Empty( cFolio )
+      IF PreguntaGrande( "Complemento de pago " + AllTrim( cFolio ) + " generado (sin timbrar)." + CRLF + CRLF + ;
+                         "Cliente: " + AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) ) + CRLF + ;
+                         "Pago: " + hb_NToS( nIdPago ) + CRLF + CRLF + ;
+                         IIF( PacEsPruebas(), "AMBIENTE DE PRUEBAS del PAC: no tiene validez fiscal.", ;
+                              "Se timbra ante el SAT." ) + CRLF + CRLF + ;
+                         "¿Timbrarlo ahora? Si elige Timbrar después, tímbrelo con Timbrar complemento " + ;
+                         "antes del día 5 del mes siguiente.", ;
+                         "Complemento de pago", "Timbrar ahora", "Timbrar después", .F. )
+         ::TimbrarEnSIA( AllTrim( cFolio ), Date(), .T. )
+         RETURN Nil
+      ENDIF
+   ENDIF
+
+   ::Cargar( nIdFila )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Timbrar el complemento generado (sin timbrar) del pago seleccionado, con el
+// timbrado normal de SIA y su confirmacion.
+//------------------------------------------------------------------------------
+METHOD PagoTimbrarClick() CLASS TCobranzaPPD
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ! ::HayPago()
+      RETURN Nil
+   ENDIF
+
+   IF ! AllTrim( ::oMemPagos:pg_estado ) == "POR TIMBRAR"
+      MsgInfo( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + " no tiene un complemento " + ;
+               "por timbrar (" + AllTrim( ::oMemPagos:pg_estado ) + ").", "Cobranza PPD" )
+      RETURN Nil
+   ENDIF
+
+   IF Empty( AllTrim( ::oMemPagos:pg_rep ) )
+      MsgStop( "No se encontró el complemento generado del pago " + ;
+               hb_NToS( ::oMemPagos:pg_id_pago ) + "." + CRLF + CRLF + ;
+               "Revíselo en Detalle del pago.", "Cobranza PPD" )
+      RETURN Nil
+   ENDIF
+
+   ::TimbrarEnSIA( AllTrim( ::oMemPagos:pg_rep ), ::oMemPagos:pg_rep_fecha )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// REP sustituto (relacion 04) del REP timbrado del pago seleccionado.
+//------------------------------------------------------------------------------
+METHOD PagoSustitutoClick() CLASS TCobranzaPPD
+
+   LOCAL nIdFila, nIdPago, cUUID, cFolioOrig, cFolio := ""
+
+   // Licencia de CxC primero, antes de cualquier otra pantalla.
+   IF ! CxCOperacionPermitida()
+      RETURN NIL
+   ENDIF
+
+   IF ! ::HayPago()
+      RETURN Nil
+   ENDIF
+
+   IF ! AllTrim( ::oMemPagos:pg_estado ) == "TIMBRADO" .OR. Empty( AllTrim( ::oMemPagos:pg_uuid ) )
+      MsgInfo( "El REP sustituto solo se hace sobre un pago con REP timbrado.", "REP sustituto" )
+      RETURN Nil
+   ENDIF
+
+   nIdFila    := NumeroValor( ::oSQLPPD:id_fila )
+   nIdPago    := ::oMemPagos:pg_id_pago
+   cUUID      := AllTrim( ::oMemPagos:pg_uuid )
+   cFolioOrig := AllTrim( ::oMemPagos:pg_rep )
+
+   // Misma generacion que Detalle del pago (pregunta, revisiones y saldos).
+   IF ! GenerarSustitutoREPCxC( cUUID, nIdPago, @cFolio )
+      ::Cargar( nIdFila )
+      RETURN Nil
+   ENDIF
+
+   IF PreguntaTimbrarSustituto( cFolio, cFolioOrig, cUUID )
+      ::TimbrarEnSIA( cFolio, Date(), .T. )
+   ELSE
+      ::Cargar( nIdFila )
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Ver REP: el complemento del pago en Ultimas facturas (pestana 1), donde
+// estan PDF, XML, correo y Cancelar.
+//------------------------------------------------------------------------------
+METHOD PagoVerREPClick() CLASS TCobranzaPPD
+
+   IF ! ::HayPago()
+      RETURN Nil
+   ENDIF
+
+   IF Empty( AllTrim( ::oMemPagos:pg_rep ) )
+      MsgInfo( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + " no tiene complemento (REP)." + ;
+               IIF( AllTrim( ::oMemPagos:pg_estado ) == "POR GENERAR", ;
+                    CRLF + CRLF + "Use Generar complemento.", "" ), "Cobranza PPD" )
+      RETURN Nil
+   ENDIF
+
+   ::oSIA:oTF_Browses:nIndex := 1
+   IF ::oSIA:IrAFactura( AllTrim( ::oMemPagos:pg_rep ), ::oMemPagos:pg_rep_fecha )
+      ::oSIA:oBrwFacturasMod:Refresh()
+      ::oSIA:oBrwFacturasMod:SetFocus( .T. )
+   ELSE
+      ::oSIA:oTF_Browses:nIndex := 3
+   ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Detalle del pago (ModDetallePagoCxC): facturas que paga, cancelar pago o
+// REP, crear complemento. Al cerrar se recarga sobre la misma factura.
+//------------------------------------------------------------------------------
+METHOD PagoDetalleClick() CLASS TCobranzaPPD
+
+   LOCAL nIdFila
+
+   IF ! ::HayPago()
+      RETURN Nil
+   ENDIF
+
+   nIdFila := NumeroValor( ::oSQLPPD:id_fila )
+
+   WITH OBJECT TFormDetallePagoCxC()
+      :nIdPago := ::oMemPagos:pg_id_pago
+      :New( ::oSIA )
+      :ShowModal()
+   END WITH
+
+   ::oSIA:SetFocus( .T. )
+   ::Cargar( nIdFila )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Boton del panel de pagos (una linea, mismos colores que los de arriba).
+//------------------------------------------------------------------------------
+STATIC FUNCTION BotonPago( oParent, nLeft, nWidth, cTexto, oFont, bClick )
+
+   LOCAL oBtn
+
+   WITH OBJECT oBtn := TGlassBtn():New( oParent )
+      :SetBounds( nLeft, 3, nWidth, 30 )
+      :cText := cTexto
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 6
+      :nAlignMarginTop := 3
+      :nAlignMarginBottom := 3
+      :lParentFont := .F.
+      :oFont := oFont
+      :nClrPane := 0x48848A
+      :nClrText := clBlack
+      :nClrInnerBorder := 0x48848A
+      :nClrShine := 0xD8E8E9
+      :OnClick := bClick
+      :Create()
+   END
+
+RETURN oBtn
+
+//------------------------------------------------------------------------------
+// Forma de pago del SAT con su nombre (las mas usadas).
+//------------------------------------------------------------------------------
+STATIC FUNCTION FormaPagoTexto( cClave )
+
+   LOCAL nPos, aFormas := { { "01", "Efectivo" }, { "02", "Cheque" }, ;
+                            { "03", "Transferencia" }, { "04", "Tarjeta de crédito" }, ;
+                            { "05", "Monedero electrónico" }, { "06", "Dinero electrónico" }, ;
+                            { "08", "Vales de despensa" }, { "12", "Dación en pago" }, ;
+                            { "15", "Condonación" }, { "17", "Compensación" }, ;
+                            { "28", "Tarjeta de débito" }, { "29", "Tarjeta de servicios" }, ;
+                            { "30", "Aplicación de anticipos" }, { "99", "Por definir" } }
+
+   cClave := AllTrim( cClave )
+   nPos := AScan( aFormas, {| a | a[ 1 ] == Left( cClave, 2 ) } )
+
+RETURN IIF( nPos > 0 .AND. Len( cClave ) <= 2, cClave + " " + aFormas[ nPos ][ 2 ], cClave )
+
+//------------------------------------------------------------------------------
+// Pregunta despues de generar un REP sustituto: Timbrar ahora / despues.
+//------------------------------------------------------------------------------
+STATIC FUNCTION PreguntaTimbrarSustituto( cFolio, cFolioOrig, cUUID )
+RETURN PreguntaGrande( "REP sustituto " + cFolio + " generado (sin timbrar)." + CRLF + CRLF + ;
+                       "Sustituye a: " + cFolioOrig + CRLF + ;
+                       "UUID original: " + cUUID + CRLF + CRLF + ;
+                       IIF( PacEsPruebas(), "AMBIENTE DE PRUEBAS del PAC: no tiene validez fiscal.", ;
+                            "Se timbra ante el SAT." ) + CRLF + CRLF + ;
+                       "¿Timbrarlo ahora? Después de timbrarlo, cancele " + cFolioOrig + ;
+                       " con motivo 01.", ;
+                       "REP sustituto", "Timbrar ahora", "Timbrar después", .F. )
+
+//------------------------------------------------------------------------------
 STATIC FUNCTION FechaValor( xFecha )
 
    DO CASE
    CASE ValType( xFecha ) == "D"
       RETURN xFecha
+   CASE ValType( xFecha ) == "T"
+      RETURN hb_TToD( xFecha )
    CASE ValType( xFecha ) == "C" .AND. Len( AllTrim( xFecha ) ) >= 10
       RETURN hb_SToD( StrTran( Left( AllTrim( xFecha ), 10 ), "-", "" ) )
    ENDCASE

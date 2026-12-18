@@ -459,62 +459,8 @@ RETURN NIL
 //------------------------------------------------------------------------------
 METHOD GenerarSustitutoREP( cUUID ) CLASS TFormDetallePagoCxC
 
-   LOCAL aIdPagos, cError, cPagos := "", cDetalle, oError
-   LOCAL lTransaccion := .F.
-
-   cUUID := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
-   IF Empty( cUUID )
-      MsgStop( "El pago está TIMBRADO pero no tiene UUID.", "REP sustituto" )
-      RETURN NIL
-   ENDIF
-
-   cError := RevisarREPSustituirCxC( cUUID )
-   IF ! Empty( cError )
-      MsgStop( cError, "REP sustituto" )
-      RETURN NIL
-   ENDIF
-
-   aIdPagos := PagosDeREPCxC( cUUID )
-   IF AScan( aIdPagos, {| n | n == ::nIdPago } ) == 0
-      MsgStop( "El REP timbrado no está ligado a este pago de Cuentas por Cobrar." + CRLF + ;
-               "No se puede generar el sustituto desde aquí.", "REP sustituto" )
-      RETURN NIL
-   ENDIF
-   AEval( aIdPagos, {| n | cPagos += IIF( Empty( cPagos ), "", ", " ) + hb_NToS( n ) } )
-
-   IF ! MsgNoYes( "Este pago ya tiene un REP timbrado." + CRLF + CRLF + ;
-                  "¿Generar un REP nuevo que lo SUSTITUYA (relación 04)?" + CRLF + CRLF + ;
-                  "UUID original: " + cUUID + CRLF + ;
-                  IIF( Len( aIdPagos ) > 1, "Pagos CxC incluidos: ", "Pago CxC: " ) + cPagos + CRLF + CRLF + ;
-                  "Lleva los mismos pagos, con los saldos corregidos por las notas de crédito." + CRLF + ;
-                  "Queda sin timbrar; Cuentas por Cobrar no cambia.", ;
-                  "REP sustituto" )
-      RETURN NIL
-   ENDIF
-
-   Wait_On( "Generando REP sustituto... un momento, por favor" )
-
-   TRY
-      GenerarComplementoPagoCxC( aIdPagos, @lTransaccion, NIL, .F., cUUID )
-   CATCH oError
-      Wait_Off()
-
-      IF lTransaccion
-         AppData:oMySQLMain:RollBackTrans()
-         lTransaccion := .F.
-      ENDIF
-
-      IF ValType( oError ) == "O"
-         cDetalle := oError:Description + " " + hb_ValToStr( oError:Operation )
-      ELSE
-         cDetalle := hb_ValToStr( oError )
-      ENDIF
-
-      MsgStop( "ERROR AL GENERAR EL REP SUSTITUTO." + CRLF + CRLF + ;
-               AllTrim( cDetalle ), "REP sustituto" )
-   END TRY
-
-   Wait_Off()
+   // La generacion es comun con Cobranza PPD (ModCxCUtilidades.prg).
+   GenerarSustitutoREPCxC( cUUID, ::nIdPago )
 
 RETURN NIL
 
