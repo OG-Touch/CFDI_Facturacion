@@ -622,6 +622,8 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD BtnGenerarComplementoClick() CLASS TCobranzaPPD
 
+   LOCAL cFolio := ""
+
    // Licencia de CxC primero, antes de cualquier otra pantalla.
    IF ! CxCOperacionPermitida()
       RETURN NIL
@@ -629,11 +631,19 @@ METHOD BtnGenerarComplementoClick() CLASS TCobranzaPPD
 
    WITH OBJECT TFormComplementosCxC():New( ::oSIA )
       :ShowModal()
+      cFolio := :cFolioTimbrar
       :End()
    END WITH
 
    ::oSIA:SetFocus( .T. )
-   ::Cargar()
+
+   // "Timbrar ahora" al generar: se timbra sin otra pregunta y se queda en el
+   // complemento timbrado, igual que Registrar pago.
+   IF HB_ISCHAR( cFolio ) .AND. ! Empty( cFolio )
+      ::TimbrarEnSIA( cFolio, Date(), .T. )
+   ELSE
+      ::Cargar()
+   ENDIF
 
 RETURN Nil
 

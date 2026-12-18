@@ -25,6 +25,9 @@ CLASS TFormComplementosCxC FROM TForm
    // Clave SAT de forma de pago -> nombre (cat_formaspago).
    DATA hFormasPago INIT { => }
 
+   // Folio generado que se pidio timbrar ahora: lo timbra Cobranza PPD al cerrar.
+   DATA cFolioTimbrar INIT ""
+
    COMPONENT oMemClientes
    COMPONENT oMemPagos
    COMPONENT oSH_Titulo
@@ -512,7 +515,7 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
    LOCAL aRegistro, aIdPagos := {}, aVencidos := {}
    LOCAL nFacturas := 0, nRemisiones := 0
    LOCAL lTransaccion := .F.
-   LOCAL cFolio := ""
+   LOCAL cFolio := "", lGenerado := .F.
    LOCAL oError, cDetalle, cAviso
 
    HB_SYMBOL_UNUSED( oSender )
@@ -566,7 +569,8 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
    Wait_On( "Generando complemento de pago... un momento, por favor" )
 
    TRY
-      GenerarComplementoPagoCxC( aIdPagos, @lTransaccion, @cFolio )
+      // Sin su aviso: aqui se pregunta si se timbra ahora.
+      lGenerado := GenerarComplementoPagoCxC( aIdPagos, @lTransaccion, @cFolio, .T. )
    CATCH oError
       Wait_Off()
 
@@ -587,6 +591,27 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
    END TRY
 
    Wait_Off()
+
+   // Generado: timbrar ahora (Cobranza PPD lo timbra al cerrar esta ventana)
+   // o despues con Timbrar complemento.
+   IF HB_ISLOGICAL( lGenerado ) .AND. lGenerado .AND. HB_ISCHAR( cFolio ) .AND. ! Empty( cFolio )
+      IF PreguntaGrande( "Complemento de pago " + AllTrim( cFolio ) + " generado (sin timbrar)." + CRLF + CRLF + ;
+                         "Cliente: " + AllTrim( ::oMemClientes:cl_id_cliente ) + " " + ;
+                                       AllTrim( ::oMemClientes:cl_nombre ) + CRLF + ;
+                         "Pagos: " + hb_NToS( Len( aIdPagos ) ) + CRLF + ;
+                         "Importe del complemento: " + AllTrim( Transform( nFacturas, "999,999,999.99" ) ) + ;
+                         IIF( nRemisiones > 0, CRLF + "Aplicado a remisiones (no entra): " + ;
+                              AllTrim( Transform( nRemisiones, "999,999,999.99" ) ), "" ) + CRLF + CRLF + ;
+                         IIF( PacEsPruebas(), "AMBIENTE DE PRUEBAS del PAC: no tiene validez fiscal.", ;
+                              "Se timbra ante el SAT." ) + CRLF + CRLF + ;
+                         "¿Timbrarlo ahora? Si elige Después, tímbrelo con Timbrar complemento " + ;
+                         "antes del día 5 del mes siguiente.", ;
+                         "Complemento de pago", "Timbrar ahora", "Después", .F. )
+         ::cFolioTimbrar := AllTrim( cFolio )
+         ::Close()
+         RETURN Nil
+      ENDIF
+   ENDIF
 
    // Recargar: los pagos del complemento ya no estan PENDIENTES.
    ::CargarClientes()
