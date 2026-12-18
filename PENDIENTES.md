@@ -261,7 +261,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Falta: pruebas en copia (sin abonos, con abonos, pendiente).
 
 ## 0. Instalar el exe nuevo en MOEL
-**Plan 18-dic (exe del 18-dic, commit fd82190), en este orden:**
+**Plan 18-dic (exe compilado después de 231b2ad; no usar los anteriores), en este orden:**
 1. Antes, en pruebas: pago sin complemento → Generar complemento desde el panel de pagos → Timbrar ahora; y NC después del
    pago (factura 1,000, pago 900 sin timbrar, NC 100: anterior 900, pagado 900, insoluto 0).
 2. Con todos fuera del sistema: respaldo de la base y del exe anterior; abrir el exe nuevo primero en el servidor (pasos de
@@ -517,9 +517,14 @@ Falta probar en `sw-sapiens@pruebas`:
 
 ## 8. Otros
 - **Mensajes en ventana grande (18-dic):** MsgInfo → InfoGrande y MsgStop → AvisoGrande. Compilado: Cobranza PPD, Cancelación,
-  Generar complemento, Detalle del pago, Registrar abono, ModCxCUtilidades (6b7e3e6) y Facturas SIA (f309b10; si el texto no
-  cabe en el monitor sale el mensaje normal). Sin compilar: Remisiones, captura de remisiones y contraseña/PIN. Siguen:
-  ModCxC, ver complementos, envío de correo; después OG, Rozep, SOS.
+  Generar complemento, Detalle del pago, Registrar abono, ModCxCUtilidades (6b7e3e6), Facturas SIA (f309b10; si el texto no
+  cabe en el monitor sale el mensaje normal), Remisiones, captura de remisiones y contraseña/PIN (c674f76). Preguntas Sí/No en
+  esas mismas ventanas (60782bc). Siguen: ModCxC, ver complementos, envío de correo; después OG, Rozep, SOS.
+  FyV se compila en otro exe: su proyecto necesita ModConfirmarAccion.prg (lo usan OreganoCancelar y ModCxCUtilidades).
+- **Pausa antes del PDF (18-dic, 231b2ad, medida y probada en pruebas):** eran 4 s de `VXml_Free` (DLL de VirtualXML) después de
+  "Timbrado exitoso", sin aviso. Ahora va antes de esa ventana con aviso naranja (SIA, Cobranza PPD; también SOS y Rozep con
+  VirtualXML). En SIA la ventana pregunta "¿Quiere ver el PDF?" (Ver PDF / Cerrar); el archivo se genera siempre.
+  **Falta OG:** Mod_VirtualXML_OG.prg:278 tiene la misma pausa; junto con sus mensajes en ventana grande, después de MOEL.
 - **Bitácora de correo (paso 6)** (a69d8e5): cada envío (Gmail, SMTP, Correo Oregano) graba en `correo_envios`;
   paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Paso 7: Rozep y SOS ya usaban la ventana nueva; Remisiones migrada (866360e, tipo remisión, solo PDF), falta probar. ZIPs al contador migrado (c09d173, se abre en el menú de herramientas de facturación); falta probar. General, Budget y Hanasho están obsoletas, no se migran. Con esto el paso 7 queda completo.
 - **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
