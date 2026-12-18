@@ -1496,7 +1496,7 @@ RETURN Nil
 // Confirmacion unica de Registrar abono (ConfirmarAccion): cliente, fecha,
 // forma de pago, cada documento con lo que se le aplica y el total. Si alguna
 // factura es PPD y Abonos se abrio desde SIA, hay dos botones: "Aplicar y
-// timbrar" y "Aplicar sin timbrar" (lGenerar, por referencia), con un aviso de
+// timbrar" y "Solo registrar el abono" (lGenerar, por referencia), con un aviso de
 // que el complemento se timbra de inmediato. Enter = Regresar.
 //------------------------------------------------------------------------------
 METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
@@ -1554,9 +1554,10 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
          AAdd( aLineas, "Si el pago está mal, hay que cancelar el complemento ante el SAT." )
       ENDIF
       AAdd( aLineas, "" )
-      AAdd( aLineas, "APLICAR SIN TIMBRAR: solo se registra el abono; el complemento se genera " + ;
-                     "y se timbra después." )
-      nOpcion  := ElegirAccion( cTitulo, aLineas, "Aplicar y timbrar", "Aplicar sin timbrar", "Regresar", lSuma )
+      AAdd( aLineas, { "SOLO REGISTRAR EL ABONO: no se crea ningún complemento ni factura.", NIL, "A" } )
+      AAdd( aLineas, "El pago queda en Cobranza PPD, en Pagos sin complemento, para generar y " + ;
+                     "timbrar su complemento después." )
+      nOpcion  := ElegirAccion( cTitulo, aLineas, "Aplicar y timbrar", "Solo registrar el abono", "Regresar", lSuma )
       lGenerar := ( nOpcion == 1 )
       RETURN nOpcion > 0
    ENDIF
