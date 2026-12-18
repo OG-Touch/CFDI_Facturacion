@@ -347,7 +347,8 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
    encuentra el sustituto por `cfdi_sustituye` y no revierte abonos — hecho, compila (7dd241c).
 5. **Prueba en curso (18-dic, pruebas):** factura B00046595, pago 96 (300.00): REP B00047778 → sustituto B00047782
    timbrado; el pago ya tiene el UUID nuevo, `cfdi_sustituye` correcto y al cancelar B00047778 con motivo 01 el sistema
-   propuso B00047782. Falta el mensaje final de la cancelación y ver el pago y el saldo (0.00) iguales.
+   propuso B00047782. Resultado: B00047778 con `por_cancelar='S'` (solicitud en proceso), B00047782 vigente, los 4 pagos
+   timbrados y saldo 0.00: **pasó**. Solo falta ver B00047778 pasar a cancelado al consultar el estatus (en pruebas puede no pasar).
    Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
    el saldo no cambia). El bloqueo de producción ya se quitó (17-dic, compila): **no instalar este exe en MOEL hasta
    ver pasar esa prueba**, porque ahí el sustituto se timbra de verdad.
@@ -505,9 +506,10 @@ Falta probar en `sw-sapiens@pruebas`:
 - cancelación pendiente / consulta de estatus
 
 ## 8. Otros
-- **Mensajes en ventana grande (18-dic, sin compilar):** MsgInfo → InfoGrande y MsgStop → AvisoGrande en Cobranza PPD,
-  Cancelación, Generar complemento, Detalle del pago, Registrar abono y ModCxCUtilidades. Los demás módulos (Facturas SIA,
-  Remisiones, OG, Rozep, SOS...) siguen con los mensajes chicos; hacerlos por partes si gusta el resultado.
+- **Mensajes en ventana grande (18-dic):** MsgInfo → InfoGrande y MsgStop → AvisoGrande. Compilado: Cobranza PPD, Cancelación,
+  Generar complemento, Detalle del pago, Registrar abono, ModCxCUtilidades (6b7e3e6) y Facturas SIA (f309b10; si el texto no
+  cabe en el monitor sale el mensaje normal). Sin compilar: Remisiones, captura de remisiones y contraseña/PIN. Siguen:
+  ModCxC, ver complementos, envío de correo; después OG, Rozep, SOS.
 - **Bitácora de correo (paso 6)** (a69d8e5): cada envío (Gmail, SMTP, Correo Oregano) graba en `correo_envios`;
   paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Paso 7: Rozep y SOS ya usaban la ventana nueva; Remisiones migrada (866360e, tipo remisión, solo PDF), falta probar. ZIPs al contador migrado (c09d173, se abre en el menú de herramientas de facturación); falta probar. General, Budget y Hanasho están obsoletas, no se migran. Con esto el paso 7 queda completo.
 - **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
