@@ -2795,7 +2795,8 @@ METHOD Generar_PDF(nConFolio,lOpenPDF) CLASS TFormFacturaSIA
             :cFolioTicket:= ::oSQLHistorico:folio_venta
          ENDIF
       ENDIF
-      Wait_Off()
+      // El aviso sigue mientras se arma el PDF (ImprimeFactura): antes se
+      // cerraba aqui y el armado se veia como pantalla congelada.
       IF :ImprimeFactura()
          :End( .F. )
       ENDIF
@@ -2803,6 +2804,7 @@ METHOD Generar_PDF(nConFolio,lOpenPDF) CLASS TFormFacturaSIA
          HPDF_Free( :pPdf )
       ENDIF
       ::oSQLHistorico:RefreshCurrent()
+      Wait_Off()
       IF lOpenPDF
          IF ! HB_FileExists( Application:cDirectory + "sumatrapdf.exe" )
             nError:= wapi_ShellExecute( 0, 'open', cFilePDF, , 0, 0 )

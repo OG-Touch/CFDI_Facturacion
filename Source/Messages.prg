@@ -516,6 +516,12 @@ FUNCTION Wait_On( cText, cTitle, cImage, cSound )
 
    ACTIVATE FORM Appdata:oWaitOnMsg CENTER
 
+   // Dibujarlo YA: Windows lo pinta cuando el programa se desocupa y, si sigue
+   // trabajo pesado (consultas, armar el PDF), el aviso no se ve. 1413 =
+   // RDW_INVALIDATE + RDW_ERASE + RDW_ALLCHILDREN + RDW_UPDATENOW + RDW_FRAME:
+   // pinta la ventana y sus etiquetas sin procesar otros mensajes (timers, clics).
+   RedrawWindow( Appdata:oWaitOnMsg:Handle,,, 1413 )
+
 Return Nil
 
 //----------------------------------------------------------------------------//

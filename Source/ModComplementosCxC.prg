@@ -604,9 +604,9 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
                               AllTrim( Transform( nRemisiones, "999,999,999.99" ) ), "" ) + CRLF + CRLF + ;
                          IIF( PacEsPruebas(), "AMBIENTE DE PRUEBAS del PAC: no tiene validez fiscal.", ;
                               "Se timbra ante el SAT." ) + CRLF + CRLF + ;
-                         "¿Timbrarlo ahora? Si elige Después, tímbrelo con Timbrar complemento " + ;
+                         "¿Timbrarlo ahora? Si elige Timbrar después, tímbrelo con Timbrar complemento " + ;
                          "antes del día 5 del mes siguiente.", ;
-                         "Complemento de pago", "Timbrar ahora", "Después", .F. )
+                         "Complemento de pago", "Timbrar ahora", "Timbrar después", .F. )
          ::cFolioTimbrar := AllTrim( cFolio )
          ::Close()
          RETURN Nil
