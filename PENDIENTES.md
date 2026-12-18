@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-17. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-18. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -261,6 +261,16 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Falta: pruebas en copia (sin abonos, con abonos, pendiente).
 
 ## 0. Instalar el exe nuevo en MOEL
+**Plan 18-dic (exe del 18-dic, commit fd82190), en este orden:**
+1. Antes, en pruebas: pago sin complemento → Generar complemento desde el panel de pagos → Timbrar ahora; y NC después del
+   pago (factura 1,000, pago 900 sin timbrar, NC 100: anterior 900, pagado 900, insoluto 0).
+2. Con todos fuera del sistema: respaldo de la base y del exe anterior; abrir el exe nuevo primero en el servidor (pasos de
+   estructura); después copiarlo a la carpeta compartida junto con RepMensualRemisiones.fr3.
+3. Script 32 (vista previa, aplicar, COMMIT) y enseguida el sustituto de B00047395 (Cobranza PPD, B00046224, pago 11).
+4. Sustituto de B00047392 (Cobranza PPD, B00046730): anterior 7,081.82, insoluto 0.00.
+5. Ya timbrados los sustitutos, cancelar B00047395 y B00047392 con motivo 01. Si quedan en proceso, solo consultar.
+Regresar a la versión anterior NO es automático: la actualización nunca baja de versión; hay que copiar el exe viejo en cada PC.
+
 **Servidor hecho** (exe copiado por el usuario; paso 22 aplicado en WINSERVER el 2026-12-05 05:58).
 **2026-12-07:** exe nuevo en el servidor, paso 24 aplicado, `ruta_actualizacion` = `\\Winserver\cfdi_moel950228rs9`,
 modo de crédito AVISO con 0 días de tolerancia.
@@ -350,8 +360,8 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
    propuso B00047782. Resultado: B00047778 con `por_cancelar='S'` (solicitud en proceso), B00047782 vigente, los 4 pagos
    timbrados y saldo 0.00: **pasó**. Solo falta ver B00047778 pasar a cancelado al consultar el estatus (en pruebas puede no pasar).
    Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
-   el saldo no cambia). El bloqueo de producción ya se quitó (17-dic, compila): **no instalar este exe en MOEL hasta
-   ver pasar esa prueba**, porque ahí el sustituto se timbra de verdad.
+   el saldo no cambia). El bloqueo de producción ya se quitó
+   (17-dic). La prueba pasó el 18-dic: ya se puede instalar en MOEL (sección 0).
 6. Pendiente menor: la pregunta del sustituto dice "saldos corregidos por las NC" aunque la empresa esté en TOTAL.
 7. **Cobranza PPD — hecho (3878ea1, 103a9f7, 18-dic):** botón "REP sustituto" y botones en dos renglones; panel "Pagos de la
    factura" abajo de la lista (pago, forma, aplicado, estado del complemento, REP y UUID) con Generar complemento, Timbrar
