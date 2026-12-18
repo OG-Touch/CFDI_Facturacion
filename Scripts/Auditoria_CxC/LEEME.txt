@@ -87,6 +87,15 @@ Facturas que nunca se timbraron (solo lectura):
                              Lote en cxc_bitacora_ajustes. Transaccion ABIERTA.
      30_REVERSA_CARGOS_SIN_TIMBRAR.sql  deshace un lote (@lote). Transaccion ABIERTA.
 
+Pago 11 de MOEL mal repartido (REP B00047395, antes del REP sustituto 04):
+     32_REAPLICAR_PAGO_11.sql  abono 990 (B00046475) CANCELADO y su cargo de nuevo
+                             en 3,454.22; abono 991 (B00046224) por 3,499.45 y
+                             la factura LIQUIDADA. Solo si todo esta como se
+                             espera. Lote en cxc_bitacora_ajustes. Transaccion
+                             ABIERTA. Despues: REP sustituto y cancelar B00047395
+                             con motivo 01.
+     32_REVERSA_PAGO_11.sql  deshace el lote si aun no hay REP sustituto.
+
 Los scripts que cambian datos usan observaciones (paso 2 de ModEstructuraBD),
 cancel_motivo (paso 1), id_fila_relacionada (paso 5) e id_pago_cxc (paso 6).
 
