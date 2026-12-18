@@ -665,7 +665,7 @@ FUNCTION AmbienteVirtualXML( cAmbiente )
 FUNCTION PedirUUIDSustituto( cUUIDOriginal )
 
    LOCAL cSQL, aDocs, aREPs, hDoc, aValidos, aLista, nOpcion, nPendientes
-   LOCAL cUUIDDoc, cEstatus, cVigente
+   LOCAL cUUIDDoc, cEstatus, cVigente, cFolioOrig
    LOCAL bFec := {| x | IIF( ValType( x ) == "D", DToC( x ), AllTrim( hb_ValToStr( x ) ) ) }
    LOCAL bImp := {| x | AllTrim( Transform( IIF( ValType( x ) == "N", x, Val( hb_ValToStr( x ) ) ), "999,999,999.99" ) ) }
 
@@ -734,6 +734,19 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
 
    // Ninguna sustituta timbrada: no se cancela.
    IF Len( aValidos ) == 0
+
+      // Al timbrar un REP sustituto la pantalla queda en el: es facil cancelar el
+      // sustituto en lugar del original. Se dice cual es el que se cancela.
+      cFolioOrig := REPOriginalVigenteCxC( cUUIDOriginal )
+      IF HB_ISCHAR( cFolioOrig ) .AND. ! Empty( cFolioOrig )
+         MsgStop( "Este REP es el SUSTITUTO: es el que se queda vigente." + CRLF + CRLF + ;
+                  "El que debe cancelar con motivo 01 es el original: " + AllTrim( cFolioOrig ) + "." + CRLF + ;
+                  "Selecciónelo en Ultimas facturas y vuelva a oprimir Cancelar." + CRLF + CRLF + ;
+                  "No se hizo ninguna solicitud de cancelación.", ;
+                  "Cancelación de CFDI" )
+         RETURN ""
+      ENDIF
+
       MsgStop( "Motivo 01: no hay un CFDI sustituto timbrado y vigente con relación 04 " + ;
                "para este documento." + CRLF + CRLF + ;
                IIF( nPendientes > 0, ;
