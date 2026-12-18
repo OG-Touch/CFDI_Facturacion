@@ -449,8 +449,9 @@ METHOD BrwDetallePagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, h
       RETURN Nil
    ENDIF
 
-   // Celda seleccionada: se dejan los colores de la seleccion (letra blanca
-   // sobre azul). Con el fondo verde o naranja la letra blanca no se veia.
+   // Celda del cursor: se dejan los colores de la seleccion (letra blanca
+   // sobre azul). Las demas celdas del renglon seleccionado tambien traen letra
+   // blanca: con fondo verde o naranja se pone letra negra.
    IF lHighLite
       RETURN Nil
    ENDIF
@@ -471,6 +472,7 @@ METHOD BrwDetallePagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, h
    ELSE
       nClrPane := RGB( 200, 235, 200 )      // marcada
    ENDIF
+   nClrText := clBlack
 
 RETURN Nil
 

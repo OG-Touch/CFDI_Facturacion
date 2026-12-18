@@ -383,20 +383,22 @@ METHOD BrwPagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, hDC, aRe
       RETURN Nil
    ENDIF
 
-   // Celda seleccionada: se dejan los colores de la seleccion (letra blanca
-   // sobre azul). Con el fondo rosa o la letra gris la letra blanca no se veia.
+   // Celda del cursor: se dejan los colores de la seleccion (letra blanca
+   // sobre azul). Las demas celdas del renglon seleccionado tambien traen letra
+   // blanca: con fondo rosa se pone letra negra.
    IF lHighLite
       RETURN Nil
-   ENDIF
-
-   // Solo remisiones: en gris (no entra al complemento).
-   IF ::oMemPagos:pg_sel == "-"
-      nClrText := RGB( 140, 140, 140 )
    ENDIF
 
    // Ya paso la fecha limite del REP (dia 5 del mes siguiente).
    IF ! Empty( ::oMemPagos:pg_limite ) .AND. ::oMemPagos:pg_limite < Date()
       nClrPane := RGB( 255, 221, 221 )
+      nClrText := clBlack
+   ENDIF
+
+   // Solo remisiones: en gris (no entra al complemento).
+   IF ::oMemPagos:pg_sel == "-"
+      nClrText := RGB( 140, 140, 140 )
    ENDIF
 
 RETURN Nil

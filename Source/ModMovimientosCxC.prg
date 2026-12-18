@@ -301,8 +301,12 @@ RETURN NIL
 // Resalta los movimientos que tienen observaciones.
 METHOD BrwMovtosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, hDC, aRect ) CLASS TFormMovimientosCxC
 
-   IF ValType( ::oSQLMovtos:observaciones ) == "C" .AND. ! Empty( ::oSQLMovtos:observaciones )
+   // Fondo amarillo con letra negra: el renglon seleccionado trae letra
+   // blanca en todas sus celdas y sobre el amarillo no se veia. La celda del
+   // cursor (lHighLite) conserva los colores de la seleccion.
+   IF ! lHighLite .AND. ValType( ::oSQLMovtos:observaciones ) == "C" .AND. ! Empty( ::oSQLMovtos:observaciones )
       nClrPane := RGB( 255, 243, 205 )
+      nClrText := clBlack
    ENDIF
 
    // Cancelado en rojo, igual que SIA.
