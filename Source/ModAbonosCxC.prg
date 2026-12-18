@@ -449,6 +449,12 @@ METHOD BrwDetallePagosDrawCell( oSender, cText, nClrText, nClrPane, lHighLite, h
       RETURN Nil
    ENDIF
 
+   // Celda seleccionada: se dejan los colores de la seleccion (letra blanca
+   // sobre azul). Con el fondo verde o naranja la letra blanca no se veia.
+   IF lHighLite
+      RETURN Nil
+   ENDIF
+
    nPos := AScan( ::aMarcadas, ::oMemDetalleAbonos:id_fila )
    IF nPos == 0
       RETURN Nil
