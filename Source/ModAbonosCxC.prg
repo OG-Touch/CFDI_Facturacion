@@ -198,7 +198,7 @@ METHOD FormInitialize( oSender ) CLASS TFormAbonosCxC
 
       IF ! :lOpen
 
-         MsgStop( ;
+         AvisoGrande( ;
             "No es posible abrir los documentos del cliente.", ;
             "Abonos a clientes" )
 
@@ -281,7 +281,7 @@ METHOD FormInitialize( oSender ) CLASS TFormAbonosCxC
    // ------------------------------------------------------------
    IF ! ::CargarDocumentosAbonos()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible preparar los documentos pendientes.", ;
          "Abonos a clientes" )
 
@@ -346,7 +346,7 @@ METHOD FormShow( oSender ) CLASS TFormAbonosCxC
    ::oED_FechaPago:SetFocus()
 
    IF ::oMemDetalleAbonos:RecCount() == 0
-      MsgInfo( "El cliente " + AllTrim( ::oNE_ClaveCliente:Value ) + ;
+      InfoGrande( "El cliente " + AllTrim( ::oNE_ClaveCliente:Value ) + ;
                " no tiene facturas ni remisiones con saldo pendiente.", ;
                "Abonos a clientes" )
    ENDIF
@@ -413,7 +413,7 @@ METHOD ED_FormaDePagoExit( oSender, oNextCtl ) CLASS TFormAbonosCxC
               "id_formaspago='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_FormaDePago:Value:= cValor
@@ -670,7 +670,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    // ------------------------------------------------------------
 
    IF ::oChkDistribuir:lChecked
-      MsgInfo( "Desmarque la distribución automática para modificar " + ;
+      InfoGrande( "Desmarque la distribución automática para modificar " + ;
                "manualmente los importes a aplicar." )
 
       Value := nValorAnterior
@@ -685,7 +685,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    IF ! lSuma .AND. ( ::oED_ImporteRecibido:Value == NIL .OR. ;
       ::oED_ImporteRecibido:Value <= 0 )
 
-      MsgInfo( ;
+      InfoGrande( ;
          "Primero capture el importe recibido.", ;
          "Abono de cliente" )
 
@@ -701,7 +701,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    // No permitir valores negativos
    // ------------------------------------------------------------
    IF Value < 0
-      MsgInfo( "El importe a aplicar no puede ser negativo." )
+      InfoGrande( "El importe a aplicar no puede ser negativo." )
 
       Value := nValorAnterior
       RETURN NIL
@@ -711,7 +711,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    // No aplicar más que el saldo del documento
    // ------------------------------------------------------------
    IF Value > nSaldo
-      MsgInfo( "El importe a aplicar no puede ser mayor al saldo " + ;
+      InfoGrande( "El importe a aplicar no puede ser mayor al saldo " + ;
                "del documento." )
 
       Value := nValorAnterior
@@ -737,7 +737,7 @@ METHOD BrwDetallePagosColumn5PostEdit( oSender, Value, lCanceled, nKey ) CLASS T
    // ------------------------------------------------------------
    IF ! lSuma .AND. ( nAplicadoOtros + Value ) > nRecibido
 
-      MsgInfo( "El total aplicado no puede ser mayor al importe recibido." )
+      InfoGrande( "El total aplicado no puede ser mayor al importe recibido." )
 
       Value := nValorAnterior
       RETURN NIL
@@ -777,13 +777,13 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
    LOCAL aRegistro
 
    IF ValType( nRecibido ) != "N" .OR. nRecibido <= 0
-      MsgInfo( "Capture el importe recibido.", "Abono de cliente" )
+      InfoGrande( "Capture el importe recibido.", "Abono de cliente" )
       ::oED_ImporteRecibido:SetFocus( .T. )
       RETURN .F.
    ENDIF
 
    IF Empty( ::oED_FormaDePago:Value )
-      MsgInfo( "Capture la forma de pago.", "Abono de cliente" )
+      InfoGrande( "Capture la forma de pago.", "Abono de cliente" )
       ::oED_FormaDePago:SetFocus( .T. )
       RETURN .F.
    ENDIF
@@ -810,7 +810,7 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
    NEXT
 
    IF nAplicado <= 0
-      MsgInfo( "No se ha aplicado el abono a ningún documento." + CRLF + CRLF + ;
+      InfoGrande( "No se ha aplicado el abono a ningún documento." + CRLF + CRLF + ;
                "Capture el importe en la columna Aplicar o marque " + ;
                "Distribuir automáticamente.", "Abono de cliente" )
       RETURN .F.
@@ -821,7 +821,7 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
    nDiferencia := Round( nRecibido - nAplicado, 2 )
 
    IF nDiferencia >= 0.01
-      MsgInfo( "Falta aplicar " + AllTrim( Transform( nDiferencia, "999,999,999.99" ) ) + ;
+      InfoGrande( "Falta aplicar " + AllTrim( Transform( nDiferencia, "999,999,999.99" ) ) + ;
                " del importe recibido." + CRLF + CRLF + ;
                "Recibido: " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ) + CRLF + ;
                "Aplicado: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ) + CRLF + CRLF + ;
@@ -831,7 +831,7 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
    ENDIF
 
    IF nDiferencia <= -0.01
-      MsgInfo( "Lo aplicado excede el importe recibido por " + ;
+      InfoGrande( "Lo aplicado excede el importe recibido por " + ;
                AllTrim( Transform( -nDiferencia, "999,999,999.99" ) ) + "." + CRLF + CRLF + ;
                "Recibido: " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ) + CRLF + ;
                "Aplicado: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ), "Abono de cliente" )
@@ -876,7 +876,7 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
    nRecibido := ::oED_ImporteRecibido:Value
 
    IF ValType( nRecibido ) != "N" .OR. nRecibido <= 0
-      MsgInfo( "Capture el importe recibido." )
+      InfoGrande( "Capture el importe recibido." )
       RETURN .F.
    ENDIF
 
@@ -895,7 +895,7 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
    NEXT
 
    IF nAplicado <= 0
-      MsgInfo( "No se ha aplicado el abono a ningún documento." )
+      InfoGrande( "No se ha aplicado el abono a ningún documento." )
       RETURN .F.
    ENDIF
 
@@ -904,12 +904,12 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
    nDiferencia := nRecibido - nAplicado
 
    IF Abs( nDiferencia ) >= 0.01
-      MsgInfo( "El importe recibido debe quedar aplicado completamente." )
+      InfoGrande( "El importe recibido debe quedar aplicado completamente." )
       RETURN .F.
    ENDIF
 
    IF Empty( ::oED_FormaDePago:Value )
-      MsgInfo( "Capture la forma de pago." )
+      InfoGrande( "Capture la forma de pago." )
       RETURN .F.
    ENDIF
 
@@ -922,7 +922,7 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
       IF ValType( aRegistro[ 11 ] ) == "N" .AND. aRegistro[ 11 ] > 0
          cDocumento := AllTrim( aRegistro[ 3 ] )
          IF Empty( cDocumento ) .OR. HB_HHasKey( hDocumentos, cDocumento )
-            MsgStop( "Existe un folio vacío o duplicado en las aplicaciones: " + ;
+            AvisoGrande( "Existe un folio vacío o duplicado en las aplicaciones: " + ;
                      cDocumento, "Abono no registrado" )
             RETURN .F.
          ENDIF
@@ -1229,7 +1229,7 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible registrar el abono." + CRLF + CRLF + ;
          "Factura: " + cFolio + CRLF + ;
          "Aplicaciones procesadas: " + ;
@@ -1271,7 +1271,7 @@ RETURN ActualizarMaestroCxC( ::oNE_ClaveCliente:Value )
 METHOD ED_ImporteRecibidoExit( oSender, oNextCtl ) CLASS TFormAbonosCxC
 
    IF Empty(::oED_FormaDePago:Value)
-      MsgStop("Es necesario que capture la forma de pago" )
+      AvisoGrande("Es necesario que capture la forma de pago" )
       ::oED_FormaDePago:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -1438,7 +1438,7 @@ METHOD MarcarDocumento() CLASS TFormAbonosCxC
    ENDIF
 
    IF ::oChkDistribuir:lChecked
-      MsgInfo( "Desmarque la distribución automática para marcar facturas " + ;
+      InfoGrande( "Desmarque la distribución automática para marcar facturas " + ;
                "con la barra espaciadora.", "Abono de cliente" )
       RETURN Nil
    ENDIF
@@ -1478,7 +1478,7 @@ METHOD MarcarDocumento() CLASS TFormAbonosCxC
 
       nRestante := Round( nRecibido - nOtros, 2 )
       IF nRestante <= 0
-         MsgInfo( "Ya no queda importe por aplicar." + CRLF + ;
+         InfoGrande( "Ya no queda importe por aplicar." + CRLF + ;
                   "Desmarque una factura o corrija los importes a aplicar.", "Abono de cliente" )
          RETURN Nil
       ENDIF

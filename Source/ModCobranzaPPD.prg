@@ -321,7 +321,7 @@ METHOD Cargar( nIdFila ) CLASS TCobranzaPPD
       :lOpen := .T.
       IF ! :lOpen
          Wait_Off()
-         MsgStop( "No es posible abrir las facturas PPD." + CRLF + :cLastError, "Cobranza PPD" )
+         AvisoGrande( "No es posible abrir las facturas PPD." + CRLF + :cLastError, "Cobranza PPD" )
          RETURN .F.
       ENDIF
    END WITH
@@ -343,7 +343,7 @@ METHOD Cargar( nIdFila ) CLASS TCobranzaPPD
    ::oBrwPPD:Refresh()
 
    IF ! Empty( cFolio ) .AND. ::oSQLPPD:RecCount() == 0
-      MsgInfo( "No hay ninguna factura PPD con el folio " + cCliente + " en Cuentas por Cobrar." + CRLF + CRLF + ;
+      InfoGrande( "No hay ninguna factura PPD con el folio " + cCliente + " en Cuentas por Cobrar." + CRLF + CRLF + ;
                "Las facturas PUE y las remisiones no aparecen en Cobranza PPD.", "Cobranza PPD" )
    ENDIF
 
@@ -614,7 +614,7 @@ RETURN ::oSQLPPD
 METHOD HayFactura() CLASS TCobranzaPPD
 
    IF ! ::oSQLPPD:lOpen .OR. ::oSQLPPD:RecCount() == 0 .OR. ::oSQLPPD:Eof()
-      MsgStop( "Seleccione una factura.", "Cobranza PPD" )
+      AvisoGrande( "Seleccione una factura.", "Cobranza PPD" )
       RETURN .F.
    ENDIF
 
@@ -746,7 +746,7 @@ METHOD BtnSustitutoClick() CLASS TCobranzaPPD
    ENDIF
 
    IF Len( aREP ) == 0
-      MsgInfo( "La factura " + cFolioFac + " no tiene complementos de pago (REP) timbrados " + ;
+      InfoGrande( "La factura " + cFolioFac + " no tiene complementos de pago (REP) timbrados " + ;
                "y vigentes ligados a sus pagos." + CRLF + CRLF + ;
                "El REP sustituto solo se hace sobre un REP ya timbrado.", "REP sustituto" )
       RETURN Nil
@@ -821,7 +821,7 @@ METHOD BtnTimbrarComplementoClick() CLASS TCobranzaPPD
    aREP := AppData:oMySQLMain:QueryArrayHash( cSQL )
 
    IF ! HB_ISARRAY( aREP ) .OR. Len( aREP ) == 0
-      MsgInfo( "La factura " + AllTrim( hb_ValToStr( ::oSQLPPD:folio_factura ) ) + ;
+      InfoGrande( "La factura " + AllTrim( hb_ValToStr( ::oSQLPPD:folio_factura ) ) + ;
                " no tiene complementos de pago generados sin timbrar." + ;
                IIF( ::oSQLPPD:pagos_pendientes > 0, CRLF + CRLF + ;
                     "Tiene pagos sin complemento: use Generar complemento.", "" ), ;
@@ -925,7 +925,7 @@ FUNCTION EstadoCuentaClienteCxC( xIdCliente, cNombre, cRFC )
 
    IF ! oSQLEC:lOpen .OR. oSQLEC:RecCount() == 0
       Wait_Off()
-      MsgInfo( "El cliente " + cNombre + " no tiene documentos pendientes.", "Estado de cuenta" )
+      InfoGrande( "El cliente " + cNombre + " no tiene documentos pendientes.", "Estado de cuenta" )
       RETURN Nil
    ENDIF
 
@@ -986,7 +986,7 @@ FUNCTION EstadoCuentaClienteCxC( xIdCliente, cNombre, cRFC )
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
       Wait_Off()
       oSQLEC:Close()
-      MsgStop( "No fue posible consultar los datos de la empresa.", "Estado de cuenta" )
+      AvisoGrande( "No fue posible consultar los datos de la empresa.", "Estado de cuenta" )
       RETURN Nil
    ENDIF
    oSQLEmpresas:GoTop()
@@ -1351,7 +1351,7 @@ RETURN Nil
 METHOD HayPago() CLASS TCobranzaPPD
 
    IF ::oMemPagos == NIL .OR. ::oMemPagos:RecCount() == 0 .OR. ::oMemPagos:Eof()
-      MsgInfo( "La factura seleccionada no tiene pagos registrados." + CRLF + CRLF + ;
+      InfoGrande( "La factura seleccionada no tiene pagos registrados." + CRLF + CRLF + ;
                "Use Registrar pago.", "Cobranza PPD" )
       RETURN .F.
    ENDIF
@@ -1429,7 +1429,7 @@ METHOD PagoGenerarClick() CLASS TCobranzaPPD
 
    nIdPago := ::oMemPagos:pg_id_pago
    IF ! AllTrim( ::oMemPagos:pg_estado ) == "POR GENERAR"
-      MsgInfo( "El pago " + hb_NToS( nIdPago ) + " ya tiene complemento (" + ;
+      InfoGrande( "El pago " + hb_NToS( nIdPago ) + " ya tiene complemento (" + ;
                AllTrim( ::oMemPagos:pg_estado ) + ").", "Cobranza PPD" )
       RETURN Nil
    ENDIF
@@ -1483,7 +1483,7 @@ METHOD PagoGenerarClick() CLASS TCobranzaPPD
       ELSE
          cDetalle := hb_ValToStr( oError )
       ENDIF
-      MsgStop( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
+      AvisoGrande( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
                AllTrim( cDetalle ), "Complemento de Pago" )
    END TRY
 
@@ -1523,13 +1523,13 @@ METHOD PagoTimbrarClick() CLASS TCobranzaPPD
    ENDIF
 
    IF ! AllTrim( ::oMemPagos:pg_estado ) == "POR TIMBRAR"
-      MsgInfo( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + " no tiene un complemento " + ;
+      InfoGrande( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + " no tiene un complemento " + ;
                "por timbrar (" + AllTrim( ::oMemPagos:pg_estado ) + ").", "Cobranza PPD" )
       RETURN Nil
    ENDIF
 
    IF Empty( AllTrim( ::oMemPagos:pg_rep ) )
-      MsgStop( "No se encontró el complemento generado del pago " + ;
+      AvisoGrande( "No se encontró el complemento generado del pago " + ;
                hb_NToS( ::oMemPagos:pg_id_pago ) + "." + CRLF + CRLF + ;
                "Revíselo en Detalle del pago.", "Cobranza PPD" )
       RETURN Nil
@@ -1556,7 +1556,7 @@ METHOD PagoSustitutoClick() CLASS TCobranzaPPD
    ENDIF
 
    IF ! AllTrim( ::oMemPagos:pg_estado ) == "TIMBRADO" .OR. Empty( AllTrim( ::oMemPagos:pg_uuid ) )
-      MsgInfo( "El REP sustituto solo se hace sobre un pago con REP timbrado.", "REP sustituto" )
+      InfoGrande( "El REP sustituto solo se hace sobre un pago con REP timbrado.", "REP sustituto" )
       RETURN Nil
    ENDIF
 
@@ -1590,7 +1590,7 @@ METHOD PagoVerREPClick() CLASS TCobranzaPPD
    ENDIF
 
    IF Empty( AllTrim( ::oMemPagos:pg_rep ) )
-      MsgInfo( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + " no tiene complemento (REP)." + ;
+      InfoGrande( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + " no tiene complemento (REP)." + ;
                IIF( AllTrim( ::oMemPagos:pg_estado ) == "POR GENERAR", ;
                     CRLF + CRLF + "Use Generar complemento.", "" ), "Cobranza PPD" )
       RETURN Nil

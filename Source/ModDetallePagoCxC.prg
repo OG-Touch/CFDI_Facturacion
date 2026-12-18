@@ -121,14 +121,14 @@ METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
      ENDIF
      :lOpen := .T.
      IF ! :lOpen
-        MsgStop( "No fue posible consultar el pago.", ;
+        AvisoGrande( "No fue posible consultar el pago.", ;
                  "Cuentas por Cobrar" )
         ::Close()
         RETURN NIL
      ENDIF
   END
   IF ::oSQLPago:RecCount() == 0
-     MsgStop( "No se encontró el pago solicitado.", ;
+     AvisoGrande( "No se encontró el pago solicitado.", ;
               "Cuentas por Cobrar" )
      ::Close()
      RETURN NIL
@@ -191,7 +191,7 @@ METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
      :lOpen := .T.
 
      IF ! :lOpen
-        MsgStop( "No fue posible consultar las aplicaciones del pago.", ;
+        AvisoGrande( "No fue posible consultar las aplicaciones del pago.", ;
                  "Cuentas por Cobrar" )
         RETURN NIL
      ENDIF
@@ -355,7 +355,7 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
    ENDIF
 
    IF ::nIdPago == NIL .OR. ::nIdPago <= 0
-      MsgStop( "NO EXISTE UN PAGO VALIDO PARA GENERAR EL COMPLEMENTO.", ;
+      AvisoGrande( "NO EXISTE UN PAGO VALIDO PARA GENERAR EL COMPLEMENTO.", ;
                "Cuentas por Cobrar" )
       RETURN NIL
    ENDIF
@@ -369,7 +369,7 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
    aPago := AppData:oMySQLMain:QueryArrayHash( cSQLQuery )
 
    IF Len( aPago ) == 0
-      MsgStop( "NO SE ENCONTRO EL PAGO EN CUENTAS POR COBRAR.", ;
+      AvisoGrande( "NO SE ENCONTRO EL PAGO EN CUENTAS POR COBRAR.", ;
                "Complemento de Pago" )
       RETURN NIL
    ENDIF
@@ -383,7 +383,7 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
    ENDIF
 
    IF Upper( AllTrim( hPago["estatus"] ) ) != "PENDIENTE"
-      MsgStop( "ESTE PAGO YA NO ESTA PENDIENTE." + CRLF + ;
+      AvisoGrande( "ESTE PAGO YA NO ESTA PENDIENTE." + CRLF + ;
                "Estatus: " + AllTrim( hPago["estatus"] ), ;
                "Complemento de Pago" )
       RETURN NIL
@@ -399,7 +399,7 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
       ::nIdPago )
 
    IF AppData:oMySQLMain:QueryValue( cSQLQuery ) > 0
-      MsgStop( "ESTE PAGO YA TIENE UN COMPLEMENTO GENERADO.", ;
+      AvisoGrande( "ESTE PAGO YA TIENE UN COMPLEMENTO GENERADO.", ;
                "Complemento de Pago" )
       RETURN NIL
    ENDIF
@@ -444,7 +444,7 @@ METHOD BtnCrearComplementoPagoClick() CLASS TFormDetallePagoCxC
          cDetalle := hb_ValToStr( oError )
       ENDIF
 
-      MsgStop( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
+      AvisoGrande( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
                AllTrim( cDetalle ), "Complemento de Pago" )
    END TRY
 
@@ -479,7 +479,7 @@ METHOD BtnCancelarPagoClick( oSender ) CLASS TFormDetallePagoCxC
 
    IF ::nIdPago == NIL .OR. ::nIdPago <= 0
 
-      MsgStop( "No existe un pago válido para cancelar." )
+      AvisoGrande( "No existe un pago válido para cancelar." )
       RETURN NIL
 
    ENDIF
@@ -488,7 +488,7 @@ METHOD BtnCancelarPagoClick( oSender ) CLASS TFormDetallePagoCxC
       !( Upper( AllTrim( ::oNE_Estatus:Value ) ) == "PENDIENTE" .OR. ;
          Upper( AllTrim( ::oNE_Estatus:Value ) ) == "COMPLEMENTO GENERADO" )
 
-      MsgStop( "Este pago no puede cancelarse administrativamente." )
+      AvisoGrande( "Este pago no puede cancelarse administrativamente." )
       RETURN NIL
 
    ENDIF
@@ -549,7 +549,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
 
    IF ::nIdPago == NIL .OR. ::nIdPago <= 0
 
-      MsgStop( "No existe un pago válido." )
+      AvisoGrande( "No existe un pago válido." )
       RETURN NIL
 
    ENDIF
@@ -566,7 +566,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
 
    IF Len( aPago ) == 0
 
-      MsgStop( "No fue posible localizar el pago." )
+      AvisoGrande( "No fue posible localizar el pago." )
       RETURN NIL
 
    ENDIF
@@ -582,7 +582,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    IF hPago[ "estatus" ] == NIL .OR. ;
       Upper( AllTrim( hPago[ "estatus" ] ) ) != "TIMBRADO"
 
-      MsgStop( ;
+      AvisoGrande( ;
          "Solamente un Complemento de Pago TIMBRADO puede " + ;
          "cancelarse fiscalmente." )
 
@@ -593,7 +593,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    IF hPago[ "uuid_pago" ] == NIL .OR. ;
       Empty( hPago[ "uuid_pago" ] )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "El pago está marcado como TIMBRADO pero no contiene UUID." )
 
       RETURN NIL
@@ -604,7 +604,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
 
    IF At( "-", cUUID ) == 0
 
-      MsgStop( "El UUID del Complemento no es válido." )
+      AvisoGrande( "El UUID del Complemento no es válido." )
       RETURN NIL
 
    ENDIF
@@ -614,7 +614,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    cFolioOrig := REPOriginalVigenteCxC( cUUID )
    IF ! Empty( cFolioOrig )
 
-      MsgStop( "Este pago ya tiene un REP sustituto, y el REP original (folio " + cFolioOrig + ;
+      AvisoGrande( "Este pago ya tiene un REP sustituto, y el REP original (folio " + cFolioOrig + ;
                ") sigue vigente." + CRLF + CRLF + ;
                "Desde aquí se cancelaría el sustituto, no el original." + CRLF + CRLF + ;
                "Cancele el folio " + cFolioOrig + " en Facturas, con motivo 01.", ;
@@ -632,7 +632,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    oSQLEmpresas:GoTop()
 
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
-      MsgStop( "No fue posible obtener los datos fiscales de la empresa." )
+      AvisoGrande( "No fue posible obtener los datos fiscales de la empresa." )
       RETURN NIL
    ENDIF
 
@@ -748,7 +748,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    // =========================================================================
    IF nResult2 == 201
 
-      MsgInfo( ;
+      InfoGrande( ;
          hRes[ "mensaje" ] + ;
          CRLF + CRLF + ;
          "Cuentas por Cobrar NO fue modificada." + ;
@@ -765,7 +765,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    // =========================================================================
    IF nResult2 != 202
 
-      MsgStop( ;
+      AvisoGrande( ;
          hRes[ "mensaje" ] + ;
          CRLF + CRLF + ;
          "Cuentas por Cobrar NO fue modificada." )
@@ -790,7 +790,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
       cNotasCxC := AplicarCancelacionCxC( cUUID, cMotivo )
       ::oBtnCancelarComplemento:lEnabled := .F.
 
-      MsgInfo( "El Complemento de Pago fue cancelado por sustitución (motivo 01)." + ;
+      InfoGrande( "El Complemento de Pago fue cancelado por sustitución (motivo 01)." + ;
                CRLF + CRLF + "UUID: " + cUUID + CRLF + cNotasCxC, ;
                "Cancelación terminada" )
       RETURN NIL
@@ -802,7 +802,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
       "CANCELACION FISCAL UUID " + cUUID, ;
       .T. )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "ATENCION:" + ;
          CRLF + CRLF + ;
          "El Complemento de Pago YA fue cancelado fiscalmente," + ;
@@ -831,7 +831,7 @@ METHOD BtnCancelarComplementoClick( oSender ) CLASS TFormDetallePagoCxC
    ::oBtnCrearComplementoPago:lEnabled := .F.
    ::oBtnCancelarComplemento:lEnabled  := .F.
 
-   MsgInfo( ;
+   InfoGrande( ;
       "El Complemento de Pago fue cancelado correctamente." + ;
       CRLF + CRLF + ;
       "UUID: " + cUUID + ;
@@ -855,7 +855,7 @@ METHOD ConsultarCancelacionREP() CLASS TFormDetallePagoCxC
    hRes := RevisarCancelacionPendiente( ::cUUIDCancelProceso )
    Wait_Off()
 
-   MsgInfo( hRes[ "texto" ], "Estatus de cancelación" )
+   InfoGrande( hRes[ "texto" ], "Estatus de cancelación" )
 
    // Volver a leer el estatus del pago y redibujar los botones.
    cEstatus := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
@@ -893,13 +893,13 @@ METHOD BtnImprimirReciboClick( oSender ) CLASS TFormDetallePagoCxC
    // Validar información del pago
    // ------------------------------------------------------------
    IF ! ::oSQLPago:lOpen .OR. ::oSQLPago:Eof
-      MsgStop( "No existe información del pago para imprimir.", ;
+      AvisoGrande( "No existe información del pago para imprimir.", ;
                "Recibo de pago" )
       RETURN NIL
    ENDIF
 
    IF ! ::oSQLDetallePago:lOpen .OR. ::oSQLDetallePago:Eof
-      MsgStop( "El pago no tiene aplicaciones para imprimir.", ;
+      AvisoGrande( "El pago no tiene aplicaciones para imprimir.", ;
                "Recibo de pago" )
       RETURN NIL
    ENDIF
@@ -921,7 +921,7 @@ METHOD BtnImprimirReciboClick( oSender ) CLASS TFormDetallePagoCxC
    aEmpresa := AppData:oMySQLMain:QueryArrayHash( cSQLQuery )
 
    IF Len( aEmpresa ) == 0
-      MsgStop( "No se encontraron los datos de la empresa.", ;
+      AvisoGrande( "No se encontraron los datos de la empresa.", ;
                "Recibo de pago" )
       RETURN NIL
    ENDIF
@@ -1013,7 +1013,7 @@ METHOD BtnImprimirReciboClick( oSender ) CLASS TFormDetallePagoCxC
                  "Reportes\ReciboPagoCxC.fr3"
 
    IF ! File( cArchivoFR )
-      MsgStop( "No se encontró el formato del recibo:" + CRLF + ;
+      AvisoGrande( "No se encontró el formato del recibo:" + CRLF + ;
                cArchivoFR, ;
                "Recibo de pago" )
       RETURN NIL
@@ -1134,7 +1134,7 @@ METHOD BtnAplicarCancelacionClick( oSender ) CLASS TFormDetallePagoCxC
    // ------------------------------------------------------------
    IF Empty( cMotivo )
 
-      MsgInfo( "Capture el motivo de la cancelación.", ;
+      InfoGrande( "Capture el motivo de la cancelación.", ;
                "Cancelación administrativa" )
 
       ::oED_MotivoCancelacion:SetFocus()
@@ -1164,7 +1164,7 @@ METHOD BtnAplicarCancelacionClick( oSender ) CLASS TFormDetallePagoCxC
       ::oED_MotivoCancelacion:Value, ;
       .F. )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible cancelar el pago." + ;
          CRLF + CRLF + ;
          "La operación fue revertida y no quedaron cambios parciales." )
@@ -1186,7 +1186,7 @@ METHOD BtnAplicarCancelacionClick( oSender ) CLASS TFormDetallePagoCxC
    ::oBtnAplicarCancelacion:lEnabled := .F.
    ::oLabel14:nClrText := 0x858585
 
-   MsgInfo( ;
+   InfoGrande( ;
       "El pago No. " + ;
       LTrim( Str( ::nIdPago ) ) + ;
       " fue cancelado correctamente." )

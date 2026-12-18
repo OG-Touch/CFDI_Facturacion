@@ -59,7 +59,7 @@ FUNCTION VerFacturaPDFCxC( cUUID, oParent )
    // Validar UUID
    // ---------------------------------------------------------------
    IF cUUID == NIL .OR. Empty( AllTrim( cUUID ) )
-      MsgInfo( "No se recibió el UUID del documento." )
+      InfoGrande( "No se recibió el UUID del documento." )
       RETURN NIL
    ENDIF
 
@@ -79,7 +79,7 @@ FUNCTION VerFacturaPDFCxC( cUUID, oParent )
    oSQLFactura:Open()
 
    IF oSQLFactura:Eof()
-      MsgInfo( "No se encontró la factura solicitada." )
+      InfoGrande( "No se encontró la factura solicitada." )
       oSQLFactura:Close()
       RETURN NIL
    ENDIF
@@ -100,7 +100,7 @@ FUNCTION VerFacturaPDFCxC( cUUID, oParent )
    oSQLEmpresas:Open()
 
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
-      MsgStop( "No fue posible consultar los datos de la empresa." )
+      AvisoGrande( "No fue posible consultar los datos de la empresa." )
       oSQLFactura:Close()
       RETURN NIL
    ENDIF
@@ -129,7 +129,7 @@ FUNCTION VerFacturaPDFCxC( cUUID, oParent )
    oSQLDetalle:Open()
 
    IF ! oSQLDetalle:lOpen
-      MsgStop( "No fue posible consultar el detalle de la factura." )
+      AvisoGrande( "No fue posible consultar el detalle de la factura." )
       oSQLEmpresas:Close()
       oSQLFactura:Close()
       RETURN NIL
@@ -597,7 +597,7 @@ FUNCTION VerFacturaPDFCxC( cUUID, oParent )
 
    ELSE
 
-      MsgStop( "No fue posible generar el PDF de la factura." )
+      AvisoGrande( "No fue posible generar el PDF de la factura." )
 
    ENDIF
 
@@ -1478,7 +1478,7 @@ FUNCTION MigrarCarteraFiscalCxC()
 
       Wait_Off()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible obtener las facturas PPD para integrar a CxC.", ;
          "Integración CxC" )
 
@@ -1518,7 +1518,7 @@ FUNCTION MigrarCarteraFiscalCxC()
 
       oSQL:Close()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible iniciar la transacción de integración.", ;
          "Integración CxC" )
 
@@ -1719,7 +1719,7 @@ FUNCTION MigrarCarteraFiscalCxC()
 
          oSQL:Close()
 
-         MsgStop( ;
+         AvisoGrande( ;
             "Error integrando la factura " + ;
             AllTrim( oSQL:folio_factura ) + "." + ;
             CRLF + CRLF + ;
@@ -1760,7 +1760,7 @@ FUNCTION MigrarCarteraFiscalCxC()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible obtener los clientes integrados." + ;
          CRLF + CRLF + ;
          AppData:oMySQLMain:cLastError, ;
@@ -1792,7 +1792,7 @@ FUNCTION MigrarCarteraFiscalCxC()
 
                   AppData:oMySQLMain:RollBackTrans()
 
-                  MsgStop( ;
+                  AvisoGrande( ;
                      "No fue posible actualizar el maestro CxC del cliente " + ;
                      AllTrim( aCliente[ "id_cliente" ] ) + "." + ;
                      CRLF + CRLF + ;
@@ -1822,7 +1822,7 @@ FUNCTION MigrarCarteraFiscalCxC()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible confirmar la integración de CxC." + ;
          CRLF + CRLF + ;
          AppData:oMySQLMain:cLastError, ;
@@ -1837,7 +1837,7 @@ FUNCTION MigrarCarteraFiscalCxC()
    // Resultado final.
    // ------------------------------------------------------------
 
-   MsgInfo( ;
+   InfoGrande( ;
       "INTEGRACIÓN HISTÓRICA CxC TERMINADA" + ;
       CRLF + CRLF + ;
       "Empresa: " + AppData:cIdCompany + CRLF + ;
@@ -1907,7 +1907,7 @@ FUNCTION IntegrarCarteraInicial()
 
    IF nYaIntegrados > 0
 
-      MsgStop( ;
+      AvisoGrande( ;
          "El proceso de integracion de cartera ya fue ejecutado." + ;
          CRLF + CRLF + ;
          "Se encontraron " + ;
@@ -1950,7 +1950,7 @@ FUNCTION IntegrarCarteraInicial()
 
    IF aCargos == NIL
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible obtener los CARGOS de MIGRACION." + ;
          CRLF + CRLF + ;
          AppData:oMySQLMain:cLastError, ;
@@ -1969,7 +1969,7 @@ FUNCTION IntegrarCarteraInicial()
 
    IF nDocumentos == 0
 
-      MsgInfo( ;
+      InfoGrande( ;
          "No existen CARGOS de MIGRACION pendientes de integrar.", ;
          "Integracion de cartera" )
 
@@ -2028,7 +2028,7 @@ FUNCTION IntegrarCarteraInicial()
       nDocumentos <= 0 .OR. ;
       nSaldoInicial <= 0
 
-      MsgStop( ;
+      AvisoGrande( ;
          "La cartera obtenida para integracion no es valida." + ;
          CRLF + CRLF + ;
          "Clientes encontrados: " + ;
@@ -2084,7 +2084,7 @@ FUNCTION IntegrarCarteraInicial()
 
    IF ! AppData:oMySQLMain:BeginTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible iniciar la transaccion." + ;
          CRLF + CRLF + ;
          AppData:oMySQLMain:cLastError, ;
@@ -2170,7 +2170,7 @@ FUNCTION IntegrarCarteraInicial()
 
          AppData:oMySQLMain:RollBackTrans()
 
-         MsgStop( ;
+         AvisoGrande( ;
             "Se encontro un movimiento de integracion ya existente." + ;
             CRLF + CRLF + ;
             "Factura: " + cFolio + CRLF + ;
@@ -2210,7 +2210,7 @@ FUNCTION IntegrarCarteraInicial()
 
          AppData:oMySQLMain:RollBackTrans()
 
-         MsgStop( ;
+         AvisoGrande( ;
             "No fue posible bloquear el CARGO de la factura " + ;
             cFolio + "." + ;
             CRLF + CRLF + ;
@@ -2309,7 +2309,7 @@ FUNCTION IntegrarCarteraInicial()
 
          AppData:oMySQLMain:RollBackTrans()
 
-         MsgStop( ;
+         AvisoGrande( ;
             "Error generando el ABONO de integracion." + ;
             CRLF + CRLF + ;
             "Factura: " + cFolio + CRLF + ;
@@ -2343,7 +2343,7 @@ FUNCTION IntegrarCarteraInicial()
 
          AppData:oMySQLMain:RollBackTrans()
 
-         MsgStop( ;
+         AvisoGrande( ;
             "Error liquidando el CARGO de migracion." + ;
             CRLF + CRLF + ;
             "Factura: " + cFolio + CRLF + ;
@@ -2375,7 +2375,7 @@ FUNCTION IntegrarCarteraInicial()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "La cantidad de documentos procesados no coincide " + ;
          "con la cartera inicial." + CRLF + CRLF + ;
          "Documentos esperados: " + ;
@@ -2403,7 +2403,7 @@ FUNCTION IntegrarCarteraInicial()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "El importe integrado no coincide con la cartera inicial." + ;
          CRLF + CRLF + ;
          "Saldo esperado: $" + ;
@@ -2464,7 +2464,7 @@ FUNCTION IntegrarCarteraInicial()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "La validacion final de los ABONOS DE INTEGRACION fallo." + ;
          CRLF + CRLF + ;
          "Documentos esperados: " + ;
@@ -2510,7 +2510,7 @@ FUNCTION IntegrarCarteraInicial()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "Quedaron CARGOS DE MIGRACION con saldo pendiente." + ;
          CRLF + CRLF + ;
          "Documentos pendientes: " + ;
@@ -2540,7 +2540,7 @@ FUNCTION IntegrarCarteraInicial()
 
                AppData:oMySQLMain:RollBackTrans()
 
-               MsgStop( ;
+               AvisoGrande( ;
                   "No fue posible actualizar el maestro CxC." + ;
                   CRLF + CRLF + ;
                   "Cliente: " + ;
@@ -2587,7 +2587,7 @@ FUNCTION IntegrarCarteraInicial()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "El saldo final de los CARGOS DE MIGRACION no es cero." + ;
          CRLF + CRLF + ;
          "Saldo encontrado: $" + ;
@@ -2611,7 +2611,7 @@ FUNCTION IntegrarCarteraInicial()
 
       AppData:oMySQLMain:RollBackTrans()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible confirmar la integracion de cartera." + ;
          CRLF + CRLF + ;
          "Paso: " + cPasoError + CRLF + CRLF + ;
@@ -2627,7 +2627,7 @@ FUNCTION IntegrarCarteraInicial()
    // 20. RESULTADO FINAL
    // ========================================================================
 
-   MsgInfo( ;
+   InfoGrande( ;
       "INTEGRACION DE CARTERA TERMINADA" + ;
       CRLF + CRLF + ;
       "Corte historico: 31/10/2026" + CRLF + ;
@@ -3404,7 +3404,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
    // ---------------------------------------------------------------
    IF ! HB_ISARRAY( aIdPagos ) .OR. Len( aIdPagos ) == 0
       Wait_Off()
-      MsgStop( "NO HAY PAGOS SELECCIONADOS PARA EL COMPLEMENTO.", ;
+      AvisoGrande( "NO HAY PAGOS SELECCIONADOS PARA EL COMPLEMENTO.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -3414,7 +3414,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
    // Transaccion unica: bloquear pagos y luego empresa antes de asignar folio.
    IF !AppData:oMySQLMain:BeginTrans()
       Wait_Off()
-      MsgStop( "NO FUE POSIBLE INICIAR LA TRANSACCION.", ;
+      AvisoGrande( "NO FUE POSIBLE INICIAR LA TRANSACCION.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -3441,7 +3441,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "EL PAGO " + hb_NToS( nIdPago ) + " NO ESTA DISPONIBLE.", ;
+         AvisoGrande( "EL PAGO " + hb_NToS( nIdPago ) + " NO ESTA DISPONIBLE.", ;
                   "Complemento de Pago" )
          RETURN .F.
       ENDIF
@@ -3467,7 +3467,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "EL PAGO " + hb_NToS( nIdPago ) + ;
+         AvisoGrande( "EL PAGO " + hb_NToS( nIdPago ) + ;
                   IIF( lSustituto, " YA NO ESTA TIMBRADO CON EL REP QUE SE SUSTITUYE.", " YA FUE PROCESADO." ), ;
                   "Complemento de Pago" )
          RETURN .F.
@@ -3480,7 +3480,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "LOS PAGOS SELECCIONADOS NO SON DEL MISMO CLIENTE." + CRLF + ;
+         AvisoGrande( "LOS PAGOS SELECCIONADOS NO SON DEL MISMO CLIENTE." + CRLF + ;
                   "Pago " + hb_NToS( nIdPago ) + ": " + AllTrim( hb_ValToStr( hPagoAux[ "id_cliente" ] ) ), ;
                   "Complemento de Pago" )
          RETURN .F.
@@ -3501,7 +3501,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "EL PAGO " + hb_NToS( nIdPago ) + " NO TIENE FACTURAS APLICADAS.", ;
+         AvisoGrande( "EL PAGO " + hb_NToS( nIdPago ) + " NO TIENE FACTURAS APLICADAS.", ;
                   "Complemento de Pago" )
          RETURN .F.
       ENDIF
@@ -3538,7 +3538,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
             AppData:oMySQLMain:RollBackTrans()
             lTransaccion := .F.
             Wait_Off()
-            MsgStop( "NO SE ENCONTRO LA FACTURA " + ;
+            AvisoGrande( "NO SE ENCONTRO LA FACTURA " + ;
                      AllTrim( hb_ValToStr( hApl[ "folio_factura" ] ) ) + ;
                      " EN facturas_historico (pago " + hb_NToS( nIdPago ) + ").", ;
                      "Complemento de Pago" )
@@ -3553,7 +3553,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
             AppData:oMySQLMain:RollBackTrans()
             lTransaccion := .F.
             Wait_Off()
-            MsgStop( "LA FACTURA " + AllTrim( hb_ValToStr( hApl[ "folio_factura" ] ) ) + ;
+            AvisoGrande( "LA FACTURA " + AllTrim( hb_ValToStr( hApl[ "folio_factura" ] ) ) + ;
                      " (pago " + hb_NToS( nIdPago ) + ") NO ES PPD." + CRLF + ;
                      "Metodo de pago: " + cMetodo + CRLF + CRLF + ;
                      "Solo las facturas PPD llevan complemento de pago.", ;
@@ -3565,7 +3565,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
             AppData:oMySQLMain:RollBackTrans()
             lTransaccion := .F.
             Wait_Off()
-            MsgStop( "LA FACTURA " + AllTrim( hb_ValToStr( hApl[ "folio_factura" ] ) ) + ;
+            AvisoGrande( "LA FACTURA " + AllTrim( hb_ValToStr( hApl[ "folio_factura" ] ) ) + ;
                      " (pago " + hb_NToS( nIdPago ) + ") ESTA CANCELADA.", ;
                      "Complemento de Pago" )
             RETURN .F.
@@ -3587,7 +3587,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "EL PAGO " + hb_NToS( nIdPago ) + " SOLO TIENE REMISIONES." + CRLF + ;
+         AvisoGrande( "EL PAGO " + hb_NToS( nIdPago ) + " SOLO TIENE REMISIONES." + CRLF + ;
                   "No lleva complemento de pago.", ;
                   "Complemento de Pago" )
          RETURN .F.
@@ -3616,7 +3616,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( cErrSust, "REP sustituto" )
+         AvisoGrande( cErrSust, "REP sustituto" )
          RETURN .F.
       ENDIF
    ENDIF
@@ -3637,7 +3637,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
       AppData:oMySQLMain:RollBackTrans()
       lTransaccion := .F.
       Wait_Off()
-      MsgStop( "NO SE ENCONTRO EL CLIENTE DEL PAGO.", ;
+      AvisoGrande( "NO SE ENCONTRO EL CLIENTE DEL PAGO.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -3657,7 +3657,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
    IF Len( aEmpresa ) == 0
       AppData:oMySQLMain:RollBackTrans()
       Wait_Off()
-      MsgStop( "NO SE ENCONTRO LA EMPRESA.", ;
+      AvisoGrande( "NO SE ENCONTRO LA EMPRESA.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -3810,7 +3810,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
    IF !AppData:oMySQLMain:Execute( cSQL )
       AppData:oMySQLMain:RollBackTrans()
       Wait_Off()
-      MsgStop( "NO FUE POSIBLE CREAR EL ENCABEZADO DEL COMPLEMENTO.", ;
+      AvisoGrande( "NO FUE POSIBLE CREAR EL ENCABEZADO DEL COMPLEMENTO.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -3825,7 +3825,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "NO FUE POSIBLE GRABAR EL UUID DEL REP QUE SE SUSTITUYE.", "REP sustituto" )
+         AvisoGrande( "NO FUE POSIBLE GRABAR EL UUID DEL REP QUE SE SUSTITUYE.", "REP sustituto" )
          RETURN .F.
       ENDIF
    ENDIF
@@ -3890,7 +3890,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
          lTransaccion := .F.
          Wait_Off()
-         MsgStop( "FACTURA " + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
+         AvisoGrande( "FACTURA " + AllTrim( hb_ValToStr( hApl["folio_factura"] ) ) + ;
                   ": EL PAGO (" + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
                   ") ES MAYOR QUE EL SALDO DESPUES DE LAS NOTAS DE CREDITO (" + ;
                   AllTrim( Transform( nSaldoAnterior, "999,999,999.99" ) ) + ")." + CRLF + CRLF + ;
@@ -4003,7 +4003,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
 
          Wait_Off()
-         MsgStop( "ERROR AL CREAR EL DOCUMENTO RELACIONADO " + ;
+         AvisoGrande( "ERROR AL CREAR EL DOCUMENTO RELACIONADO " + ;
                   AllTrim( hApl["folio_factura"] ) + ".", ;
                   "Complemento de Pago" )
          RETURN .F.
@@ -4082,7 +4082,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
       AppData:oMySQLMain:RollBackTrans()
 
       Wait_Off()
-      MsgStop( "NO FUE POSIBLE CREAR EL DETALLE DEL COMPLEMENTO.", ;
+      AvisoGrande( "NO FUE POSIBLE CREAR EL DETALLE DEL COMPLEMENTO.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -4118,7 +4118,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
       AppData:oMySQLMain:RollBackTrans()
 
       Wait_Off()
-      MsgStop( "NO FUE POSIBLE ACTUALIZAR LOS TOTALES DEL COMPLEMENTO.", ;
+      AvisoGrande( "NO FUE POSIBLE ACTUALIZAR LOS TOTALES DEL COMPLEMENTO.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -4136,7 +4136,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
       AppData:oMySQLMain:RollBackTrans()
 
       Wait_Off()
-      MsgStop( "NO FUE POSIBLE ACTUALIZAR EL FOLIO DE FACTURACION.", ;
+      AvisoGrande( "NO FUE POSIBLE ACTUALIZAR EL FOLIO DE FACTURACION.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -4163,7 +4163,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
          AppData:oMySQLMain:RollBackTrans()
 
          Wait_Off()
-         MsgStop( "NO FUE POSIBLE ACTUALIZAR EL ESTATUS DEL PAGO " + hb_NToS( nIdPago ) + ".", ;
+         AvisoGrande( "NO FUE POSIBLE ACTUALIZAR EL ESTATUS DEL PAGO " + hb_NToS( nIdPago ) + ".", ;
                   "Complemento de Pago" )
          RETURN .F.
       ENDIF
@@ -4171,7 +4171,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
       IF AppData:oMySQLMain:nAffectedRows != 1
          AppData:oMySQLMain:RollBackTrans()
          Wait_Off()
-         MsgStop( "EL ESTADO DEL PAGO " + hb_NToS( nIdPago ) + " NO SE ACTUALIZO.", ;
+         AvisoGrande( "EL ESTADO DEL PAGO " + hb_NToS( nIdPago ) + " NO SE ACTUALIZO.", ;
                   "Complemento de Pago" )
          RETURN .F.
       ENDIF
@@ -4185,7 +4185,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
       AppData:oMySQLMain:RollBackTrans()
 
       Wait_Off()
-      MsgStop( "NO FUE POSIBLE CONFIRMAR LA GENERACION DEL COMPLEMENTO.", ;
+      AvisoGrande( "NO FUE POSIBLE CONFIRMAR LA GENERACION DEL COMPLEMENTO.", ;
                "Complemento de Pago" )
       RETURN .F.
    ENDIF
@@ -4195,7 +4195,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
    Wait_Off()
    // lSinAviso: Registrar abono lo dice en su ventana de resultado.
    IF lSustituto
-      MsgInfo( "REP SUSTITUTO GENERADO (SIN TIMBRAR)." + CRLF + CRLF + ;
+      InfoGrande( "REP SUSTITUTO GENERADO (SIN TIMBRAR)." + CRLF + CRLF + ;
                "Folio: " + cFolioComplemento + CRLF + ;
                "Sustituye a: " + cUUIDSustituye + CRLF + ;
                IIF( Len( aIdPagos ) > 1, "Pagos CxC: ", "Pago CxC: " ) + cPagos + CRLF + ;
@@ -4205,7 +4205,7 @@ FUNCTION GenerarComplementoPagoCxC( aIdPagos, lTransaccion, cFolio, lSinAviso, c
                "hasta que el sustituto este timbrado.", ;
                "REP sustituto" )
    ELSEIF ! HB_ISLOGICAL( lSinAviso ) .OR. ! lSinAviso
-   MsgInfo( "COMPLEMENTO DE PAGO GENERADO CORRECTAMENTE." + CRLF + CRLF + ;
+   InfoGrande( "COMPLEMENTO DE PAGO GENERADO CORRECTAMENTE." + CRLF + CRLF + ;
             IIF( Len( aIdPagos ) > 1, "Pagos CxC: ", "Pago CxC: " ) + cPagos + CRLF + ;
             "Folio: " + cFolioComplemento + CRLF + ;
             "Total: " + Transform( nTotal, "999,999,999.99" ) + ;
@@ -4287,7 +4287,7 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
 
    IF !AppData:oMySQLMain:BeginTrans()
       IF lAvisar
-         MsgStop( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
+         AvisoGrande( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
                   "iniciar la transacción para marcar sus pagos de Cuentas por Cobrar como TIMBRADO." + CRLF + CRLF + ;
                   "Los pagos " + cSiguen, "Complemento de Pago" )
       ENDIF
@@ -4309,7 +4309,7 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
       IF !AppData:oMySQLMain:Execute( cSQL )
          AppData:oMySQLMain:RollBackTrans()
          IF lAvisar
-            MsgStop( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
+            AvisoGrande( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
                      "actualizar el pago CxC No. " + hb_NToS( nIdPago ) + "." + CRLF + CRLF + ;
                      "Ningún pago de este complemento se actualizó; " + cSiguen + CRLF + ;
                      AppData:oMySQLMain:cLastError, "Complemento de Pago" )
@@ -4340,7 +4340,7 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
    IF !AppData:oMySQLMain:CommitTrans()
       AppData:oMySQLMain:RollBackTrans()
       IF lAvisar
-         MsgStop( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
+         AvisoGrande( "El complemento folio " + cFolio + " SÍ quedó timbrado, pero no fue posible " + ;
                   "confirmar la actualización de sus pagos de Cuentas por Cobrar." + CRLF + CRLF + ;
                   "Los pagos " + cSiguen, "Complemento de Pago" )
       ENDIF
@@ -4352,7 +4352,7 @@ FUNCTION ActualizarPagosCxCDeREP( cUUID, lAvisar )
    IF Len( aAvisos ) > 0
       IF lAvisar
          AEval( aAvisos, {| c | cAvisos += c + CRLF } )
-         MsgInfo( "El complemento folio " + cFolio + " quedó timbrado, pero estos pagos de " + ;
+         InfoGrande( "El complemento folio " + cFolio + " quedó timbrado, pero estos pagos de " + ;
                   "Cuentas por Cobrar no se marcaron como TIMBRADO:" + CRLF + CRLF + cAvisos + CRLF + ;
                   "Revíselos en Cuentas por Cobrar.", "Complemento de Pago" )
       ENDIF
@@ -4465,20 +4465,20 @@ FUNCTION GenerarSustitutoREPCxC( cUUID, nIdPago, cFolio )
    cFolio := ""
    cUUID  := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
    IF Empty( cUUID )
-      MsgStop( "El pago está TIMBRADO pero no tiene UUID.", "REP sustituto" )
+      AvisoGrande( "El pago está TIMBRADO pero no tiene UUID.", "REP sustituto" )
       RETURN .F.
    ENDIF
 
    cError := RevisarREPSustituirCxC( cUUID )
    IF ! Empty( cError )
-      MsgStop( cError, "REP sustituto" )
+      AvisoGrande( cError, "REP sustituto" )
       RETURN .F.
    ENDIF
 
    aIdPagos := PagosDeREPCxC( cUUID )
    IF Len( aIdPagos ) == 0 .OR. ;
       ( HB_ISNUMERIC( nIdPago ) .AND. AScan( aIdPagos, {| n | n == nIdPago } ) == 0 )
-      MsgStop( "El REP timbrado no está ligado a " + ;
+      AvisoGrande( "El REP timbrado no está ligado a " + ;
                IIF( HB_ISNUMERIC( nIdPago ), "este pago", "ningún pago" ) + ;
                " de Cuentas por Cobrar." + CRLF + ;
                "No se puede generar el sustituto desde aquí.", "REP sustituto" )
@@ -4514,7 +4514,7 @@ FUNCTION GenerarSustitutoREPCxC( cUUID, nIdPago, cFolio )
          cDetalle := hb_ValToStr( oError )
       ENDIF
 
-      MsgStop( "ERROR AL GENERAR EL REP SUSTITUTO." + CRLF + CRLF + ;
+      AvisoGrande( "ERROR AL GENERAR EL REP SUSTITUTO." + CRLF + CRLF + ;
                AllTrim( cDetalle ), "REP sustituto" )
    END TRY
 
@@ -4599,7 +4599,7 @@ FUNCTION CxCOperacionPermitida( lAvisar )
       RETURN .T.
    ENDIF
    IF !( lAvisar == .F. )
-      MsgStop( "Módulo de Cuentas por Cobrar sin licencia vigente. Contacte a su proveedor.", ;
+      AvisoGrande( "Módulo de Cuentas por Cobrar sin licencia vigente. Contacte a su proveedor.", ;
                "Cuentas por Cobrar" )
    ENDIF
    RETURN .F.
@@ -4931,7 +4931,7 @@ FUNCTION AplicarNotaCreditoCxC( cFolioNC, dFechaNC, lAvisar )
 
    IF ! Empty( cError )
       IF lAvisar
-         MsgStop( "La nota de crédito " + cFolioTxt + " SÍ quedó timbrada, pero NO se aplicó " + ;
+         AvisoGrande( "La nota de crédito " + cFolioTxt + " SÍ quedó timbrada, pero NO se aplicó " + ;
                   "en Cuentas por Cobrar (no se grabó ningún abono)." + CRLF + CRLF + ;
                   cError + CRLF + CRLF + "Anote el folio y avise a sistemas.", "Cuentas por Cobrar" )
       ENDIF
@@ -4948,7 +4948,7 @@ FUNCTION AplicarNotaCreditoCxC( cFolioNC, dFechaNC, lAvisar )
 
    IF lAvisar .AND. Len( aAvisos ) > 0
       AEval( aAvisos, {| c | cAvisos += c + CRLF } )
-      MsgInfo( "Nota de crédito " + cFolioTxt + " en Cuentas por Cobrar:" + CRLF + CRLF + cAvisos, ;
+      InfoGrande( "Nota de crédito " + cFolioTxt + " en Cuentas por Cobrar:" + CRLF + CRLF + cAvisos, ;
                "Cuentas por Cobrar" )
    ENDIF
 

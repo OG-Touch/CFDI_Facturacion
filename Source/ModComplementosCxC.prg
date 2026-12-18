@@ -205,7 +205,7 @@ METHOD FormShow( oSender ) CLASS TFormComplementosCxC
    ::CargarPagos()
 
    IF ::oMemClientes:RecCount() == 0
-      MsgInfo( "No hay pagos pendientes de complemento.", ;
+      InfoGrande( "No hay pagos pendientes de complemento.", ;
                "Complemento de Pago" )
    ENDIF
 
@@ -434,7 +434,7 @@ METHOD MarcarPago() CLASS TFormComplementosCxC
    ENDIF
 
    IF ::oMemPagos:pg_sel == "-"
-      MsgInfo( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + ;
+      InfoGrande( "El pago " + hb_NToS( ::oMemPagos:pg_id_pago ) + ;
                " solo tiene remisiones: no lleva complemento de pago.", ;
                "Complemento de Pago" )
       RETURN Nil
@@ -538,7 +538,7 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
    NEXT
 
    IF Len( aIdPagos ) == 0
-      MsgInfo( "Marque los pagos que ampara el complemento.", ;
+      InfoGrande( "Marque los pagos que ampara el complemento.", ;
                "Complemento de Pago" )
       RETURN Nil
    ENDIF
@@ -586,7 +586,7 @@ METHOD BtnGenerarClick( oSender ) CLASS TFormComplementosCxC
          cDetalle := hb_ValToStr( oError )
       ENDIF
 
-      MsgStop( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
+      AvisoGrande( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
                AllTrim( cDetalle ), "Complemento de Pago" )
    END TRY
 

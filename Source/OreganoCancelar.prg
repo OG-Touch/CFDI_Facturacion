@@ -146,7 +146,7 @@ FUNCTION MostrarResultadoCancelacion( hRes, cFolio, cUUID, cAcuse )
    cUUID  := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
 
    IF !hb_IsFunction( "RESULTADOACCION" )
-      MsgInfo( cMensaje + IIF( Empty( cEstado ), "", CRLF + CRLF + "Consulta en el SAT: " + cEstado ), ;
+      InfoGrande( cMensaje + IIF( Empty( cEstado ), "", CRLF + CRLF + "Consulta en el SAT: " + cEstado ), ;
                "Cancelación de CFDI" )
       RETURN NIL
    ENDIF
@@ -739,7 +739,7 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
       // sustituto en lugar del original. Se dice cual es el que se cancela.
       cFolioOrig := REPOriginalVigenteCxC( cUUIDOriginal )
       IF HB_ISCHAR( cFolioOrig ) .AND. ! Empty( cFolioOrig )
-         MsgStop( "Este REP es el SUSTITUTO: es el que se queda vigente." + CRLF + CRLF + ;
+         AvisoGrande( "Este REP es el SUSTITUTO: es el que se queda vigente." + CRLF + CRLF + ;
                   "El que debe cancelar con motivo 01 es el original: " + AllTrim( cFolioOrig ) + "." + CRLF + ;
                   "Selecciónelo en Ultimas facturas y vuelva a oprimir Cancelar." + CRLF + CRLF + ;
                   "No se hizo ninguna solicitud de cancelación.", ;
@@ -747,7 +747,7 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
          RETURN ""
       ENDIF
 
-      MsgStop( "Motivo 01: no hay un CFDI sustituto timbrado y vigente con relación 04 " + ;
+      AvisoGrande( "Motivo 01: no hay un CFDI sustituto timbrado y vigente con relación 04 " + ;
                "para este documento." + CRLF + CRLF + ;
                IIF( nPendientes > 0, ;
                     "Hay " + hb_NToS( nPendientes ) + " documento(s) con relación 04 " + ;
@@ -772,7 +772,7 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
                      "UUID: " + AllTrim( hDoc[ "uuid_nuevo" ] ) + CRLF + CRLF + ;
                      "¿Usar este CFDI como sustituto?", ;
                      "CFDI sustituto" )
-         MsgStop( "No se hizo ninguna solicitud de cancelación.", "Cancelación de CFDI" )
+         AvisoGrande( "No se hizo ninguna solicitud de cancelación.", "Cancelación de CFDI" )
          RETURN ""
       ENDIF
 
@@ -799,7 +799,7 @@ FUNCTION PedirUUIDSustituto( cUUIDOriginal )
                         "CFDI sustituto", .T., .F. )
 
    IF nOpcion == 0
-      MsgStop( "No se hizo ninguna solicitud de cancelación.", "Cancelación de CFDI" )
+      AvisoGrande( "No se hizo ninguna solicitud de cancelación.", "Cancelación de CFDI" )
       RETURN ""
    ENDIF
 
@@ -1191,7 +1191,7 @@ FUNCTION RevisarCancelacionesAutomatica()
    ENDIF
 
    hSum := RevisarCancelacionesPendientes( 0 )
-   MsgInfo( hSum[ "texto" ], "Revisión automática de cancelaciones" )
+   InfoGrande( hSum[ "texto" ], "Revisión automática de cancelaciones" )
    RETURN hSum
 
 //------------------------------------------------------------------------------
@@ -1243,7 +1243,7 @@ FUNCTION ConsultarCancelacionCFDI( cUUID, cFolio )
    cUUID  := AllTrim( hb_ValToStr( cUUID ) )
    cFolio := AllTrim( hb_ValToStr( cFolio ) )
    IF Empty( cUUID ) .OR. At( "-", cUUID ) == 0
-      MsgStop( "El folio " + cFolio + " no está timbrado.", "Estatus de cancelación" )
+      AvisoGrande( "El folio " + cFolio + " no está timbrado.", "Estatus de cancelación" )
       RETURN NIL
    ENDIF
 
@@ -1251,7 +1251,7 @@ FUNCTION ConsultarCancelacionCFDI( cUUID, cFolio )
    hRes := RevisarCancelacionPendiente( cUUID )
    Wait_Off()
 
-   MsgInfo( hRes[ "texto" ] + CRLF + CRLF + ;
+   InfoGrande( hRes[ "texto" ] + CRLF + CRLF + ;
             "En la lista: rojo = cancelado, naranja = cancelación en proceso.", "Estatus de cancelación" )
 
    IF hRes[ "resultado" ] == "CANCELADO" .AND. hRes[ "cambio" ]
