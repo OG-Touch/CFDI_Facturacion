@@ -95,7 +95,7 @@ ENDCLASS
 
 //------------------------------------------------------------------------------
 METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
-  LOCAL cSQL, cSQLQuery, cValor
+  LOCAL cSQL, cSQLQuery, cValor, cEstPago
 
   // ------------------------------------------------------------
   // Encabezado del pago
@@ -136,7 +136,13 @@ METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
 
   // ------------------------------------------------------------
   // Aplicaciones de este pago
+  //
+  // Los abonos CANCELADOS de un pago vigente (p. ej. un pago reaplicado a
+  // otra factura) no se muestran ni suman. Si el pago esta cancelado se
+  // muestra todo lo que tuvo.
   // ------------------------------------------------------------
+  cEstPago := Upper( AllTrim( hb_ValToStr( ::oSQLPago:estatus ) ) )
+
   cSQL := ;
      "SELECT " + ;
      "CASE " + ;
@@ -165,11 +171,13 @@ METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
      "WHERE a.id_empresa = ? " + ;
      "AND a.id_pago = ? " + ;
      "AND a.tipo_movimiento = 'ABONO' " + ;
+     "AND ( COALESCE(a.estatus,'') <> 'CANCELADO' OR ? = 'CANCELADO' ) " + ;
      "ORDER BY a.id_fila"
 
   cSQLQuery := AppData:oMySQLMain:BuildSQLSt( cSQL, ;
                                               AppData:cIDCompany, ;
-                                              ::nIdPago )
+                                              ::nIdPago, ;
+                                              cEstPago )
 
   WITH OBJECT ::oSQLDetallePago
 
@@ -225,9 +233,11 @@ METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
           "FROM mov_clientes_detalle " + ;
           "WHERE id_empresa = ? " + ;
           "AND id_pago = ? " + ;
-          "AND tipo_movimiento = 'ABONO'", ;
+          "AND tipo_movimiento = 'ABONO' " + ;
+          "AND ( COALESCE(estatus,'') <> 'CANCELADO' OR ? = 'CANCELADO' )", ;
           AppData:cIDCompany, ;
-          ::nIdPago ) )
+          ::nIdPago, ;
+          cEstPago ) )
 
 RETURN NIL
 
