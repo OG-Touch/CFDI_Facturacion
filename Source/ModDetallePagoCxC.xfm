@@ -112,6 +112,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
             :nAlign := alLEFT
             :lParentFont := .F.
             :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nClrText := clBlack
             :Create()
          END
 
@@ -144,6 +145,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
             :nAlign := alLEFT
             :lParentFont := .F.
             :oFont := TFont():Create( "Consolas", 12, 0, 700 )
+            :nClrText := clBlack
             :Create()
          END
 
@@ -275,7 +277,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
                :nAlign := alLEFT
                :lParentFont := .F.
                :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-               :nClrText := 0x575757
+               :nClrText := clBlack
                :cPicture := "99999"
                :Create()
             END
@@ -296,7 +298,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
                :nAlign := alLEFT
                :lParentFont := .F.
                :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-               :nClrText := 0x575757
+               :nClrText := clBlack
                :Create()
             END
 
@@ -314,7 +316,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
                :nAlign := alLEFT
                :lParentFont := .F.
                :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-               :nClrText := 0x575757
+               :nClrText := clBlack
                :Create()
             END
 
@@ -336,7 +338,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
             :nAlignMarginTop := 3
             :lParentFont := .F.
             :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-            :nClrText := 0x575757
+            :nClrText := clBlack
             :Create()
          END
 
@@ -354,7 +356,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
                :nAlign := alLEFT
                :lParentFont := .F.
                :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-               :nClrText := 0x575757
+               :nClrText := clBlack
                :nAlignment := taRIGHT
                :cPicture := "999,999,999.99"
                :Create()
@@ -374,7 +376,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
                :nAlign := alLEFT
                :lParentFont := .F.
                :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-               :nClrText := 0x575757
+               :nClrText := clBlack
                :Create()
             END
 
@@ -404,7 +406,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetallePagoCxC
                :nAlign := alLEFT
                :lParentFont := .F.
                :oFont := TFont():Create( "Consolas", 12, 0, 700 )
-               :nClrText := 0x575757
+               :nClrText := clBlack
                :nAlignment := taRIGHT
                :cPicture := "999,999,999.99"
                :Create()
