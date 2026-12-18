@@ -127,6 +127,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **NC después del pago (d4c51bf, compila):** con MENOS_NC el complemento resta las NC aplicadas después de registrar
   el pago (antes solo el sustituto). Falta probar en pruebas: factura 1,000, pago 900 sin timbrar, NC 100, generar
   complemento → anterior 900, pagado 900, insoluto 0; y un pago sin NC igual que antes.
+- **Letras blancas (17-dic):** Generar complemento (4352f41) y Registrar pago (c09e187) con commit; segunda vuelta
+  (letra negra en todas las celdas del renglón con fondo de color, también Cargos y Abonos) y Detalle del pago sin
+  abonos cancelados + encabezado en negro: sin compilar. Era Cargos y Abonos (observación del script 32). Antes:
 - **Pendiente:** letras blancas en el renglón seleccionado (la contadora no veía el pago). Posibles: lista de pagos
   de Generar complemento (rosa, ModComplementosCxC BrwPagosDrawCell) y Registrar pago (verde/naranja,
   ModAbonosCxC BrwDetallePagosDrawCell): cambian el fondo sin poner letra negra. Falta saber la ventana.
@@ -335,7 +338,10 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 1. Paso 22 de ModEstructuraBD: `facturas_historico.cfdi_sustituye` — hecho (ff35c40).
 2. Generar el sustituto desde el detalle del pago (pago TIMBRADO: el botón dice "Generar REP sustituto") — hecho y
    probado en la copia de MOEL (679712c). Un sustituto sin timbrar se puede descartar.
-   Falta reaplicar el pago (B00047395, opción B): en espera de confirmar el reparto correcto del pago 11.
+   B00047395 (pago 11): la contadora confirmó (17-dic) que los 3,499.45 son de B00046224 y que B00046475 se debe.
+   Script 32_REAPLICAR_PAGO_11.sql (2d0f644) probado en la copia; sustituto B00047777 timbrado en pruebas
+   (04 con 84581c0b-…, B00046224 parcialidad 1, 3,499.45 → 0.00). Falta ver uuid_pago del pago 11 = UUID nuevo.
+   En MOEL: correr el 32 justo antes de generar el sustituto.
 3. XML con CfdiRelacionados 04 (VirtualXML y SW) — hecho (7e9b395), timbrado en pruebas con VirtualXML (B00047774).
 4. Al timbrar, el pago pasa al UUID nuevo; "Cancelar complemento" del pago se niega y nombra el folio original; motivo 01
    encuentra el sustituto por `cfdi_sustituye` y no revierte abonos — hecho, compila (7dd241c).
@@ -343,6 +349,10 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
    el saldo no cambia). El bloqueo de producción ya se quitó (17-dic, compila): **no instalar este exe en MOEL hasta
    ver pasar esa prueba**, porque ahí el sustituto se timbra de verdad.
 6. Pendiente menor: la pregunta del sustituto dice "saldos corregidos por las NC" aunque la empresa esté en TOTAL.
+7. **Después de la prueba del paso 4 (decidido 17-dic):** botón "Generar REP sustituto" en Cobranza PPD, en la fila
+   de botones junto a "Generar complemento"; botones más pequeños y multilínea (monitores chicos). Elige el REP
+   timbrado de la factura (uno: directo; varios: lista), misma confirmación y revisiones, al final saldos y
+   "¿Timbrarlo ahora?" (TimbrarEnSIA). La generación sale de TFormDetallePagoCxC a una función que usan los dos.
 
 **REP B00047395 (KAREN JAZMIN ROMERO MORALES)** — OPCIÓN B elegida por la contadora (2026-12-05):
 el pago 11 (01/12, 3,499.45 = total de B00046224) se aplicó 3,454.22 a B00046475 y 45.23 a B00046224.
