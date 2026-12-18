@@ -90,6 +90,12 @@ FUNCTION ResultadoAccion( cTitulo, aHecho, aPendiente )
 //------------------------------------------------------------------------------
 FUNCTION AvisoGrande( xTexto, cTitulo )
 
+   // Texto que no cabe en el monitor: mensaje normal de Windows.
+   IF ! ConfCabeTexto( xTexto )
+      MsgStop( xTexto, cTitulo )
+      RETURN NIL
+   ENDIF
+
    ConfVentana( IIF( HB_ISCHAR( cTitulo ) .AND. ! Empty( cTitulo ), cTitulo, "Aviso" ), ;
                 ConfLineasTexto( xTexto ), NIL, "Aceptar", NIL, .F., NIL, NIL, RGB( 170, 20, 20 ), .F. )
 
@@ -97,6 +103,11 @@ FUNCTION AvisoGrande( xTexto, cTitulo )
 
 //------------------------------------------------------------------------------
 FUNCTION InfoGrande( xTexto, cTitulo )
+
+   IF ! ConfCabeTexto( xTexto )
+      MsgInfo( xTexto, cTitulo )
+      RETURN NIL
+   ENDIF
 
    ConfVentana( IIF( HB_ISCHAR( cTitulo ) .AND. ! Empty( cTitulo ), cTitulo, "Información" ), ;
                 ConfLineasTexto( xTexto ), NIL, "Aceptar", NIL, .F., NIL, NIL, NIL, .F. )
@@ -198,6 +209,19 @@ FUNCTION ResultadoTimbradoCFDI( oHist, cFolio, cUUID, cRFC, cFecha, lPruebas, cP
    ResultadoAccion( "Timbrado exitoso: " + cDoc + " " + cFolio, aHecho )
 
    RETURN NIL
+
+//------------------------------------------------------------------------------
+// .T. si el texto cabe en la ventana grande sin salirse del monitor (el boton
+// Aceptar quedaria fuera). 154 = titulo, margenes y boton; 90 = barra de titulo
+// y barra de tareas.
+//------------------------------------------------------------------------------
+STATIC FUNCTION ConfCabeTexto( xTexto )
+
+   LOCAL nRenglones := 0
+
+   AEval( ConfLineasTexto( xTexto ), {| c | nRenglones += Len( ConfPartir( c, CONF_CARACTERES ) ) } )
+
+   RETURN 154 + nRenglones * CONF_RENGLON + 90 <= Screen:nHeight
 
 //------------------------------------------------------------------------------
 // Texto de un Msg* -> renglones (los CRLF separan renglones).
@@ -482,6 +506,15 @@ STATIC FUNCTION ConfPartir( cTexto, nMax )
          cPalabra := Left( cTexto, n - 1 )
          cTexto   := SubStr( cTexto, n + 1 )
       ENDIF
+      // Palabra mas larga que el renglon (errores del PAC, rutas): se corta.
+      DO WHILE Len( cPalabra ) > nMax
+         IF ! Empty( cLinea )
+            AAdd( aPartes, cLinea )
+            cLinea := ""
+         ENDIF
+         AAdd( aPartes, Left( cPalabra, nMax ) )
+         cPalabra := SubStr( cPalabra, nMax + 1 )
+      ENDDO
       IF Len( cLinea ) + 1 + Len( cPalabra ) > nMax .AND. ! Empty( cLinea )
          AAdd( aPartes, cLinea )
          cLinea := cPalabra

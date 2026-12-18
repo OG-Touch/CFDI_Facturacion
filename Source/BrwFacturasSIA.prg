@@ -776,7 +776,7 @@ METHOD FormInitialize( oSender ) CLASS TFormFacturaSIA
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -790,7 +790,7 @@ METHOD FormInitialize( oSender ) CLASS TFormFacturaSIA
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -894,7 +894,7 @@ METHOD AbreDbfSIA() CLASS TFormFacturaSIA
   IF !Empty( AllTrim(cPathDBF) )
 		nHd := FCreate( GetTempFilename(AllTrim(cPathDBF)) )
 		IF FError() != 0
-			MsgStop( "NO SE PUEDE TENER ACCESO A LA RUTA ESPECIFICADA DE SISTEMA <SIA>.."+CRLF+AllTrim(cPathDBF))
+			AvisoGrande( "NO SE PUEDE TENER ACCESO A LA RUTA ESPECIFICADA DE SISTEMA <SIA>.."+CRLF+AllTrim(cPathDBF))
 			return ( .F. )
 		ENDIF
   ENDIF
@@ -1027,13 +1027,13 @@ METHOD AddFactura() CLASS TFormFacturaSIA
 
    nResult:= MySQLPingSesionBD()
    IF nResult!=0
-      MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
+      AvisoGrande( "La conexión con el servidor se perdio.. se cerrará")
       ::End()
       RETURN .F.
    ENDIF
    ::oTimerCount:Stop()
    IF ::oSQLEmpresas:fol_actual > ::oSQLEmpresas:fol_asignados
-      MsgStop( "Limite de folios CFDI Asignados" )
+      AvisoGrande( "Limite de folios CFDI Asignados" )
       RETURN .F.
    ENDIF
    WITH OBJECT ::oSQLDetalle
@@ -1273,7 +1273,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaSIA
 
   nResult:= MySQLPingSesionBD()
   IF nResult!=0
-     MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
+     AvisoGrande( "La conexión con el servidor se perdio.. se cerrará")
      ::End()
      RETURN .F.
   ENDIF
@@ -1325,7 +1325,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaSIA
          :lOpen := .T.
          IF !:lOpen
             ::oTimerCount:Enable()
-            MsgStop( "ERROR: No es posible abrir archivo de artículos de la facturas", "Error de conexion.." )
+            AvisoGrande( "ERROR: No es posible abrir archivo de artículos de la facturas", "Error de conexion.." )
             RETURN .F.
          ENDIF
       ENDIF
@@ -1439,7 +1439,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaSIA
    ::oGB_Aceptar:Cargo:= "EditRecord"
 
    IF ::oCbxTipoComprobante:nIndex==0
-      MsgStop( "ES NECESARIO QUE SELECCIONES EL TIPO DE CFDI o COMPROBANTE..","OreganoGourmet")
+      AvisoGrande( "ES NECESARIO QUE SELECCIONES EL TIPO DE CFDI o COMPROBANTE..","OreganoGourmet")
       ::oCbxTipoComprobante:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -1465,13 +1465,13 @@ METHOD AddFacturaGlobal( oSender ) CLASS TFormFacturaSIA
 
   ::oTimerCount:Stop()
   IF ::oSQLEmpresas:fol_actual > ::oSQLEmpresas:fol_asignados
-     MsgStop( "Limite de folios CFDI Asignados" )
+     AvisoGrande( "Limite de folios CFDI Asignados" )
      RETURN .F.
   ENDIF
   cSQLQuery:= "SELECT id_cliente,nif FROM cat_clientes WHERE nif='XAXX010101000'"
   aID_Cliente:= AppData:oMySQLMain:QueryArray( cSQLQuery )
   IF Len( aID_Cliente )==0
-     MsgStop( "ES NECESARIO QUE REGISTRE EL RFC GENERICO EN EL CATALOGO DE CLIENTES..","Oregano Software,CFDI")
+     AvisoGrande( "ES NECESARIO QUE REGISTRE EL RFC GENERICO EN EL CATALOGO DE CLIENTES..","Oregano Software,CFDI")
      RETURN .F.
   ENDIF
   ::oTabCtrl:nIndex:= 3
@@ -1645,7 +1645,7 @@ METHOD EditFacturaGlobal( oSender ) CLASS TFormFacturaSIA
       :Close()
       :lOpen:= .T.
       IF !:lOpen
-         MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+         AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
          :cLastError, "Error de conexion.." )
          ::Close()
          RETURN NIL
@@ -1747,7 +1747,7 @@ METHOD GrabarDetalle() CLASS TFormFacturaSIA
       IF !:lOpen
          :lOpen := .T.
          IF !:lOpen
-            MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+            AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
             RETURN .F.
          ENDIF
       ENDIF
@@ -1910,7 +1910,7 @@ METHOD VerArchivoXML( oSender ) CLASS TFormFacturaSIA
                SIA_Txt( ::oSQLHistorico:FOLIO_FACTURA ) + ".XML"
 
   IF !File( cFileXML )
-     MsgStop( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
+     AvisoGrande( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
               cFileXML + CRLF + " GENERE el PDF! y INTENTE de nuevo" )
      RETURN .F.
   ENDIF
@@ -1964,7 +1964,7 @@ METHOD SendWhatsApp( oSender ) CLASS TFormFacturaSIA
    ENDIF
 
    IF ::oSQLHistorico:UUID == NIL .OR. Empty( ::oSQLHistorico:UUID )
-      MsgStop("ES NECESARIO TIMBRAR LA FACTURA ANTES DE ENVIAR POR CORREO..","OreganoGourmet,")
+      AvisoGrande("ES NECESARIO TIMBRAR LA FACTURA ANTES DE ENVIAR POR CORREO..","OreganoGourmet,")
       RETURN .F.
    ENDIF
    Wait_On("Adjuntando los archivos del CFDI..")
@@ -2027,7 +2027,7 @@ METHOD SendEmailCFDI( oSender ) CLASS TFormFacturaSIA
 
    IF ::oSQLHistorico:UUID == NIL .OR. Empty( ::oSQLHistorico:UUID )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "ES NECESARIO TIMBRAR LA FACTURA ANTES DE ENVIAR POR CORREO..", ;
          "OreganoGourmet," )
 
@@ -2168,7 +2168,7 @@ FUNCTION SendEmail( Self )
                   SIA_Txt( ::oSQLHistorico:FOLIO_FACTURA ) + ".XML"
 
       IF !File( cFileXML )
-         MsgStop( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
+         AvisoGrande( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
                   cFileXML + CRLF + " GENERE el PDF! y despues ENVIE" )
          RETURN .F.
       ENDIF
@@ -2241,7 +2241,7 @@ FUNCTION SendEmail( Self )
          AppData:oMySqlMain:Execute(cSQLQuery)
          ::oSQLHistorico:RefreshCurrent()
          // ::oSQLHistorico:GoTo(nRecNo)
-         MsgAlert( "Se ha enviado la factura al correo: "+::oSQLHistorico:correo )
+         InfoGrande( "Se ha enviado la factura al correo: "+::oSQLHistorico:correo )
       ENDIF
       :Close()
    END WITH
@@ -2386,7 +2386,7 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
   oFact := ::DatasetActivo()
 
   IF ! oFact:lOpen .OR. oFact:RecCount() == 0 .OR. oFact:Eof()
-     MsgStop( "Seleccione la factura que desea cancelar.", "Cancelacion de CFDI" )
+     AvisoGrande( "Seleccione la factura que desea cancelar.", "Cancelacion de CFDI" )
      RETURN .F.
   ENDIF
 
@@ -2402,7 +2402,7 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
 
   // Sin UUID no hay nada que cancelar ante el SAT.
   IF Empty( cUUID ) .OR. At( "-", cUUID ) == 0
-     MsgStop( "La factura " + cFolio + " no tiene UUID: no se puede cancelar ante el SAT.", ;
+     AvisoGrande( "La factura " + cFolio + " no tiene UUID: no se puede cancelar ante el SAT.", ;
               "Cancelacion de CFDI" )
      RETURN .F.
   ENDIF
@@ -2416,7 +2416,7 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
   ENDIF
 
   IF ! lPuedeCxC
-     MsgStop( "La factura tiene pagos o notas de crédito aplicados en Cuentas por Cobrar." + CRLF + ;
+     AvisoGrande( "La factura tiene pagos o notas de crédito aplicados en Cuentas por Cobrar." + CRLF + ;
               cDetalleCxC + CRLF + CRLF + ;
               "Primero cancele esos pagos (y su complemento) y después la factura.", ;
               "Cancelación de CFDI" )
@@ -2505,7 +2505,7 @@ METHOD Cancelar_CFDI( oSender ) CLASS TFormFacturaSIA
              cErrorCxC := AplicarCancelacionCxC( cUUID, cMotivo )
              CxCRefrescarPantallaAbierta()
              IF ! Empty( cErrorCxC )
-                MsgInfo( "Cuentas por Cobrar:" + cErrorCxC, "Cancelación de CFDI" )
+                InfoGrande( "Cuentas por Cobrar:" + cErrorCxC, "Cancelación de CFDI" )
              ENDIF
         ENDIF
 
@@ -2549,7 +2549,7 @@ METHOD FacturaEnHistorico() CLASS TFormFacturaSIA
    oFact := ::DatasetActivo()
 
    IF ! oFact:lOpen .OR. oFact:RecCount() == 0 .OR. oFact:Eof()
-      MsgStop( "Seleccione la factura.", "Facturación SIA" )
+      AvisoGrande( "Seleccione la factura.", "Facturación SIA" )
       RETURN .F.
    ENDIF
 
@@ -2574,7 +2574,7 @@ METHOD IrAFactura( cFolio, dFecha ) CLASS TFormFacturaSIA
    cFolio := AllTrim( hb_ValToStr( cFolio ) )
 
    IF Empty( cFolio ) .OR. ValType( dFecha ) != "D" .OR. Empty( dFecha )
-      MsgStop( "Folio o fecha no válidos para buscar la factura.", "Facturación SIA" )
+      AvisoGrande( "Folio o fecha no válidos para buscar la factura.", "Facturación SIA" )
       RETURN .F.
    ENDIF
 
@@ -2609,7 +2609,7 @@ METHOD IrAFactura( cFolio, dFecha ) CLASS TFormFacturaSIA
 
    IF ! lEncontrado
       ::oBrwFacturasMod:GoBottom()
-      MsgStop( "No se encontró el folio " + cFolio + " del " + DToC( dFecha ) + ;
+      AvisoGrande( "No se encontró el folio " + cFolio + " del " + DToC( dFecha ) + ;
                " en Ultimas facturas.", ;
                "Facturación SIA" )
       RETURN .F.
@@ -3175,7 +3175,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormFacturaSIA
 
   IF ! ConnectSesionBD()
       Wait_Off()
-      MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
+      AvisoGrande( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
   ENDIF
   IF ::oSqlDetalle:lOnAppend()
@@ -3373,7 +3373,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
         :lOpen := .T.
         IF !:lOpen
            :Close()
-           MsgStop( "No se puede abrir DETALLES" )
+           AvisoGrande( "No se puede abrir DETALLES" )
         ENDIF
    END WITH
    ::oNE_SubTotalSIA:Value := 0
@@ -3823,7 +3823,7 @@ METHOD MenuComplementoPago() CLASS TFormFacturaSIA
    ENDIF
 
    IF ! ::oSQLHistorico:lOpen .OR. ::oSQLHistorico:RecCount() == 0 .OR. ::oSQLHistorico:Eof()
-      MsgStop( "Seleccione la factura.", "Complemento de Pago" )
+      AvisoGrande( "Seleccione la factura.", "Complemento de Pago" )
       RETURN NIL
    ENDIF
 
@@ -4038,7 +4038,7 @@ METHOD MenuComplementoPago() CLASS TFormFacturaSIA
             cDetalle := hb_ValToStr( oError )
          ENDIF
 
-         MsgStop( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
+         AvisoGrande( "ERROR AL GENERAR EL COMPLEMENTO DE PAGO." + CRLF + CRLF + ;
                   AllTrim( cDetalle ), "Complemento de Pago" )
          lGenerado := .F.
       END TRY
@@ -4103,7 +4103,7 @@ METHOD MenuComplementoPago() CLASS TFormFacturaSIA
 
    ENDIF
 
-   MsgInfo( cTexto, "Complemento de Pago" )
+   InfoGrande( cTexto, "Complemento de Pago" )
 
 RETURN NIL
 
@@ -4122,7 +4122,7 @@ METHOD CrearComplementoPago() CLASS TFormFacturaSIA
   // FacturaEnHistorico); solo la 2 usa ::oSQLFiltro.
   IF ::oTF_Browses:nIndex != 2
      IF ::oSQLHistorico:tipo_comprobante=="P"
-        MsgStop( "LA FACTURA SELECCIONADA, NO CORRESPONDE PARA APLICAR COMPLENTO DE PAGOS..", "CFDI 4.0")
+        AvisoGrande( "LA FACTURA SELECCIONADA, NO CORRESPONDE PARA APLICAR COMPLENTO DE PAGOS..", "CFDI 4.0")
         RETURN .F.
      ENDIF
      WITH OBJECT ::oSQLClientes
@@ -4132,7 +4132,7 @@ METHOD CrearComplementoPago() CLASS TFormFacturaSIA
         :lOpen := .T.
         IF !:lOpen
            Wait_Off()
-           MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+           AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
            ::Close()
            RETURN NIL
         ENDIF
@@ -4141,7 +4141,7 @@ METHOD CrearComplementoPago() CLASS TFormFacturaSIA
      ::AddFacturaPagos(444)
   ELSE
      IF ::oSQLFiltro:tipo_comprobante=="P"
-        MsgStop( "LA FACTURA SELECCIONADA, NO CORRESPONDE PARA APLICAR COMPLENTO DE PAGOS..", "CFDI 4.0")
+        AvisoGrande( "LA FACTURA SELECCIONADA, NO CORRESPONDE PARA APLICAR COMPLENTO DE PAGOS..", "CFDI 4.0")
         RETURN .F.
      ENDIF
      WITH OBJECT ::oSQLClientes
@@ -4151,7 +4151,7 @@ METHOD CrearComplementoPago() CLASS TFormFacturaSIA
         :lOpen := .T.
         IF !:lOpen
            Wait_Off()
-           MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+           AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
            ::Close()
            RETURN NIL
         ENDIF
@@ -4242,7 +4242,7 @@ METHOD EditarFechaHora() CLASS TFormFacturaSIA
   IF .T.
      IF ::oSQLHistorico:UUID!=NIL
         IF !Empty(SIA_Txt( ::oSQLHistorico:UUID ))
-           MsgStop( "La Factura esta <TIMBRADA>..", "SoftAdmin" )
+           AvisoGrande( "La Factura esta <TIMBRADA>..", "SoftAdmin" )
            RETURN NIL
         ENDIF
      ENDIF
@@ -4345,7 +4345,7 @@ METHOD EditarDatosCliente() CLASS TFormFacturaSIA
           :cSelect:= cSQLQuery
           :lOpen := .T.
           IF !:lOpen
-             MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+             AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
              :Close()
              RETURN NIL
           ENDIF
@@ -4404,12 +4404,12 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaSIA
   lNuevo:= .F. // ymwepzrrzkadtyfb
    SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
   IF ::oRM_Ventas:nIndex==0
-     MsgStop( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO DE LAS <NOTAS>")
+     AvisoGrande( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO DE LAS <NOTAS>")
      ::oRM_Ventas:SetFocus(.T.)
      RETURN .F.
   ENDIF
   IF ::oCbxFormaPagoGlobal:nIndex== 0 // .AND. ::oCbxFormaPagoGlobal:Cargo=="00"
-     MsgStop( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO")
+     AvisoGrande( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO")
      ::oCbxFormaPagoGlobal:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -4446,7 +4446,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaSIA
         oSQLFacturaGlobal:End()
         oSender:lEnabled := .T.
         Wait_Off()
-        MsgStop( "No fue posible reservar el folio de la factura global." )
+        AvisoGrande( "No fue posible reservar el folio de la factura global." )
         RETURN .F.
      ENDIF
      ::oSQLEmpresas:Refresh()
@@ -4558,7 +4558,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaSIA
          :lDisplayErrors:= .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+            AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
             :cLastError, "Error de conexion.." )
             ::Close()
             RETURN NIL
@@ -4576,7 +4576,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaSIA
          :lDisplayErrors:= .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+            AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
             :cLastError, "Error de conexion.." )
             ::Close()
             RETURN NIL
@@ -4839,7 +4839,7 @@ METHOD CalculaTotalGlobal( lGrabarTotales ) CLASS TFormFacturaSIA
    nIva := 0
    IF lGrabarTotales
       IF ::oNE_TotalGlobalSIA:Value<=0
-         MsgStop( "ES NECESARIO QUE SELECCIONE UNA **FOMA DE PAGO DE LAS NOTAS DE VENTAS** PARA ACTUALIZAR LOS TOTALES")
+         AvisoGrande( "ES NECESARIO QUE SELECCIONE UNA **FOMA DE PAGO DE LAS NOTAS DE VENTAS** PARA ACTUALIZAR LOS TOTALES")
          RETURN .F.
       ENDIF
    ENDIF
@@ -5070,7 +5070,7 @@ METHOD ClaveRFCBtnClick( oSender, Value ) CLASS TFormFacturaSIA
       :ShowModal()
       IF :nModalResult == mrOK
          IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-            MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+            AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
             RETURN .F.
          ENDIF
          oSender:Value := :cRFC_Cliente
@@ -5133,7 +5133,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -5142,14 +5142,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -5158,7 +5158,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -5167,14 +5167,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -5189,7 +5189,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
                 :ShowModal()
                 IF :nModalResult == mrOK
                    IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-                      MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+                      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
                       RETURN .F.
                    ENDIF
                    oSender:Value:= :cRFC_Cliente
@@ -5245,7 +5245,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
      ENDIF
      IF ::oSQLClientes:RecCount()==0
         IF oSender:value=="XAXX010101000"
-           MsgStop("ES NECESARIO QUE AGREGUE EL RFC GENERICO EN EL CATALOGO DE CLIENTES!","Oregano-CFDI")
+           AvisoGrande("ES NECESARIO QUE AGREGUE EL RFC GENERICO EN EL CATALOGO DE CLIENTES!","Oregano-CFDI")
            RETURN .F.
         ENDIF
         WITH OBJECT TFormHelpClientes():New(Self)
@@ -5259,7 +5259,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              :ShowModal()
              IF :nModalResult == mrOK
                 IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-                   MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+                   AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 oSender:Value:= :cRFC_Cliente
@@ -5270,7 +5270,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
                 ::oED_UsoCFDI:Refresh()
                 ::oNE_ClaveCliente:Refresh()
                 IF ::oNE_ClaveCliente:Value==NIL
-                   MsgStop("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
+                   AvisoGrande("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
@@ -5376,7 +5376,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
                 :ShowModal()
                 IF :nModalResult == mrOK
                    IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-                      MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+                      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
                       RETURN .F.
                    ENDIF
                    oSender:Value:= :cRFC_Cliente
@@ -5478,7 +5478,7 @@ METHOD ED_UsoCFDIExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
   oSQLUsoCFDI:nLockType:= adLockOptimistic
   oSQLUsoCFDI:Open()
   IF oSQLUsoCFDI:reccount()==0
-     MsgStop("No existe el USO de CFDI en el catálogo del SAT" )
+     AvisoGrande("No existe el USO de CFDI en el catálogo del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_UsoCFDI:Value:= oSQLUsoCFDI:nombre_usocfdi
@@ -5552,7 +5552,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaSIA
                    "ORDER BY master.fecha_factura,master.folio_factura"
         :lOpen := .T.
         IF !:lOpen
-           MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
               :cLastError, ;
               "Error de conexion.." )
            ::Close()
@@ -5572,7 +5572,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaSIA
            IF oSender:cargo==NIL
               Wait_Off()
            ENDIF
-           MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
            :cLastError, "Error de conexion.." )
            ::Close()
            RETURN NIL
@@ -5601,7 +5601,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaSIA
               Wait_Off()
               ::SetFocus(.T.)
            ENDIF
-          MsgStop( "ERROR: No es posible abrir el catalogo de Items", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir el catalogo de Items", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -5688,7 +5688,7 @@ METHOD ED_RegimenExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
               "id_regimen='"+oSender:value+"'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cRegimen==NIL
-     MsgStop("No existe el REGIMEN en el catalog del SAT" )
+     AvisoGrande("No existe el REGIMEN en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_RegimenReceptor:Value:= cRegimen
@@ -6419,7 +6419,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
    oSQLPagos:Open()
 
    IF ! oSQLPagos:lOpen
-      MsgStop( "NO FUE POSIBLE LEER LOS DOCUMENTOS RELACIONADOS." + CRLF + ;
+      AvisoGrande( "NO FUE POSIBLE LEER LOS DOCUMENTOS RELACIONADOS." + CRLF + ;
                hb_ValToStr( oSQLPagos:cLastError ), "Documentos relacionados" )
       RETURN NIL
    ENDIF
@@ -6673,7 +6673,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
 
          AppData:oMemDSPagos := NIL
 
-         MsgStop( "NO SE HA DEFINIDO EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
+         AvisoGrande( "NO SE HA DEFINIDO EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
                   "Nota de Crédito" )
 
          ::oBrwFacturasMod:SetFocus( .T. )
@@ -6686,7 +6686,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
 
          AppData:oMemDSPagos := NIL
 
-         MsgStop( "LA NOTA DE CRÉDITO NO TIENE IMPORTE APLICADO.", ;
+         AvisoGrande( "LA NOTA DE CRÉDITO NO TIENE IMPORTE APLICADO.", ;
                   "Nota de Crédito" )
 
          ::oBrwFacturasMod:SetFocus( .T. )
@@ -6711,7 +6711,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
 
    IF ! oSQLDoctosR:lOpen
       AppData:oMemDSPagos := NIL
-      MsgStop( "NO FUE POSIBLE GRABAR LOS DOCUMENTOS RELACIONADOS (NO SE CAMBIÓ NADA)." + CRLF + ;
+      AvisoGrande( "NO FUE POSIBLE GRABAR LOS DOCUMENTOS RELACIONADOS (NO SE CAMBIÓ NADA)." + CRLF + ;
                hb_ValToStr( oSQLDoctosR:cLastError ), "Documentos relacionados" )
       RETURN NIL
    ENDIF
@@ -6785,7 +6785,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
    IF lConConcepto .AND. ::oSQLDetalle:RecCount() == 0
       IF ! ::lEditarFactura .OR. ! ::GenerarPartidaNotaCredito( aConceptos[ 1 ][ 1 ], nTotalNC )
          AppData:oMemDSPagos := NIL
-         MsgStop( "LOS DOCUMENTOS RELACIONADOS FUERON GRABADOS, PERO LA NOTA DE " + ;
+         AvisoGrande( "LOS DOCUMENTOS RELACIONADOS FUERON GRABADOS, PERO LA NOTA DE " + ;
                   "CRÉDITO NO TIENE CONCEPTOS. ÁBRALA CON EDITAR PARA CREARLOS.", ;
                   "Nota de Crédito" )
          RETURN NIL
@@ -6803,7 +6803,7 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
 
          AppData:oMemDSPagos := NIL
 
-         MsgStop( "LOS DOCUMENTOS RELACIONADOS FUERON GRABADOS, " + ;
+         AvisoGrande( "LOS DOCUMENTOS RELACIONADOS FUERON GRABADOS, " + ;
                   "PERO NO FUE POSIBLE ACTUALIZAR LA PARTIDA " + ;
                   "DE LA NOTA DE CRÉDITO.", ;
                   "Nota de Crédito" )
@@ -6957,7 +6957,7 @@ METHOD ED_FormaDePagoExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
               "id_formaspago='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_FormaDePago:Value:= cValor
@@ -7060,7 +7060,7 @@ METHOD ED_MetodoDePagoExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
      ::oCbxCondiciones:nIndex:= 2
      ::oCbxCondiciones:lEnabled:= .F.
   ELSE
-     MsgStop("No existe el metódo de pago en el catalog del SAT" )
+     AvisoGrande("No existe el metódo de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::SetFocus(.T.)
@@ -7150,7 +7150,7 @@ METHOD ED_TipoDeImpuestoExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
   ELSEIF oSender:value=="003"
      ::oNE_TipoDeImpuesto:Value:= "IEPS"
   ELSE
-     MsgStop("No existe el tipo de impuresto en el catalog del SAT" )
+     AvisoGrande("No existe el tipo de impuresto en el catalog del SAT" )
      RETURN .F.
   ENDIF
 
@@ -7175,27 +7175,27 @@ METHOD ED_VendedorExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
    LOCAL cSQLQuery, cNombre
 
    IF Empty(::oED_UsoCFDI:Value)
-      MsgStop( "EL USO DEL CFDI NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL USO DEL CFDI NO DEBE DE QUEDAR VACIO" )
       ::oED_UsoCFDI:SetFocus(.T.)
       RETURN .F.
    ENDIF
    IF Empty(::oED_Regimen:Value)
-      MsgStop( "EL REGIMEN FISCAL NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL REGIMEN FISCAL NO DEBE DE QUEDAR VACIO" )
       ::oED_Regimen:SetFocus(.T.)
       RETURN .F.
    ENDIF
    IF Empty(::oED_FormaDePago:Value)
-      MsgStop( "LA FORMA DE PAGO NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "LA FORMA DE PAGO NO DEBE DE QUEDAR VACIO" )
       ::oED_FormaDePago:SetFocus(.T.)
       RETURN .F.
    ENDIF
    IF Empty(::oED_MetodoDePago:Value)
-      MsgStop( "EL METODO DE PAGO NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL METODO DE PAGO NO DEBE DE QUEDAR VACIO" )
       ::oED_MetodoDePago:SetFocus(.T.)
       RETURN .F.
    ENDIF
    IF Empty(::oED_TipoDeImpuesto:Value)
-      MsgStop( "EL TIPO DE IMPUESTO NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL TIPO DE IMPUESTO NO DEBE DE QUEDAR VACIO" )
       ::oED_TipoDeImpuesto:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -7213,7 +7213,7 @@ METHOD ED_VendedorExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
       ENDIF
       ::oNE_Vendedor:Value:= cNombre
    ELSE
-     MsgStop("NO PUEDE DEJAR LA CLAVE DEL VENDEDOR EN BLANCO!")
+     AvisoGrande("NO PUEDE DEJAR LA CLAVE DEL VENDEDOR EN BLANCO!")
      RETURN .F.
    ENDIF
    // Egreso (NC): el folio de venta no aplica; al terminar los datos generales
@@ -7366,7 +7366,7 @@ METHOD ED_RegimenPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
               "id_regimen='"+oSender:value+"'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cRegimen==NIL
-     MsgStop("No existe el REGIMEN en el catalog del SAT" )
+     AvisoGrande("No existe el REGIMEN en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_NombreRegimenPagos:Value:= cRegimen
@@ -7458,7 +7458,7 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturaSIA
    cHoras:= Intervalo72Hrs(Date(),Time(),::oED_FechaNotasVenta:Value,Time())
    nSegundos:= TimeAsSeconds(cHoras)
    IF nSegundos > 259200 // 72 Horas
-      MsgStop( "La fecha de ventas, esta fuera del rango de 72 hrs. "+CRLF+;
+      AvisoGrande( "La fecha de ventas, esta fuera del rango de 72 hrs. "+CRLF+;
                "Se usará la fecha actual como fecha de la factura..", ;
                "Fecha fuera de Rango")
       ::oED_FechaFacturaGlobal:Value:= Date()
@@ -7485,7 +7485,7 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturaSIA
       OrdListAdd( AllTrim(cPathDBF) + "\SIAMVENT.NTX" )
    ELSE
       Wait_Off()
-      MsgStop("NO EXISTE LA RUTA DE LOS ARCHIVOS DE SIA", "CFDI 4.0")
+      AvisoGrande("NO EXISTE LA RUTA DE LOS ARCHIVOS DE SIA", "CFDI 4.0")
       RETURN .F.
    ENDIF
 
@@ -7504,7 +7504,7 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturaSIA
    DBSelectArea("ventasia"); DbSetOrder(1)
    IF !DBSeek( DToS(::oED_FechaNotasVenta:Value) )
       Wait_Off()
-      MsgStop("NO EXITEN VENTAS EN SIA, CON LA FECHA: "+DToC(::oED_FechaNotasVenta:Value) )
+      AvisoGrande("NO EXITEN VENTAS EN SIA, CON LA FECHA: "+DToC(::oED_FechaNotasVenta:Value) )
       ::oED_FechaNotasVenta:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -7742,7 +7742,7 @@ METHOD BtnExcelClick( oSender ) CLASS TFormFacturaSIA
   ::oED_DescripcionGlobal:lEnabled:= .F.
   ::aSales:= AClone( ::oBrwNotasDeVenta:aArrayData )
   ::oBrwNotasDeVenta:Refresh(.T.)
-  MsgAlert("DATOS IMPORTADOS")
+  InfoGrande("DATOS IMPORTADOS")
 
 RETURN Nil
 
@@ -7775,7 +7775,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -7784,14 +7784,14 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -7800,7 +7800,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -7809,14 +7809,14 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -7830,7 +7830,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
                 :ShowModal()
                 IF :nModalResult == mrOK
                    IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-                      MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+                      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
                       RETURN .F.
                    ENDIF
                    oSender:Value:= :cRFC_Cliente
@@ -7865,7 +7865,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
              :ShowModal()
              IF :nModalResult == mrOK
                 IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-                   MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+                   AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 oSender:Value:= :cRFC_Cliente
@@ -7876,7 +7876,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
                 ENDIF
                 ::oNE_ClaveClientePagos:Refresh()
                 IF ::oNE_ClaveClientePagos:Value==NIL
-                   MsgStop("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
+                   AvisoGrande("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
@@ -7959,7 +7959,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
                 :ShowModal()
                 IF :nModalResult == mrOK
                    IF :cID_Cliente==NIL .OR. Empty(:cID_Cliente)
-                      MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+                      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
                       RETURN .F.
                    ENDIF
                    oSender:Value:= :cRFC_Cliente
@@ -8096,7 +8096,7 @@ METHOD BtnFilterFacturasClick( oSender ) CLASS TFormFacturaSIA
            :cSelect:= cSQLQuery
            :lOpen := .T.
            IF !:lOpen
-              MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
+              AvisoGrande( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
                  :cLastError, ;
                  "Error de conexion.." )
               ::Close()
@@ -8249,7 +8249,7 @@ METHOD CbxFiltroEspecialChange( oSender, nIndex, nOldIndex ) CLASS TFormFacturaS
          :lOpen := .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
+            AvisoGrande( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
                :cLastError, ;
                "Error de conexion.." )
             ::Close()
@@ -8390,7 +8390,7 @@ METHOD BtnDelClick( oSender ) CLASS TFormFacturaSIA
    // relacion se borra junto con ella (el total cuadra con lo aplicado).
    IF ::oCbxTipoComprobante:nIndex == 2
       IF ! ::lAddChg .AND. ! Empty( SIA_Txt( ::oSQLHistorico:uuid ) )
-         MsgStop( "LA NOTA DE CRÉDITO YA ESTÁ TIMBRADA: NO SE PUEDE MODIFICAR.", "Nota de Crédito" )
+         AvisoGrande( "LA NOTA DE CRÉDITO YA ESTÁ TIMBRADA: NO SE PUEDE MODIFICAR.", "Nota de Crédito" )
          RETURN NIL
       ENDIF
       lArtSIA := ::EsArticuloSIA()
@@ -8421,7 +8421,7 @@ RETURN NIL
 METHOD BtnNotasClick( oSender ) CLASS TFormFacturaSIA
 
    IF ::oBrwDetalle:nLen==0
-      MsgStop("ES NECESARIO QUE TENGA UN CONCEPTO PARA MODIFICAR")
+      AvisoGrande("ES NECESARIO QUE TENGA UN CONCEPTO PARA MODIFICAR")
       RETURN .F.
    ENDIF
    WITH OBJECT TFormDescripItems():New()
@@ -8471,7 +8471,7 @@ METHOD BtnImportarVentaClick( oSender ) CLASS TFormFacturaSIA
   LOCAL lExisteVenta
 
   IF ::oCbxCajas:nIndex==0
-     MsgStop( "NO EXISTE UNA CAJA SELECCIONADA.. POR FAVOR VERIFIQUE LA RUTA DE <SIA>..","Oregano Facturación")
+     AvisoGrande( "NO EXISTE UNA CAJA SELECCIONADA.. POR FAVOR VERIFIQUE LA RUTA DE <SIA>..","Oregano Facturación")
      ::oCbxCajas:SetFocus(.T.)
      RETURN NIL
   ENDIF
@@ -8495,7 +8495,7 @@ METHOD BtnImportarVentaClick( oSender ) CLASS TFormFacturaSIA
      ENDIF
   ENDIF
   IF ::oCbxTipoComprobante:nIndex==0
-     MsgStop( "ES NECESARIO QUE SELECCIONE EL <TIPO DE COMPROBANTE>..","Oregano Facturación")
+     AvisoGrande( "ES NECESARIO QUE SELECCIONE EL <TIPO DE COMPROBANTE>..","Oregano Facturación")
      ::oCbxTipoComprobante:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -8550,7 +8550,7 @@ METHOD ImportarVentasDeSIA( aSales ) CLASS TFormFacturaSIA
        :Close()
        :lOpen:= .T.
        IF !:lOpen
-          MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+          AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                    :cLastError, "Error de conexion.." )
           RETURN NIL
        ENDIF
@@ -8589,13 +8589,13 @@ METHOD ImportarVentasDeSIA( aSales ) CLASS TFormFacturaSIA
          Wait_Off()
       ELSE
          Wait_Off()
-         MsgStop( "NO EXISTE EL DETALLE DE LA FACTURA EN SIA: " + AllTrim(::oED_FolioVenta:Value) + " EN LA CAJA: "+ cCaja, ;
+         AvisoGrande( "NO EXISTE EL DETALLE DE LA FACTURA EN SIA: " + AllTrim(::oED_FolioVenta:Value) + " EN LA CAJA: "+ cCaja, ;
                   "Aviso del Sistema")
          RETURN .F.
       ENDIF
    ELSE
       Wait_Off()
-      MsgStop( "NO EXISTE EL FOLIO DE REMISION: " + AllTrim(::oED_FolioVenta:Value) + " EN LA CAJA: "+ cCaja, ;
+      AvisoGrande( "NO EXISTE EL FOLIO DE REMISION: " + AllTrim(::oED_FolioVenta:Value) + " EN LA CAJA: "+ cCaja, ;
                "Aviso del Sistema")
       RETURN .F.
    ENDIF
@@ -8675,7 +8675,7 @@ METHOD GrabarVentasDeSIA() CLASS TFormFacturaSIA
    IF ::oSQLHistorico:lOnAppend()
       nFolioFactura := ReservarFolioFacturaSIA( AppData:oMySQLMain, AppData:cIDCompany )
       IF nFolioFactura <= 0
-         MsgStop( "No fue posible reservar el folio del comprobante." )
+         AvisoGrande( "No fue posible reservar el folio del comprobante." )
          RETURN .F.
       ENDIF
       ::oSQLEmpresas:Refresh()
@@ -8821,7 +8821,7 @@ METHOD GrabarDetalleDeSIA() CLASS TFormFacturaSIA
        :lOpen := .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+          AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
             :cLastError, "Error de conexion.." )
           RETURN NIL
        ENDIF
@@ -8934,7 +8934,7 @@ METHOD GrabarDetalleDeSIA_old() CLASS TFormFacturaSIA
        :Close()
        :lOpen := .T.
        IF !:lOpen
-          MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+          AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
             :cLastError, "Error de conexion.." )
           RETURN NIL
        ENDIF
@@ -9147,7 +9147,7 @@ METHOD ImportarTotalSIA( oSender, oNextCtl ) CLASS TFormFacturaSIA
       ::oBtnImportarVenta:lEnabled:= .T.
    ELSE
       Wait_Off()
-      MsgStop( cError, "Aviso del Sistema" )
+      AvisoGrande( cError, "Aviso del Sistema" )
       ::oBtnImportarVenta:lEnabled:= .F.
       RETURN .F.
    ENDIF
@@ -9161,16 +9161,16 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
    LOCAL cCapturo, cVendCli, cVendDoc, cFolioCap, dFechaCap, lDisplay
 
    IF ::oBrwDetalle:nLen = 0
-      MsgStop( "NO HAY DETALLE DE CONCEPTO y/o PRODUCTOS" )
+      AvisoGrande( "NO HAY DETALLE DE CONCEPTO y/o PRODUCTOS" )
       RETURN .F.
    ENDIF
    IF Empty(::oED_UsoCFDI:Value)
-      MsgStop( "EL USO DEL CFDI NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL USO DEL CFDI NO DEBE DE QUEDAR VACIO" )
       ::oED_UsoCFDI:SetFocus(.T.)
       RETURN .F.
    ENDIF
    IF Empty(::oED_Regimen:Value)
-      MsgStop( "EL REGIMEN FISCAL NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL REGIMEN FISCAL NO DEBE DE QUEDAR VACIO" )
       ::oED_Regimen:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -9212,7 +9212,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
       // La lista pudo moverse a otra factura (otra estacion grabo una): sin
       // esto el encabezado se escribia sobre la factura equivocada.
       IF ! ::UbicarFacturaCaptura()
-         MsgStop( "No se encontro la factura " + ::FolioCaptura() + " en la lista." + CRLF + ;
+         AvisoGrande( "No se encontro la factura " + ::FolioCaptura() + " en la lista." + CRLF + ;
                   "Los datos del encabezado no se grabaron. Cierre y vuelva a abrir la factura.", ;
                   "Facturacion" )
          RETURN .F.
@@ -9537,7 +9537,7 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
                          "SELECT total FROM facturas_historico WHERE id_empresa=? AND folio_factura=? AND fecha_factura=?", ;
                          ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura, ::oSQLHistorico:fecha_factura ) ) ) )
           IF Abs( Round( nTotalNC, 2 ) - Round( nAplicado, 2 ) ) > 0.01
-             MsgStop( "EL TOTAL DE LA NOTA DE CRÉDITO NO CUADRA CON LO APLICADO A SUS FACTURAS." + CRLF + CRLF + ;
+             AvisoGrande( "EL TOTAL DE LA NOTA DE CRÉDITO NO CUADRA CON LO APLICADO A SUS FACTURAS." + CRLF + CRLF + ;
                       "Total de la NC:       " + AllTrim( Transform( nTotalNC, "999,999,999.99" ) ) + CRLF + ;
                       "Aplicado a facturas:  " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ) + CRLF + ;
                       "Diferencia:           " + AllTrim( Transform( nTotalNC - nAplicado, "999,999,999.99" ) ) + CRLF + CRLF + ;
@@ -9581,7 +9581,7 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
    lTimbrado := .F.
    IF ::oSQLHistorico:UUID == NIL .OR. Empty( ::oSQLHistorico:UUID )
       IF Empty(::oSQLHistorico:nom_cliente)
-         MsgStop("POR ALGUNA RAZON SE PERDIO EL NOMBRE DEL CLIENTE EN LA FACTURA..")
+         AvisoGrande("POR ALGUNA RAZON SE PERDIO EL NOMBRE DEL CLIENTE EN LA FACTURA..")
          ::SetFocus(.T.)
          RETURN .F.
       ENDIF
@@ -9590,7 +9590,7 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
       // relacionada). Sin ellos el PAC rechaza (falta RegimenFiscalReceptor).
       cErrorRec := ""
       IF ! CompletarReceptorCFDI( ::oSQLHistorico:folio_factura, ::oSQLHistorico:fecha_factura, @cErrorRec )
-         MsgStop( cErrorRec + CRLF + "No se timbró. Corrija el catálogo de clientes y vuelva a intentar.", ;
+         AvisoGrande( cErrorRec + CRLF + "No se timbró. Corrija el catálogo de clientes y vuelva a intentar.", ;
                   "Timbrar CFDI" )
          ::SetFocus(.T.)
          RETURN .F.
@@ -9669,7 +9669,7 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
        oSQLRecno:= NIL
        ::oTimerCount:Enable()
    ELSE
-       MsgStop("FACTURA TIMBRADA..","OreganoSoft")
+       AvisoGrande("FACTURA TIMBRADA..","OreganoSoft")
    ENDIF
 
 RETURN Nil
@@ -9694,7 +9694,7 @@ METHOD PDF_VirtualXML( oSender ) CLASS TFormFacturaSIA
               SIA_Txt( ::oSQLHistorico:FOLIO_FACTURA ) + ".XML"
    lUUid:= .F.
    IF !hb_FileExists(cFileXML)
-      MsgStop( "El Archivo XML: "+ CRLF+ cFileXML+ CRLF+ "NO EXISTE!!", "Oregano Software" )
+      AvisoGrande( "El Archivo XML: "+ CRLF+ cFileXML+ CRLF+ "NO EXISTE!!", "Oregano Software" )
       ::SetFocus(.T.)
       RETURN NIL
    ENDIF
@@ -10399,7 +10399,7 @@ METHOD TimerFilterTimer( oSender ) CLASS TFormFacturaSIA
         :lOpen := .T.
         IF !:lOpen
            :Close()
-           MsgStop( "No se puede abrir DETALLES" )
+           AvisoGrande( "No se puede abrir DETALLES" )
         ENDIF
         :SaveState(.T.) // B00006232
    END WITH
@@ -10521,7 +10521,7 @@ METHOD BtnXML2SQLClick( oSender ) CLASS TFormFacturaSIA
              SIA_Txt( ::oSQLHistorico:FOLIO_FACTURA ) + ".XML"
 
   IF !hb_FileExists( cFileXML )
-     MsgStop( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
+     AvisoGrande( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
               cFileXML + CRLF + " GENERE el PDF! y despues ENVIE" )
      RETURN .F.
   ENDIF
@@ -10815,7 +10815,7 @@ METHOD BtnXML2SQLClick( oSender ) CLASS TFormFacturaSIA
   cfdi_destruir( hXML )
 
   Wait_Off()
-  MsgStop("Registro actualizado con exito!")
+  AvisoGrande("Registro actualizado con exito!")
 
 RETURN Nil
 
@@ -11078,7 +11078,7 @@ METHOD GenerarCargoCxC( oDS ) CLASS TFormFacturaSIA
 
    ELSE
 
-      MsgStop( "La factura " + SIA_Txt( oDS:folio_factura ) + " quedó TIMBRADA, " + ;
+      AvisoGrande( "La factura " + SIA_Txt( oDS:folio_factura ) + " quedó TIMBRADA, " + ;
                "pero NO se pudo crear su cargo en Cuentas por Cobrar." + CRLF + CRLF + ;
                "Anote el folio y avise a sistemas.", "Cuentas por Cobrar" )
 
@@ -11289,7 +11289,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
    ENDCASE
 
    IF ! Empty( cMotivo )
-      MsgInfo( "La factura " + cFolio + " no se puede agregar a Cuentas por Cobrar:" + CRLF + CRLF + cMotivo, ;
+      InfoGrande( "La factura " + cFolio + " no se puede agregar a Cuentas por Cobrar:" + CRLF + CRLF + cMotivo, ;
                "Agregar a Cuentas por Cobrar" )
       RETURN NIL
    ENDIF
@@ -11307,7 +11307,7 @@ METHOD AgregarFacturaACxC() CLASS TFormFacturaSIA
       IF SIA_CompletarPagosPrevios( Self, oDS, cFolio, cUUID, aCargo[ 1 ] )
          RETURN NIL
       ENDIF
-      MsgInfo( "La factura " + cFolio + " ya tiene su cargo en Cuentas por Cobrar" + ;
+      InfoGrande( "La factura " + cFolio + " ya tiene su cargo en Cuentas por Cobrar" + ;
                " (estatus " + AllTrim( hb_ValToStr( HB_HGetDef( aCargo[ 1 ], "estatus", "" ) ) ) + ;
                ", saldo " + AllTrim( Transform( HB_HGetDef( aCargo[ 1 ], "saldo_documento", 0 ), "999,999,999.99" ) ) + ")." + ;
                CRLF + CRLF + "No se agregó nada.", "Agregar a Cuentas por Cobrar" )
@@ -11479,7 +11479,7 @@ METHOD ConsultarEstatusCancelacion() CLASS TFormFacturaSIA
 
    oFact := ::DatasetActivo()
    IF ! oFact:lOpen .OR. oFact:RecCount() == 0 .OR. oFact:Eof()
-      MsgStop( "Seleccione el CFDI que desea consultar.", "Estatus de cancelación" )
+      AvisoGrande( "Seleccione el CFDI que desea consultar.", "Estatus de cancelación" )
       RETURN NIL
    ENDIF
 
@@ -11528,7 +11528,7 @@ METHOD BtnRevisarCancelacionesClick( oSender ) CLASS TFormFacturaSIA
    HB_SYMBOL_UNUSED( oSender )
 
    hSum := RevisarCancelacionesPendientes( 0 )
-   MsgInfo( hSum[ "texto" ], "Revisar cancelaciones pendientes" )
+   InfoGrande( hSum[ "texto" ], "Revisar cancelaciones pendientes" )
    ::TrasRevisarCancelaciones( hSum )
 
 RETURN NIL
@@ -11621,7 +11621,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
    oSQLDoctos:Open()
 
    IF ! oSQLDoctos:lOpen
-      MsgStop( "NO FUE POSIBLE ABRIR det_complemento_pagos." + CRLF + ;
+      AvisoGrande( "NO FUE POSIBLE ABRIR det_complemento_pagos." + CRLF + ;
                oSQLDoctos:cLastError, ;
                "Nota de Crédito" )
       RETURN .F.
@@ -11660,7 +11660,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
       // ------------------------------------------------------------
       IF AppData:oMemDSPagos == NIL
          oSQLDoctos:End()
-         MsgInfo( "No se relacionó ninguna factura." + CRLF + ;
+         InfoGrande( "No se relacionó ninguna factura." + CRLF + ;
                   "Agregue la factura con la palomita verde antes de Salir.", ;
                   "Nota de Crédito" )
          RETURN .F.
@@ -11673,7 +11673,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
       IF AppData:oMemDSPagos:RecCount() == 0
          AppData:oMemDSPagos:= NIL
          oSQLDoctos:End()
-         MsgInfo( "No se relacionó ninguna factura." + CRLF + ;
+         InfoGrande( "No se relacionó ninguna factura." + CRLF + ;
                   "Agregue la factura con la palomita verde antes de Salir.", ;
                   "Nota de Crédito" )
          RETURN .F.
@@ -11694,7 +11694,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
 
       AppData:oMemDSPagos:= NIL
 
-      MsgStop( "ES NECESARIO SELECCIONAR EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
+      AvisoGrande( "ES NECESARIO SELECCIONAR EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
                "Nota de Crédito" )
 
       RETURN .F.
@@ -11705,7 +11705,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
 
       AppData:oMemDSPagos:= NIL
 
-      MsgStop( "ES NECESARIO CAPTURAR UN IMPORTE A APLICAR.", ;
+      AvisoGrande( "ES NECESARIO CAPTURAR UN IMPORTE A APLICAR.", ;
                "Nota de Crédito" )
 
       RETURN .F.
@@ -11742,7 +11742,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
    // ---------------------------------------------------------------
    IF ! ::GrabarDocumentosRelacionadosNC()
 
-      MsgStop( "LA NOTA DE CRÉDITO FUE CREADA, PERO NO FUE POSIBLE " + ;
+      AvisoGrande( "LA NOTA DE CRÉDITO FUE CREADA, PERO NO FUE POSIBLE " + ;
                "GRABAR LOS DOCUMENTOS RELACIONADOS.", ;
                "Nota de Crédito" )
 
@@ -11753,7 +11753,7 @@ METHOD CapturarNotaCredito() CLASS TFormFacturaSIA
    // Varios conceptos: una partida por renglon (la primera ya existe).
    IF Len( aConceptos ) > 1
       IF ! ::ActualizarPartidasNotaCredito( AllTrim( ::oNE_FolioFactura:Cargo ), aConceptos )
-         MsgStop( "LA NOTA DE CRÉDITO FUE CREADA, PERO NO FUE POSIBLE " + ;
+         AvisoGrande( "LA NOTA DE CRÉDITO FUE CREADA, PERO NO FUE POSIBLE " + ;
                   "CREAR UNA PARTIDA POR CONCEPTO. REVISE SUS PARTIDAS.", ;
                   "Nota de Crédito" )
          RETURN .F.
@@ -11841,7 +11841,7 @@ METHOD GrabarDocumentosRelacionadosNC() CLASS TFormFacturaSIA
    cFolioNC:= AllTrim( ::oNE_FolioFactura:Cargo )
 
    IF Empty( cFolioNC )
-      MsgStop( "NO SE HA GENERADO EL FOLIO DE LA NOTA DE CRÉDITO.", ;
+      AvisoGrande( "NO SE HA GENERADO EL FOLIO DE LA NOTA DE CRÉDITO.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
@@ -11856,7 +11856,7 @@ METHOD GrabarDocumentosRelacionadosNC() CLASS TFormFacturaSIA
    oSQLDoctos:Open()
 
    IF ! oSQLDoctos:lOpen
-      MsgStop( "NO FUE POSIBLE ABRIR det_complemento_pagos." + CRLF + ;
+      AvisoGrande( "NO FUE POSIBLE ABRIR det_complemento_pagos." + CRLF + ;
                oSQLDoctos:cLastError, ;
                "Nota de Crédito" )
       RETURN .F.
@@ -11947,13 +11947,13 @@ METHOD ActualizarPartidaNotaCredito( cIdItem, nTotal ) CLASS TFormFacturaSIA
    cFolio := SIA_Txt( ::oSQLHistorico:folio_factura )
 
    IF Empty( cIdItem )
-      MsgStop( "NO SE HA DEFINIDO EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
+      AvisoGrande( "NO SE HA DEFINIDO EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
 
    IF nTotal <= 0
-      MsgStop( "EL IMPORTE TOTAL DE LA NOTA DE CRÉDITO DEBE SER MAYOR A CERO.", ;
+      AvisoGrande( "EL IMPORTE TOTAL DE LA NOTA DE CRÉDITO DEBE SER MAYOR A CERO.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
@@ -11981,7 +11981,7 @@ METHOD ActualizarPartidaNotaCredito( cIdItem, nTotal ) CLASS TFormFacturaSIA
          oSQLItem:End()
       ENDIF
 
-      MsgStop( "NO EXISTE EL CONCEPTO " + cIdItem + ".", ;
+      AvisoGrande( "NO EXISTE EL CONCEPTO " + cIdItem + ".", ;
                "Nota de Crédito" )
 
       RETURN .F.
@@ -11992,7 +11992,7 @@ METHOD ActualizarPartidaNotaCredito( cIdItem, nTotal ) CLASS TFormFacturaSIA
 
       oSQLItem:End()
 
-      MsgStop( "EL CONCEPTO NO TIENE CONFIGURADOS LOS DATOS SAT.", ;
+      AvisoGrande( "EL CONCEPTO NO TIENE CONFIGURADOS LOS DATOS SAT.", ;
                "Nota de Crédito" )
 
       RETURN .F.
@@ -12046,7 +12046,7 @@ METHOD ActualizarPartidaNotaCredito( cIdItem, nTotal ) CLASS TFormFacturaSIA
 
       oSQLItem:End()
 
-      MsgStop( "NO SE ENCONTRÓ LA PARTIDA DE LA NOTA DE CRÉDITO " + ;
+      AvisoGrande( "NO SE ENCONTRÓ LA PARTIDA DE LA NOTA DE CRÉDITO " + ;
                cFolio + ".", ;
                "Nota de Crédito" )
 
@@ -12180,7 +12180,7 @@ METHOD BorrarRelacionDeConcepto() CLASS TFormFacturaSIA
       RETURN .T.
    ENDIF
 
-   MsgStop( "NO SE ENCONTRÓ LA RELACIÓN DE ESTE CONCEPTO." + CRLF + ;
+   AvisoGrande( "NO SE ENCONTRÓ LA RELACIÓN DE ESTE CONCEPTO." + CRLF + ;
             "Quítelo desde Documentos relacionados para que el total cuadre con lo aplicado.", ;
             "Nota de Crédito" )
 
@@ -12273,7 +12273,7 @@ METHOD BtnDoctosCapturaClick( oSender ) CLASS TFormFacturaSIA
          RETURN NIL
       ENDIF
    ELSEIF ::oSQLHistorico:lOnAppend()
-      MsgInfo( "Primero agregue los conceptos: la factura todavía no tiene folio.", ;
+      InfoGrande( "Primero agregue los conceptos: la factura todavía no tiene folio.", ;
                "Documentos relacionados" )
       RETURN NIL
    ENDIF
@@ -12308,11 +12308,11 @@ METHOD ActualizarPartidasNotaCredito( cFolio, aConceptos ) CLASS TFormFacturaSIA
                   "SELECT id_item, nombre_item, unidad, unidad_sat, clave_sat " + ;
                   "FROM cat_articulos WHERE id_item=? LIMIT 1", AllTrim( aC[ 1 ] ) ) )
       IF ! HB_ISARRAY( aItem ) .OR. Len( aItem ) == 0
-         MsgStop( "NO EXISTE EL CONCEPTO " + AllTrim( aC[ 1 ] ) + ".", "Nota de Crédito" )
+         AvisoGrande( "NO EXISTE EL CONCEPTO " + AllTrim( aC[ 1 ] ) + ".", "Nota de Crédito" )
          RETURN .F.
       ENDIF
       IF Empty( SIA_Txt( aItem[ 1 ][ "unidad_sat" ] ) ) .OR. Empty( SIA_Txt( aItem[ 1 ][ "clave_sat" ] ) )
-         MsgStop( "EL CONCEPTO " + AllTrim( aC[ 1 ] ) + " NO TIENE CONFIGURADOS LOS DATOS SAT.", ;
+         AvisoGrande( "EL CONCEPTO " + AllTrim( aC[ 1 ] ) + " NO TIENE CONFIGURADOS LOS DATOS SAT.", ;
                   "Nota de Crédito" )
          RETURN .F.
       ENDIF
@@ -12337,7 +12337,7 @@ METHOD ActualizarPartidasNotaCredito( cFolio, aConceptos ) CLASS TFormFacturaSIA
       NEXT
    ENDIF
    IF Empty( cAuto ) .OR. Empty( cLista )
-      MsgStop( "NO SE PUDO LEER LA ESTRUCTURA DE facturas_detalle.", "Nota de Crédito" )
+      AvisoGrande( "NO SE PUDO LEER LA ESTRUCTURA DE facturas_detalle.", "Nota de Crédito" )
       RETURN .F.
    ENDIF
 
@@ -12349,7 +12349,7 @@ METHOD ActualizarPartidasNotaCredito( cFolio, aConceptos ) CLASS TFormFacturaSIA
       "WHERE id_empresa=? AND folio_factura=? ORDER BY `" + cAuto + "`", ;
       AppData:cIDCompany, cFolio ) )
    IF ! HB_ISARRAY( aFilas ) .OR. Len( aFilas ) == 0
-      MsgStop( "NO SE ENCONTRÓ LA PARTIDA DE LA NOTA DE CRÉDITO " + cFolio + ".", ;
+      AvisoGrande( "NO SE ENCONTRÓ LA PARTIDA DE LA NOTA DE CRÉDITO " + cFolio + ".", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
@@ -12360,7 +12360,7 @@ METHOD ActualizarPartidasNotaCredito( cFolio, aConceptos ) CLASS TFormFacturaSIA
          "INSERT INTO facturas_detalle (" + cLista + ") SELECT " + cLista + ;
          " FROM facturas_detalle WHERE `" + cAuto + "`=?", aFilas[ 1 ][ 1 ] )
       IF ! AppData:oMySQLMain:Execute( cSQL )
-         MsgStop( "NO FUE POSIBLE AGREGAR LA PARTIDA DEL CONCEPTO." + CRLF + ;
+         AvisoGrande( "NO FUE POSIBLE AGREGAR LA PARTIDA DEL CONCEPTO." + CRLF + ;
                   hb_ValToStr( AppData:oMySQLMain:cLastError ), "Nota de Crédito" )
          RETURN .F.
       ENDIF
@@ -12403,7 +12403,7 @@ METHOD ActualizarPartidasNotaCredito( cFolio, aConceptos ) CLASS TFormFacturaSIA
          nTotal, nTotal, nIVA, nPrecioSinIVA, nImporteIVA, nPrecioSinIVA, nTotal, ;
          aFilas[ nI ][ 1 ] )
       IF ! AppData:oMySQLMain:Execute( cSQL )
-         MsgStop( "NO FUE POSIBLE ACTUALIZAR LA PARTIDA DEL CONCEPTO " + SIA_Txt( hC[ "id_item" ] ) + "." + CRLF + ;
+         AvisoGrande( "NO FUE POSIBLE ACTUALIZAR LA PARTIDA DEL CONCEPTO " + SIA_Txt( hC[ "id_item" ] ) + "." + CRLF + ;
                   hb_ValToStr( AppData:oMySQLMain:cLastError ), "Nota de Crédito" )
          RETURN .F.
       ENDIF
@@ -13568,7 +13568,7 @@ STATIC FUNCTION SIA_CompletarPagosPrevios( oForm, oDS, cFolio, cUUID, hCargo )
                          { "Saldo en Cuentas por Cobrar", SIA_Num( nSaldoFin ), .T. } }, ;
                        { "Los siguientes pagos se registran en Abonos." } )
    ELSE
-      MsgStop( "No se registraron los pagos previos:" + CRLF + CRLF + cError, ;
+      AvisoGrande( "No se registraron los pagos previos:" + CRLF + CRLF + cError, ;
                "Agregar a Cuentas por Cobrar" )
    ENDIF
 
