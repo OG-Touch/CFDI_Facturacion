@@ -3303,6 +3303,12 @@ METHOD SendEmail( oSender ) CLASS TFormFacturasOG
 
    END WITH
 
+   // Releer el renglon: el envio graba send_email=S en la base y sin esto el
+   // icono del sobre no aparecia hasta volver a cargar la lista.
+   ::SetFocus( .T. )
+   ::oSQLHistorico:RefreshCurrent()
+   ::oBrwFacturasMod:Refresh()
+
 RETURN NIL
 
 //------------------------------------------------------------------------------
