@@ -270,6 +270,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Falta probar** (en pruebas): varias con 2 tickets → no aparecen en las ventas del día; ticket facturado en parte → entra
   solo lo que falta; lo mismo en kilos; revisar `OG_TIMBRAR_VARIAS.log`.
 - **Globales ya timbradas con duplicados:** decide su contador; no cancelar antes.
+- **Timbrar varias en una sola ventana** (4b93943, compila, 18-dic): la lista con forma de pago e importe sale desde antes de
+  timbrar (Regresar / Esc / Timbrar) y el estado se llena ahí mismo; si no caben todas, la lista avanza sola. Falta probar:
+  Regresar y Esc, una ya timbrada, más de 30, Timbrar y apagar. Se prueba primero en una sucursal abierta, antes que El Mesón.
 
 ## 0k. 2026-12-18 — MOEL: pronto pago, ticket en NC (compila, faltan pruebas)
 - **Remisiones, Devolución / ajuste** (d8d996f): combo "¿Qué va a registrar?" devolución o descuento por pronto pago; se
