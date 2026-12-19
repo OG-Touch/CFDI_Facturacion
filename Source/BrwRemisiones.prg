@@ -4699,6 +4699,9 @@ RETURN .T.
 //   - sin pago (id_pago NULL) y num_parcialidad 0: nunca entra a un REP;
 //   - clave DEVREM|id del cargo|folio de la devolucion en el punto de venta
 //     (no se puede registrar dos veces el mismo folio en la misma remision).
+//   - descuento por pronto pago: mismo abono, sin folio del punto de venta;
+//     concepto DESCUENTO PRONTO PAGO y clave DEVREM|id del cargo|DPP fecha
+//     (uno por fecha en la misma remision).
 // No se permite si la remision esta cancelada o facturada (ahi va NC fiscal
 // sobre la factura), ni si no tiene cargo con saldo en CxC.
 // Autoriza con AutorizarOperacion( "DEVOLUCION_REMISION" ); la bitacora queda
@@ -4713,7 +4716,8 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
    LOCAL cFolioPV  := ""
    LOCAL cMotivo   := ""
    LOCAL cAutorizo := ""
-   LOCAL cClave, cConcepto, cObs, cEstatus, cSQL
+   LOCAL cClave, cConcepto, cObs, cEstatus, cSQL, cNombre
+   LOCAL lDescuento := .F.
    LOCAL nImporte  := 0
    LOCAL nNuevo    := 0
    LOCAL dFecha    := Date()
@@ -4742,15 +4746,22 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
    ENDIF
 
    // -------------------------------------------------------------------------
-   // 2. Fecha, importe, folio del punto de venta y motivo.
+   // 2. Tipo, fecha, importe, folio del punto de venta y motivo.
    // -------------------------------------------------------------------------
-   IF ! Rem_PedirDevolucion( cFolio, hInfo, @dFecha, @nImporte, @cFolioPV, @cMotivo )
+   IF ! Rem_PedirDevolucion( cFolio, hInfo, @dFecha, @nImporte, @cFolioPV, @cMotivo, @lDescuento )
       ::oBrwFacturas:SetFocus( .T. )
       RETURN .F.
    ENDIF
 
-   cClave    := "DEVREM|" + hb_NToS( hInfo[ "id_cargo" ] ) + "|" + Left( cFolioPV, 20 )
-   cConcepto := Left( "DEVOLUCION PV " + cFolioPV + " A REMISION " + cFolio, 100 )
+   IF lDescuento
+      cClave    := "DEVREM|" + hb_NToS( hInfo[ "id_cargo" ] ) + "|DPP " + DToS( dFecha )
+      cConcepto := "DESCUENTO PRONTO PAGO"
+   ELSE
+      cClave    := "DEVREM|" + hb_NToS( hInfo[ "id_cargo" ] ) + "|" + Left( cFolioPV, 20 )
+      cConcepto := "DEVOLUCION PV " + cFolioPV
+   ENDIF
+   cConcepto := Left( cConcepto + " A REMISION " + cFolio, 100 )
+   cNombre   := Rem_NombreAjuste( cConcepto )
    cObs      := Left( Rem_TextoSQL( cMotivo ), 250 )
 
    // -------------------------------------------------------------------------
@@ -4762,7 +4773,7 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
                "id_cliente"      => hInfo[ "id_cliente" ], ;
                "rfc_cliente"     => hInfo[ "rfc_cliente" ], ;
                "importe"         => nImporte, ;
-               "motivo"          => "DEVOLUCION PV " + cFolioPV + " DEL " + DToC( dFecha ) + ": " + cMotivo }
+               "motivo"          => IIF( lDescuento, "DESCUENTO PRONTO PAGO", "DEVOLUCION PV " + cFolioPV ) + " DEL " + DToC( dFecha ) + ": " + cMotivo }
 
    IF ! AutorizarOperacion( "DEVOLUCION_REMISION", @cAutorizo, hDatos )
       ::oBrwFacturas:SetFocus( .T. )
@@ -4794,8 +4805,13 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
 
             IF Rem_Num( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
                   "SELECT COUNT(*) FROM mov_clientes_detalle WHERE clave_movimiento=?", cClave ) ) ) > 0
-               cError := "Ya existe una devolución con el folio " + cFolioPV + ;
-                         " en la remisión " + cFolio + "."
+               IF lDescuento
+                  cError := "La remisión " + cFolio + " ya tiene un descuento por pronto pago del " + ;
+                            DToC( dFecha ) + "."
+               ELSE
+                  cError := "Ya existe una devolución con el folio " + cFolioPV + ;
+                            " en la remisión " + cFolio + "."
+               ENDIF
                BREAK
             ENDIF
 
@@ -4826,7 +4842,7 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
                cClave, dFecha, cConcepto, nImporte, nNuevo, cEstatus, cObs, ;
                hInfo[ "id_cargo" ], AppData:cIDCompany )
             IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 1
-               cError := "No fue posible registrar la devolución en CxC: " + AppData:oMySQLMain:cLastError
+               cError := "No fue posible registrar el movimiento en CxC: " + AppData:oMySQLMain:cLastError
                BREAK
             ENDIF
 
@@ -4859,7 +4875,7 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
       ENDIF
 
    CATCH oErr
-      cError := "Error al registrar la devolución: " + ;
+      cError := "Error al registrar el movimiento: " + ;
                 IIF( ValType( oErr ) == "O", oErr:Description + " " + hb_ValToStr( oErr:Operation ), hb_ValToStr( oErr ) )
    END TRY
 
@@ -4877,8 +4893,8 @@ METHOD DevolucionRemision() CLASS TFormRemisiones
    ::BuscarEnLista( cFolio, dFechaRem )
    ::oBrwFacturas:SetFocus( .T. )
 
-   InfoGrande( "Devolución registrada en la remisión " + cFolio + "." + CRLF + CRLF + ;
-            "Folio punto de venta: " + cFolioPV + CRLF + ;
+   InfoGrande( "Movimiento registrado en la remisión " + cFolio + "." + CRLF + CRLF + ;
+            cNombre + CRLF + ;
             "Importe: " + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + CRLF + ;
             "Saldo anterior: " + AllTrim( Transform( hInfo[ "saldo" ], "999,999,999.99" ) ) + CRLF + ;
             "Saldo nuevo: " + AllTrim( Transform( nNuevo, "999,999,999.99" ) ) + ;
@@ -4986,26 +5002,28 @@ STATIC FUNCTION Rem_RevisarDevolucion( cFolio, lBloquear, hInfo, cError, lCancel
 RETURN .T.
 
 //------------------------------------------------------------------------------
-// Ventana de la devolucion: fecha, importe, folio del punto de venta y motivo
-// (todos obligatorios). Regresa .F. si el usuario regresa.
+// Ventana de la devolucion / descuento: tipo, fecha, importe, folio del punto
+// de venta (solo en devoluciones) y motivo. Regresa .F. si el usuario regresa.
 //------------------------------------------------------------------------------
-STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, cMotivo )
+STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, cMotivo, lDescuento )
 
-   LOCAL oForm, oPanel, oEdFecha, oEdImporte, oEdFolioPV, oEdMotivo, oBtn
+   LOCAL oForm, oPanel, oCbxTipo, oEdFecha, oEdImporte, oEdFolioPV, oEdMotivo, oBtn
    LOCAL oFont, oFontB, oFontTit
    LOCAL nY, lOk, cImporte := ""
-   LOCAL nAncho := 640, nAlto := 470, nMargen := 24
+   LOCAL nAncho := 640, nAlto := 540, nMargen := 24, nTipo := 1
 
    dFecha   := Date()
    nImporte := 0
    cFolioPV := ""
    cMotivo  := ""
-
-   oFont    := TFont():Create( "Segoe UI", 11, 0, 400 )
-   oFontB   := TFont():Create( "Segoe UI", 11, 0, 700 )
-   oFontTit := TFont():Create( "Segoe UI", 14, 0, 700 )
+   lDescuento := .F.
 
    DO WHILE .T.
+
+      // Fuentes nuevas en cada vuelta: oForm:End() destruye las de sus controles.
+      oFont    := TFont():Create( "Segoe UI", 11, 0, 400 )
+      oFontB   := TFont():Create( "Segoe UI", 11, 0, 700 )
+      oFontTit := TFont():Create( "Segoe UI", 14, 0, 700 )
 
       WITH OBJECT oForm := TForm():New( Application:oMainForm )
          :SetClientSize( nAncho, nAlto )
@@ -5054,17 +5072,38 @@ STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, 
       END
       nY += 36
 
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
+         :cText := "¿Qué va a registrar?"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+      nY += 26
+
+      WITH OBJECT oCbxTipo := TCombobox():New( oForm )
+         :SetBounds( nMargen, nY, 400, 30 )
+         :lParentFont := .F.
+         :oFont := oFont
+         :nStyle := csDROPDOWNLIST
+         :Create()
+      END
+      oCbxTipo:AddItem( "Devolución de mercancía" )
+      oCbxTipo:AddItem( "Descuento por pronto pago" )
+      oCbxTipo:nIndex := nTipo
+      nY += 44
+
       // Fecha e importe en el mismo renglon.
       WITH OBJECT TLabel():New( oForm )
          :SetBounds( nMargen, nY, 200, 24 )
-         :cText := "Fecha de la devolución:"
+         :cText := "Fecha:"
          :lParentFont := .F.
          :oFont := oFontB
          :Create()
       END
       WITH OBJECT TLabel():New( oForm )
          :SetBounds( nMargen + 240, nY, 200, 24 )
-         :cText := "Importe:"
+         :cText := "Importe en pesos:"
          :lParentFont := .F.
          :oFont := oFontB
          :Create()
@@ -5123,6 +5162,10 @@ STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, 
          :Create()
       END
 
+      // En un descuento no hay folio del punto de venta.
+      Rem_AjustarTipo( nTipo, oEdFolioPV, oEdMotivo )
+      oCbxTipo:OnChange := {| oSender, nIndex | Rem_AjustarTipo( nIndex, oEdFolioPV, oEdMotivo ), NIL }
+
       WITH OBJECT oPanel := TPanel():New( oForm )
          :SetBounds( 0, nAlto - 64, nAncho, 64 )
          :nAlign := alBOTTOM
@@ -5131,7 +5174,7 @@ STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, 
 
       WITH OBJECT oBtn := TButton():New( oPanel )
          :SetBounds( nAncho - nMargen - 200, 12, 200, 40 )
-         :cText := "Registrar devolución"
+         :cText := "Registrar"
          :lParentFont := .F.
          :oFont := oFontB
          :nModalResult := mrOK
@@ -5151,6 +5194,7 @@ STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, 
 
       oForm:ShowModal()
       lOk      := ( oForm:nModalResult == mrOK )
+      nTipo    := oCbxTipo:nIndex
       dFecha   := oEdFecha:Value
       cImporte := AllTrim( hb_ValToStr( oEdImporte:Value ) )
       cFolioPV := Upper( AllTrim( Rem_TextoSQL( hb_ValToStr( oEdFolioPV:Value ) ) ) )
@@ -5161,23 +5205,31 @@ STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, 
          RETURN .F.
       ENDIF
 
+      lDescuento := ( nTipo == 2 )
+      IF lDescuento
+         cFolioPV := ""
+      ENDIF
+
       nImporte := Round( Val( StrTran( StrTran( cImporte, ",", "" ), "$", "" ) ), 2 )
 
       DO CASE
+      CASE nTipo != 1 .AND. nTipo != 2
+         AvisoGrande( "Seleccione si es devolución o descuento.", "Devolución / ajuste" )
+         nTipo := 1
       CASE ! HB_ISDATE( dFecha ) .OR. Empty( dFecha )
-         AvisoGrande( "Capture la fecha de la devolución.", "Devolución / ajuste" )
+         AvisoGrande( "Capture la fecha.", "Devolución / ajuste" )
          dFecha := Date()
       CASE dFecha > Date()
-         AvisoGrande( "La fecha de la devolución no puede ser posterior a hoy.", "Devolución / ajuste" )
+         AvisoGrande( "La fecha no puede ser posterior a hoy.", "Devolución / ajuste" )
       CASE HB_ISDATE( hInfo[ "fecha" ] ) .AND. ! Empty( hInfo[ "fecha" ] ) .AND. dFecha < hInfo[ "fecha" ]
-         AvisoGrande( "La fecha de la devolución no puede ser anterior a la remisión (" + ;
+         AvisoGrande( "La fecha no puede ser anterior a la remisión (" + ;
                   DToC( hInfo[ "fecha" ] ) + ").", "Devolución / ajuste" )
       CASE nImporte <= 0
-         AvisoGrande( "Capture el importe de la devolución.", "Devolución / ajuste" )
+         AvisoGrande( IIF( lDescuento, "Capture el importe del descuento en pesos (no el porcentaje).", "Capture el importe de la devolución." ), "Devolución / ajuste" )
       CASE nImporte > hInfo[ "saldo" ] + 0.005
          AvisoGrande( "El importe no puede ser mayor que el saldo actual (" + ;
                   AllTrim( Transform( hInfo[ "saldo" ], "999,999,999.99" ) ) + ").", "Devolución / ajuste" )
-      CASE Empty( cFolioPV )
+      CASE ! lDescuento .AND. Empty( cFolioPV )
          AvisoGrande( "Capture el folio de la devolución en el punto de venta.", "Devolución / ajuste" )
       CASE Empty( cMotivo )
          AvisoGrande( "Capture el motivo.", "Devolución / ajuste" )
@@ -5188,6 +5240,29 @@ STATIC FUNCTION Rem_PedirDevolucion( cFolio, hInfo, dFecha, nImporte, cFolioPV, 
    ENDDO
 
 RETURN .T.
+
+//------------------------------------------------------------------------------
+// Cambia la ventana segun el tipo: 1 devolucion, 2 descuento por pronto pago
+// (sin folio del punto de venta y con el motivo ya puesto, se puede cambiar).
+//------------------------------------------------------------------------------
+STATIC FUNCTION Rem_AjustarTipo( nTipo, oEdFolioPV, oEdMotivo )
+
+   LOCAL cMotivo := AllTrim( hb_ValToStr( oEdMotivo:Value ) )
+
+   IF HB_ISNUMERIC( nTipo ) .AND. nTipo == 2
+      oEdFolioPV:Value    := ""
+      oEdFolioPV:lEnabled := .F.
+      IF Empty( cMotivo )
+         oEdMotivo:Value := "DESCUENTO POR PRONTO PAGO"
+      ENDIF
+   ELSE
+      oEdFolioPV:lEnabled := .T.
+      IF cMotivo == "DESCUENTO POR PRONTO PAGO"
+         oEdMotivo:Value := ""
+      ENDIF
+   ENDIF
+
+RETURN NIL
 
 //------------------------------------------------------------------------------
 // Cancelar devolucion / ajuste de una remision (no fiscal). Cancela el abono
@@ -5202,7 +5277,7 @@ METHOD CancelarDevolucionRemision() CLASS TFormRemisiones
    LOCAL cError    := ""
    LOCAL cMotivo   := ""
    LOCAL cAutorizo := ""
-   LOCAL cFolioPV, cEstatus, cSQL
+   LOCAL cNombre, cEstatus, cSQL
    LOCAL nSel      := 0
    LOCAL nIdAbono  := 0
    LOCAL nImporte  := 0
@@ -5247,7 +5322,7 @@ METHOD CancelarDevolucionRemision() CLASS TFormRemisiones
    nIdAbono  := HB_HGetDef( hDev, "id_fila", 0 )
    nImporte  := Rem_Num( HB_HGetDef( hDev, "importe_abono", 0 ) )
    dFechaDev := HB_HGetDef( hDev, "fecha_movimiento", CToD( "" ) )
-   cFolioPV  := Rem_FolioPVDevolucion( HB_HGetDef( hDev, "concepto", "" ) )
+   cNombre   := Rem_NombreAjuste( HB_HGetDef( hDev, "concepto", "" ) )
 
    // -------------------------------------------------------------------------
    // 3. Autorizacion (contrasena de CxC; despues PIN) y bitacora.
@@ -5258,7 +5333,7 @@ METHOD CancelarDevolucionRemision() CLASS TFormRemisiones
                "id_cliente"      => hInfo[ "id_cliente" ], ;
                "rfc_cliente"     => hInfo[ "rfc_cliente" ], ;
                "importe"         => nImporte, ;
-               "motivo"          => "CANCELA DEVOLUCION PV " + cFolioPV + " DEL " + ;
+               "motivo"          => "CANCELA " + Upper( Rem_TextoSQL( cNombre ) ) + " DEL " + ;
                                     IIF( HB_ISDATE( dFechaDev ), DToC( dFechaDev ), "" ) + ": " + cMotivo }
 
    IF ! AutorizarOperacion( "CANCELAR_DEVOLUCION_REMISION", @cAutorizo, hDatos )
@@ -5380,8 +5455,8 @@ METHOD CancelarDevolucionRemision() CLASS TFormRemisiones
    ::BuscarEnLista( cFolio, dFechaRem )
    ::oBrwFacturas:SetFocus( .T. )
 
-   InfoGrande( "Devolución cancelada en la remisión " + cFolio + "." + CRLF + CRLF + ;
-            "Folio punto de venta: " + cFolioPV + CRLF + ;
+   InfoGrande( "Movimiento cancelado en la remisión " + cFolio + "." + CRLF + CRLF + ;
+            cNombre + CRLF + ;
             "Importe: " + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + CRLF + ;
             "Saldo anterior: " + AllTrim( Transform( nSaldoAnt, "999,999,999.99" ) ) + CRLF + ;
             "Saldo nuevo: " + AllTrim( Transform( nNuevo, "999,999,999.99" ) ) + ;
@@ -5455,6 +5530,18 @@ STATIC FUNCTION Rem_FolioPVDevolucion( xConcepto )
 RETURN AllTrim( cTexto )
 
 //------------------------------------------------------------------------------
+// Nombre para mostrar, a partir del concepto del abono: "Descuento por pronto
+// pago" o "Devolución, folio PV FA 4660".
+//------------------------------------------------------------------------------
+STATIC FUNCTION Rem_NombreAjuste( xConcepto )
+
+   IF Left( AllTrim( RemCxCTexto( xConcepto ) ), 21 ) == "DESCUENTO PRONTO PAGO"
+      RETURN "Descuento por pronto pago"
+   ENDIF
+
+RETURN "Devolución, folio PV " + Rem_FolioPVDevolucion( xConcepto )
+
+//------------------------------------------------------------------------------
 // Ventana para cancelar una devolucion: cual (si hay varias) y motivo.
 // Regresa .F. si el usuario regresa.
 //------------------------------------------------------------------------------
@@ -5514,7 +5601,7 @@ STATIC FUNCTION Rem_PedirCancDevolucion( cFolio, hInfo, aDev, nSel, cMotivo )
 
       WITH OBJECT TLabel():New( oForm )
          :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
-         :cText := "Al cancelarla, el saldo de la remisión sube por el importe de la devolución."
+         :cText := "Al cancelar, el saldo de la remisión sube por ese importe."
          :lParentFont := .F.
          :oFont := oFont
          :nClrText := RGB( 90, 90, 90 )
@@ -5524,7 +5611,7 @@ STATIC FUNCTION Rem_PedirCancDevolucion( cFolio, hInfo, aDev, nSel, cMotivo )
 
       WITH OBJECT TLabel():New( oForm )
          :SetBounds( nMargen, nY, nAncho - 2 * nMargen, 24 )
-         :cText := "Devolución a cancelar:"
+         :cText := "Devolución o descuento a cancelar:"
          :lParentFont := .F.
          :oFont := oFontB
          :Create()
@@ -5540,7 +5627,7 @@ STATIC FUNCTION Rem_PedirCancDevolucion( cFolio, hInfo, aDev, nSel, cMotivo )
       END
       FOR EACH hDev IN aDev
          dFecha := HB_HGetDef( hDev, "fecha_movimiento", CToD( "" ) )
-         oCbxDev:AddItem( "Folio PV " + Rem_FolioPVDevolucion( HB_HGetDef( hDev, "concepto", "" ) ) + ;
+         oCbxDev:AddItem( Rem_NombreAjuste( HB_HGetDef( hDev, "concepto", "" ) ) + ;
                           "   -   " + IIF( HB_ISDATE( dFecha ), DToC( dFecha ), "" ) + ;
                           "   -   " + AllTrim( Transform( Rem_Num( HB_HGetDef( hDev, "importe_abono", 0 ) ), "999,999,999.99" ) ) )
       NEXT
@@ -5604,7 +5691,7 @@ STATIC FUNCTION Rem_PedirCancDevolucion( cFolio, hInfo, aDev, nSel, cMotivo )
 
       DO CASE
       CASE ! HB_ISNUMERIC( nSel ) .OR. nSel < 1 .OR. nSel > Len( aDev )
-         AvisoGrande( "Seleccione la devolución a cancelar.", "Cancelar devolución" )
+         AvisoGrande( "Seleccione la devolución o el descuento a cancelar.", "Cancelar devolución" )
          nSel := 0
       CASE Empty( cMotivo )
          AvisoGrande( "Capture el motivo de la cancelación.", "Cancelar devolución" )
