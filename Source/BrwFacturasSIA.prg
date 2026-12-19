@@ -9563,7 +9563,9 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturaSIA
           nTotalNC := Val( hb_ValToStr( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
                          "SELECT total FROM facturas_historico WHERE id_empresa=? AND folio_factura=? AND fecha_factura=?", ;
                          ::oSQLHistorico:id_empresa, ::oSQLHistorico:folio_factura, ::oSQLHistorico:fecha_factura ) ) ) )
-          IF Abs( Round( nTotalNC, 2 ) - Round( nAplicado, 2 ) ) > 0.01
+          // Se permite 1 centavo. La resta se redondea: 416.91 - 416.90 da
+          // 0.01000000000005 y sin el Round se rechazaba.
+          IF Round( Abs( Round( nTotalNC, 2 ) - Round( nAplicado, 2 ) ), 2 ) > 0.01
              AvisoGrande( "EL TOTAL DE LA NOTA DE CRÉDITO NO CUADRA CON LO APLICADO A SUS FACTURAS." + CRLF + CRLF + ;
                       "Total de la NC:       " + AllTrim( Transform( nTotalNC, "999,999,999.99" ) ) + CRLF + ;
                       "Aplicado a facturas:  " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ) + CRLF + ;
@@ -12651,7 +12653,7 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
                 { "Total del folio", AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ), "V" }, ;
                 cDetalle, ;
                 "En SIA no se marca nada: el folio queda igual." }
-   IF nAplicado > 0 .AND. Abs( nAplicado - nTotalEsperado ) > 0.01
+   IF nAplicado > 0 .AND. Round( Abs( nAplicado - nTotalEsperado ), 2 ) > 0.01
       AAdd( aLineas, "Aplicado a las facturas relacionadas: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ) + ;
                      ". Con una sola factura relacionada se ajusta solo al total nuevo; con varias, repártalo en Documentos relacionados." )
    ENDIF
@@ -12795,7 +12797,7 @@ METHOD AjustarAplicadoNC( cFolio, cHecho, cAviso ) CLASS TFormFacturaSIA
          nSuma += Val( hb_ValToStr( hFac[ "aplicado" ] ) )
       NEXT
       nSuma := Round( nSuma, 2 )
-      IF Abs( nSuma - nTotal ) > 0.01
+      IF Round( Abs( nSuma - nTotal ), 2 ) > 0.01
          cAviso := "La nota relaciona " + hb_NToS( Len( aFac ) ) + " facturas: reparta el total de " + ;
                    AllTrim( Transform( nTotal, "999,999,999.99" ) ) + " en Documentos relacionados " + ;
                    "(hoy suman " + AllTrim( Transform( nSuma, "999,999,999.99" ) ) + ")."
@@ -13254,7 +13256,10 @@ STATIC FUNCTION SIA_NCConceptos( oDS, cIdItemNC, nTotal )
    oDS:GoTop()
    DO WHILE ! oDS:Eof()
       nImporte := oDS:importe_aplicado_cxc
-      IF HB_ISNUMERIC( nImporte ) .AND. nImporte > 0
+      // A centavos, como queda grabado en la relacion: con mas decimales
+      // (5% de 1,962.68 = 98.134) el concepto sale de 98.14 y la NC no cuadra.
+      nImporte := IIF( HB_ISNUMERIC( nImporte ), Round( nImporte, 2 ), 0 )
+      IF nImporte > 0
          cItem := ""
          IF nPos > 0
             cItem := SIA_Txt( oDS:FieldGet( nPos ) )
@@ -13267,6 +13272,7 @@ STATIC FUNCTION SIA_NCConceptos( oDS, cIdItemNC, nTotal )
       ENDIF
       oDS:Skip()
    ENDDO
+   nTotal := Round( nTotal, 2 )
    oDS:GoTop()
    RETURN aConceptos
 
