@@ -15344,11 +15344,25 @@ STATIC FUNCTION OG_AvanceCrear( oPadre, oHist, aSelected )
       :OnKeyDown   := {| oSender, nKey | IIF( nKey == VK_ESCAPE, OG_AvanceBoton( h, "REGRESAR" ), NIL ) }
       :Create()
    END
+   // Cerrar es un botón aparte, en el lugar de Timbrar. Con el mismo botón
+   // (deshabilitado y vuelto a habilitar) la ventana no cerraba al terminar.
+   WITH OBJECT h[ "botoncerrar" ] := TButton():New( oPanel )
+      :SetBounds( nAncho - nMargen - 160, 12, 160, 40 )
+      :cText       := "Cerrar"
+      :lParentFont := .F.
+      :oFont       := oFontB
+      :lVisible    := .F.
+      :lEnabled    := .F.
+      :OnClick     := {|| h[ "cerrar" ] := .T. }
+      :OnKeyDown   := {| oSender, nKey | IIF( nKey == VK_ESCAPE, h[ "cerrar" ] := .T., NIL ), NIL }
+      :Create()
+   END
 
    h[ "form" ]   := oForm
    h[ "padre" ]  := oPadre
    h[ "filas" ]  := aFilas
    h[ "cerrar" ] := .F.
+   h[ "fin" ]    := .F.
    h[ "accion" ] := ""
    h[ "celdas" ] := aCeldas
    h[ "ini" ]    := 1
@@ -15378,9 +15392,9 @@ STATIC FUNCTION OG_AvanceConfirmar( h )
       RETURN .F.
    ENDIF
 
-   h[ "boton" ]:lEnabled    := .F.
-   h[ "boton" ]:cText       := "Cerrar"
-   h[ "regresar" ]:lVisible := .F.
+   h[ "boton" ]:lVisible       := .F.
+   h[ "regresar" ]:lVisible    := .F.
+   h[ "botoncerrar" ]:lVisible := .T.      // se habilita al terminar
    h[ "titulo" ]:cText      := "Timbrando " + AllTrim( Str( h[ "facturas" ] ) ) + " factura" + IIF( h[ "facturas" ] == 1, "", "s" ) + ;
                                "  -  Total " + AllTrim( Transform( h[ "total" ], "999,999,999.99" ) )
    h[ "estado" ]:cText      := "Estado"
@@ -15395,28 +15409,29 @@ STATIC FUNCTION OG_AvanceConfirmar( h )
 RETURN .T.
 
 //------------------------------------------------------------------------------
-// Botones: antes de timbrar deciden la acción; al terminar, Cerrar.
+// Botones Timbrar y Regresar: solo cuenta el primero que se oprime.
 //------------------------------------------------------------------------------
 STATIC FUNCTION OG_AvanceBoton( h, cAccion )
 
    IF Empty( h[ "accion" ] )
       h[ "accion" ] := cAccion
-   ELSEIF cAccion == "TIMBRAR" .AND. h[ "boton" ]:lEnabled
-      h[ "cerrar" ] := .T.
    ENDIF
 
 RETURN NIL
 
 //------------------------------------------------------------------------------
-// Alt+F4: antes de timbrar es Regresar; mientras se timbra no cierra.
+// Alt+F4: antes de timbrar es Regresar; mientras se timbra no hace nada; al
+// terminar es Cerrar. La ventana siempre la cierra OG_AvanceCerrar.
 //------------------------------------------------------------------------------
 STATIC FUNCTION OG_AvanceAlCerrar( h )
 
    IF Empty( h[ "accion" ] )
       h[ "accion" ] := "REGRESAR"
+   ELSEIF h[ "fin" ]
+      h[ "cerrar" ] := .T.
    ENDIF
 
-RETURN h[ "cerrar" ]
+RETURN .F.
 
 //------------------------------------------------------------------------------
 // Pone en las celdas los datos de las facturas a la vista (desde h["ini"]).
@@ -15554,21 +15569,32 @@ STATIC FUNCTION OG_AvanceTerminar( h, nOk, nTotalOk, nFallas, lApagar )
    h[ "resumen" ]:nClrText := IIF( nFallas > 0, RGB( 200, 0, 0 ), RGB( 0, 120, 50 ) )
    h[ "resumen" ]:cText    := cTexto
    h[ "resumen" ]:Refresh()
-   h[ "boton" ]:lEnabled   := .T.
+   h[ "fin" ] := .T.
+   h[ "botoncerrar" ]:lEnabled := .T.
    h[ "padre" ]:Disable()
    h[ "form" ]:SetFocus()
-   h[ "boton" ]:SetFocus()
+   h[ "botoncerrar" ]:SetFocus()
    ProcessMessages()
+   OG_LogVarias( "Ventana: termino, espera Cerrar" )
 
    nSeg := Seconds()
    DO WHILE ! h[ "cerrar" ]
       ProcessMessages()
+      // Si algo deja deshabilitada la ventana o el botón, no se podría cerrar.
+      IF ! IsWindowEnabled( h[ "form" ]:Handle ) .OR. ! IsWindowEnabled( h[ "botoncerrar" ]:Handle )
+         OG_LogVarias( "Ventana: estaba deshabilitada, se habilita" )
+         h[ "form" ]:Enable()
+         h[ "botoncerrar" ]:Enable()
+         h[ "botoncerrar" ]:SetFocus()
+      ENDIF
       hb_idleSleep( 0.05 )
       IF lApagar .AND. Seconds() - nSeg > 5
          EXIT
       ENDIF
    ENDDO
+   OG_LogVarias( "Ventana: se oprimio Cerrar" )
    OG_AvanceCerrar( h )
+   OG_LogVarias( "Ventana: cerrada" )
 
 RETURN NIL
 
