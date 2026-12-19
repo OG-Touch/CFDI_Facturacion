@@ -327,7 +327,7 @@ CLASS TFormRemisiones FROM TForm
    METHOD ImprimirFormato( oSender )
    METHOD Cancelar_Folio()
    METHOD CalculaLinea( nLinea, lRefresh )
-   METHOD CalculaTotal( lRefreshBrowse, lGetDto )
+   METHOD CalculaTotal( lGrabarTotales, lSinRecargar )
    METHOD OpenFolderPDF( oSender )
    METHOD CrearZIPs( oSender )
    METHOD SendEmail( oSender )
@@ -1396,6 +1396,11 @@ METHOD GB_CancelarClick( oSender ) CLASS TFormRemisiones
      IF ::oSQLFacturas:lOnAppend() .OR. ::oSQLFacturas:lOnEdit()
         ::oSQLFacturas:Cancel()
      ENDIF
+     // La lista muestra el total que quedo grabado.
+     IF ::oSQLFacturas:lOpen .AND. ::oSQLFacturas:RecCount() > 0
+        ::oSQLFacturas:RefreshCurrent()
+        ::oBrwFacturas:RefreshCurrent()
+     ENDIF
      ::oTabCtrl:nIndex:= 1
   ENDIF
   IF !::oToolBar:lEnabled
@@ -1917,10 +1922,12 @@ METHOD GrabarVentasDeSIA(nRecord_SIA) CLASS TFormRemisiones
    RETURN NIL
 
 //------------------------------------------------------------------------------
-METHOD CalculaTotal( lGrabarTotales ) CLASS TFormRemisiones
+// lSinRecargar: graba el total sin recargar la lista (a media captura).
+METHOD CalculaTotal( lGrabarTotales, lSinRecargar ) CLASS TFormRemisiones
    LOCAL nRecNo, nSubTotal, nIva,cSQLQuery
 
    DEFAULT lGrabarTotales TO .F.
+   DEFAULT lSinRecargar TO .F.
 
    nRecNo:= ::oSQLDetalle:Recno()
 
@@ -1971,10 +1978,12 @@ METHOD CalculaTotal( lGrabarTotales ) CLASS TFormRemisiones
                               DToS( IIF( ( ::lAddChg .OR. ::lEditarFactura ) .AND. ! Empty( ::cFolioCaptura ), ::dFechaCaptura, ::oSQLFacturas:fecha_remision ) ), ;
                               AppData:cIDCompany )
       AppData:oMySQLMain:Execute( cSQLQuery )
-      ::oSQLFacturas:Refresh()
-      // El Refresh puede dejar la lista en otra remision (otra estacion grabo una).
-      IF ( ::lAddChg .OR. ::lEditarFactura ) .AND. ! Empty( ::cFolioCaptura )
-         ::BuscarEnLista( ::cFolioCaptura, ::dFechaCaptura )
+      IF ! lSinRecargar
+         ::oSQLFacturas:Refresh()
+         // El Refresh puede dejar la lista en otra remision (otra estacion grabo una).
+         IF ( ::lAddChg .OR. ::lEditarFactura ) .AND. ! Empty( ::cFolioCaptura )
+            ::BuscarEnLista( ::cFolioCaptura, ::dFechaCaptura )
+         ENDIF
       ENDIF
    ENDIF
    ::oSQLDetalle:GoTo( nRecNo )
@@ -2128,8 +2137,19 @@ METHOD BtnDelClick( oSender ) CLASS TFormRemisiones
      MsgBeep()
      RETURN NIL
   ENDIF
+  // Solo consulta (con abonos en CxC, timbrada, NC aplicada): F3 no borra.
+  IF ! ::oBV_Head:lEnabled
+     MsgBeep()
+     RETURN NIL
+  ENDIF
   IF PreguntaGrande("Seguro de <Eliminar> el Concepto seleccionado?","Eliminar",,,.T.)
      ::oSQLDetalle:Delete()
+     // El concepto ya se borro en la base: se graba el total en el momento. Antes
+     // solo al Aceptar; con Cancelar la lista quedaba con el total anterior.
+     IF ::oSQLDetalle:Eof() .AND. ::oSQLDetalle:RecCount() > 0
+        ::oSQLDetalle:GoBottom()   // se borro el ultimo concepto
+     ENDIF
+     ::CalculaTotal( .T., .T. )
      ::oBrwDetalle:Refresh()
   ENDIF
 
@@ -2171,12 +2191,13 @@ METHOD BtnEditClick( oSender ) CLASS TFormRemisiones
        :oBtnNext:lEnabled:= .F.
        :nCaptura:= 1
        :ShowModal()
+       // .T.,.T.: la partida ya se grabo, el total tambien (ver BtnDelClick).
        IF :nModalResult == mrOK
-          ::CalculaTotal()
+          ::CalculaTotal( .T., .T. )
           :Close()
        ELSE
           IF :nCaptura > 0
-             ::CalculaTotal()
+             ::CalculaTotal( .T., .T. )
           ENDIF
           :Close()
        ENDIF
