@@ -8363,6 +8363,7 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD BtnNewClick( oSender ) CLASS TFormFacturaSIA
   LOCAL cSQLQuery,aItems,nRegistros
+  LOCAL cHechoNC := "", cAvisoNC := ""
 
   nRegistros:= ::oSQLDetalle:RecCount()
   ::lAddItems:= .T.
@@ -8378,6 +8379,16 @@ METHOD BtnNewClick( oSender ) CLASS TFormFacturaSIA
        :ShowModal()
   END WITH
   ::oSQLDetalle:Refresh()
+
+  // NC con articulos de SIA: lo aplicado a la factura sigue al total nuevo.
+  IF ::oCbxTipoComprobante:nIndex == 2 .AND. ::oSQLDetalle:RecCount() != nRegistros .AND. ;
+     ::NCConArticulosSIA( ::FolioCaptura() )
+     ::CalculaTotal( .T. )
+     ::AjustarAplicadoNC( ::FolioCaptura(), @cHechoNC, @cAvisoNC )
+     IF ! Empty( cAvisoNC )
+        AvisoGrande( cAvisoNC, "Nota de crédito" )
+     ENDIF
+  ENDIF
 
 RETURN NIL
 
@@ -8408,7 +8419,8 @@ METHOD BtnDelClick( oSender ) CLASS TFormFacturaSIA
          AvisoGrande( "LA NOTA DE CRÉDITO YA ESTÁ TIMBRADA: NO SE PUEDE MODIFICAR.", "Nota de Crédito" )
          RETURN NIL
       ENDIF
-      lArtSIA := ::EsArticuloSIA()
+      // Articulo de SIA, o concepto de una NC que tambien lleva articulos de SIA.
+      lArtSIA := ::EsArticuloSIA() .OR. ::NCConArticulosSIA( ::FolioCaptura() )
       IF ! ::BorrarRelacionDeConcepto()
          RETURN NIL
       ENDIF
@@ -12133,7 +12145,9 @@ METHOD BorrarRelacionDeConcepto() CLASS TFormFacturaSIA
 
    // Articulo importado de un folio de SIA (ImportarArticulosNC): no viene de
    // una relacion. Se borra y despues BtnDelClick ajusta lo aplicado.
-   IF ::EsArticuloSIA()
+   // Igual un concepto (descuento) de una NC que tambien lleva articulos de SIA:
+   // su relacion tiene aplicado el total de la nota, no el del concepto.
+   IF ::EsArticuloSIA() .OR. ::NCConArticulosSIA( ::FolioCaptura() )
       RETURN .T.
    ENDIF
 
@@ -12451,6 +12465,8 @@ RETURN NIL
 // - La NC ya debe existir (capturada con Documentos relacionados) y no estar
 //   timbrada.
 // - Las partidas quedan con rfc_alumno='SIANC' y matricula_alumno = folio SIA.
+// - El concepto capturado (descuento por pronto pago) se puede conservar: la
+//   nota lleva devolucion (articulos) y descuento juntos.
 // - Lo aplicado a la factura relacionada se ajusta al total nuevo
 //   (AjustarAplicadoNC); con varias facturas se reparte en Documentos
 //   relacionados, que ya no regenera las partidas importadas.
@@ -12464,6 +12480,7 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    LOCAL aArt := {}, hArt, nTotalFolio := 0, cSinSAT := "", cNombre
    LOCAL aLineas, aHecho, aPend, cSQL, lTrans := .F., oErr, cHechoAp := "", cAvisoAp := ""
    LOCAL lSumar := .F., cFoliosPrev := "", aPrev, aF, lYaEsta := .F., nTotalEsperado
+   LOCAL aConc, hConc, cConceptos := "", nConceptos := 0, nTotConc := 0, lConserva := .F., cDetalle, cBorrar := ""
 
    IF ::oCbxTipoComprobante:nIndex != 2
       InfoGrande( "Esta opción es solo para notas de crédito (tipo de comprobante Egreso).", cTitulo )
@@ -12562,7 +12579,20 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
 
    // La NC ya tiene articulos de otros folios de SIA: sumar o reemplazar (como
    // en las facturas, que pueden llevar varios tickets). Si sus partidas son el
-   // concepto de la captura (sin articulos de SIA) se reemplazan.
+   // concepto de la captura (sin articulos de SIA) se pregunta si se conserva.
+   aConc := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+               "SELECT nom_item, total FROM facturas_detalle WHERE id_empresa=? AND folio_factura=? " + ;
+               "AND COALESCE(rfc_alumno,'')<>'SIANC'", AppData:cIDCompany, cFolio ) )
+   IF HB_ISARRAY( aConc )
+      FOR EACH hConc IN aConc
+         nConceptos++
+         nTotConc   += Val( hb_ValToStr( hConc[ "total" ] ) )
+         cConceptos += IIF( Empty( cConceptos ), "", ", " ) + SIA_Txt( hConc[ "nom_item" ] ) + " " + ;
+                       AllTrim( Transform( Val( hb_ValToStr( hConc[ "total" ] ) ), "999,999,999.99" ) )
+      NEXT
+   ENDIF
+   nTotConc := Round( nTotConc, 2 )
+
    IF ::NCConArticulosSIA( cFolio )
       aPrev := AppData:oMySQLMain:QueryArray( AppData:oMySQLMain:BuildSQLSt( ;
                   "SELECT DISTINCT TRIM(matricula_alumno) FROM facturas_detalle " + ;
@@ -12585,8 +12615,31 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
                       "no se puede sumar dos veces." + CRLF + "Para volver a traerlo elija Reemplazar.", cTitulo )
          RETURN .F.
       ENDIF
+      // Reemplazar: solo los articulos de SIA; el concepto (descuento) se queda.
+      lConserva := ( nConceptos > 0 )
+      cBorrar   := " AND rfc_alumno='SIANC'"
+   ELSEIF nConceptos > 0
+      lConserva := PreguntaGrande( "La nota de crédito ya tiene: " + cConceptos + "." + CRLF + CRLF + ;
+                                   "¿Conservarlo y agregar los artículos del folio " + hb_NToS( nFolioSIA ) + ;
+                                   " (devolución y descuento en la misma nota), o quitarlo y dejar solo los artículos?" + CRLF + CRLF + ;
+                                   "Si lo conserva, su importe debe ser solo el descuento.", ;
+                                   cTitulo, "Conservar y agregar", "Solo artículos" )
+      lSumar := lConserva
    ENDIF
-   nTotalEsperado := Round( IIF( lSumar, nTotalAntes + nTotalFolio, nTotalFolio ), 2 )
+   nTotalEsperado := Round( nTotalFolio + IIF( lSumar, nTotalAntes, IIF( lConserva, nTotConc, 0 ) ), 2 )
+   DO CASE
+   CASE lSumar
+      cDetalle := "Se suman a las " + hb_NToS( nPartidas ) + " partidas actuales" + ;
+                  IIF( Empty( cFoliosPrev ), "", " (folios " + cFoliosPrev + ")" )
+   CASE lConserva
+      cDetalle := "Se reemplazan los artículos de SIA y se conserva: " + cConceptos
+   OTHERWISE
+      cDetalle := "Se reemplazan las " + hb_NToS( nPartidas ) + " partidas actuales de la nota de crédito"
+   ENDCASE
+   IF lSumar .OR. lConserva
+      cDetalle += "; total aproximado de la nota: " + AllTrim( Transform( nTotalEsperado, "999,999,999.99" ) )
+   ENDIF
+   cDetalle += "."
    nAplicado := Round( Val( hb_ValToStr( AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
                    "SELECT COALESCE(SUM(importe_aplicado_cxc),0) FROM det_complemento_pagos " + ;
                    "WHERE id_empresa=? AND folio_factura=?", AppData:cIDCompany, cFolio ) ) ) ), 2 )
@@ -12596,9 +12649,7 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
                 { "Folio de SIA", "Caja " + AllTrim( cCaja ) + ", folio " + hb_NToS( nFolioSIA ), "V" }, ;
                 { "Artículos", hb_NToS( Len( aArt ) ) }, ;
                 { "Total del folio", AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ), "V" }, ;
-                IIF( lSumar, "Se suman a las " + hb_NToS( nPartidas ) + " partidas actuales (folios " + cFoliosPrev + "); " + ;
-                             "total aproximado de la nota: " + AllTrim( Transform( nTotalEsperado, "999,999,999.99" ) ) + ".", ;
-                     "Se reemplazan las " + hb_NToS( nPartidas ) + " partidas actuales de la nota de crédito." ), ;
+                cDetalle, ;
                 "En SIA no se marca nada: el folio queda igual." }
    IF nAplicado > 0 .AND. Abs( nAplicado - nTotalEsperado ) > 0.01
       AAdd( aLineas, "Aplicado a las facturas relacionadas: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ) + ;
@@ -12621,7 +12672,7 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
          lTrans := .T.
          // Sumar: se conservan las partidas actuales (articulos de otros folios).
          IF ! lSumar .AND. ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
-                 "DELETE FROM facturas_detalle WHERE id_empresa=? AND folio_factura=?", ;
+                 "DELETE FROM facturas_detalle WHERE id_empresa=? AND folio_factura=?" + cBorrar, ;
                  AppData:cIDCompany, cFolio ) )
             cError := "No se pudieron borrar las partidas actuales: " + hb_ValToStr( AppData:oMySQLMain:cLastError )
          ENDIF
@@ -12683,8 +12734,11 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    aHecho := { { "Nota de crédito", cFolio, "V" }, ;
                { "Artículos importados", hb_NToS( Len( aArt ) ) + " del folio " + hb_NToS( nFolioSIA ) + ;
                                          " (caja " + AllTrim( cCaja ) + ")" + ;
-                                         IIF( lSumar, ", sumados a los folios " + cFoliosPrev, "" ) }, ;
+                                         IIF( lSumar .AND. ! Empty( cFoliosPrev ), ", sumados a los folios " + cFoliosPrev, "" ) }, ;
                { "Total de la nota", AllTrim( Transform( nTotalNC, "999,999,999.99" ) ), "V" } }
+   IF lConserva
+      AAdd( aHecho, { "También lleva", cConceptos } )
+   ENDIF
    ::AjustarAplicadoNC( cFolio, @cHechoAp, @cAvisoAp )
    IF ! Empty( cHechoAp )
       AAdd( aHecho, cHechoAp )
