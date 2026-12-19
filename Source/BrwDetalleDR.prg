@@ -110,6 +110,7 @@ CLASS TFormDetalleDR FROM TDarkForm
    METHOD BuscarFactura( cFolio )
    METHOD AplicadoEnNC( cUUID, cFolio, cIdItem, nVeces, nImporte, nIguales )
    METHOD AgregarColumnaConcepto()
+   METHOD MostrarTotalDR()
    METHOD TipoRelacionActual()
    METHOD TipoRelacionNC()
    METHOD TipoRelacionKeyDown( oSender, nKey, nFlags )
@@ -217,6 +218,8 @@ METHOD FormShow( oSender ) CLASS TFormDetalleDR
       ::oED_IdItem:lEnabled := .F.
       ::oED_NombreItem:lEnabled := .F.
    ENDIF
+
+   ::MostrarTotalDR()
 
 RETURN NIL
 
@@ -498,6 +501,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
 
    ::oSQLDoctosDR:Update()
    ::lCambiosDR := .T.
+   ::MostrarTotalDR()
 
    // Con un solo concepto (remision) queda fijo despues del primer documento;
    // en la NC de factura cada renglon lleva el suyo.
@@ -701,6 +705,8 @@ METHOD BtnBorrarDRClick( oSender ) CLASS TFormDetalleDR
 
    ::oSQLDoctosDR:Delete()
    ::lCambiosDR := .T.
+
+   ::MostrarTotalDR()
 
    IF ::oSQLDoctosDR:RecCount() == 0
 
@@ -1554,9 +1560,9 @@ METHOD AgregarColumnaConcepto() CLASS TFormDetalleDR
    ENDIF
    ::lColConcepto := .T.
 
-   // Que quepa sin barra horizontal: 87 + 190 + 100 + 150 + 20 = 547.
+   // Que quepa sin barra horizontal: 87 + 170 + 120 + 150 + 20 = 547.
    TRY
-      ::oBrwDRs:aCols[ 2 ]:nWidth := 190
+      ::oBrwDRs:aCols[ 2 ]:nWidth := 170
    CATCH
    END TRY
 
@@ -1568,6 +1574,39 @@ METHOD AgregarColumnaConcepto() CLASS TFormDetalleDR
       :oDataField  := "nom_item_nc"
       :Create()
    END
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// NC: total aplicado al pie de la lista, para compararlo con la nota antes de
+// salir. Se actualiza al abrir, agregar y quitar. Solo relacionar: sin pie.
+//------------------------------------------------------------------------------
+METHOD MostrarTotalDR() CLASS TFormDetalleDR
+
+   LOCAL nSuma := 0
+   LOCAL nRecNo
+
+   IF ! ::lConConcepto
+      RETURN NIL
+   ENDIF
+
+   IF ::oSQLDoctosDR:RecCount() > 0
+      nRecNo := ::oSQLDoctosDR:RecNo()
+      ::oSQLDoctosDR:GoTop()
+      DO WHILE ! ::oSQLDoctosDR:Eof()
+         IF HB_ISNUMERIC( ::oSQLDoctosDR:importe_aplicado_cxc )
+            nSuma += Round( ::oSQLDoctosDR:importe_aplicado_cxc, 2 )
+         ENDIF
+         ::oSQLDoctosDR:Skip()
+      ENDDO
+      ::oSQLDoctosDR:GoTo( nRecNo )
+   ENDIF
+
+   IF ! ::oBrwDRs:lFooter
+      ::oBrwDRs:lFooter := .T.
+   ENDIF
+   ::oBrwDRs:aCols[ 2 ]:cFooter := "TOTAL"
+   ::oBrwDRs:aCols[ 3 ]:cFooter := AllTrim( Transform( nSuma, "999,999,999.99" ) )
 
 RETURN NIL
 
