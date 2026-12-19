@@ -3575,10 +3575,23 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD CalculaTotal( lGrabarTotales ) CLASS TFormFacturaSIA
-   LOCAL nRecNo, nSubTotal, nIva, cSQLQuery, oSQLCliente
+   LOCAL nRecNo, nSubTotal, nIva, cSQLQuery
    LOCAL cImporte,cEntero,cDecimal,cSubTotalIVA
+   LOCAL lNotaCredito, dFecha
 
    DEFAULT lGrabarTotales TO .F.
+
+   // Desde la lista (boton Documentos relacionados, pestana 2 apagada) los
+   // controles de captura estan vacios o traen otra factura: el tipo y la fecha
+   // se toman del renglon de la lista. Antes tronaba con la clave del cliente en
+   // NIL, sumaba la NC como ingreso y cambiaba la fecha de sus conceptos.
+   IF ::oFolderPage2:lEnabled
+      lNotaCredito := ( ::oCbxTipoComprobante:nIndex == 2 )
+      dFecha       := ::oED_FechaFactura:Value
+   ELSE
+      lNotaCredito := ( SIA_Txt( ::oSQLHistorico:tipo_comprobante ) == "E" )
+      dFecha       := ::oSQLHistorico:fecha_factura
+   ENDIF
 
    nRecNo := ::oSQLDetalle:RecNo()
 
@@ -3602,7 +3615,7 @@ METHOD CalculaTotal( lGrabarTotales ) CLASS TFormFacturaSIA
          // Nota de credito: el precio de sus partidas es IVA incluido; la base
          // sin IVA esta en subtotal_coniva. Antes se sumaba cantidad*precio y
          // luego el IVA otra vez (total = conceptos + IVA, mal en pantalla).
-         IF ::oCbxTipoComprobante:nIndex == 2 .AND. HB_ISNUMERIC( :subtotal_coniva ) .AND. :subtotal_coniva > 0
+         IF lNotaCredito .AND. HB_ISNUMERIC( :subtotal_coniva ) .AND. :subtotal_coniva > 0
             ::oNE_Sumatoria:Value+= :subtotal_coniva
             ::oNE_ImporteIVA:Value+= :iva_importe
             ::oNE_ImporteDescuento:Value+= :descuento
@@ -3619,9 +3632,9 @@ METHOD CalculaTotal( lGrabarTotales ) CLASS TFormFacturaSIA
             ::oNE_Sumatoria:Value+= :cantidad * :precio
             ::oNE_ImporteDescuento:Value+= :descuento
          ENDIF
-         IF :fecha_factura != ::oED_FechaFactura:Value
+         IF HB_ISDATE( dFecha ) .AND. ! Empty( dFecha ) .AND. :fecha_factura != dFecha
             :Edit()
-            :fecha_factura:= ::oED_FechaFactura:Value
+            :fecha_factura:= dFecha
             :Update()
          ENDIF
          :Skip()
@@ -3629,18 +3642,6 @@ METHOD CalculaTotal( lGrabarTotales ) CLASS TFormFacturaSIA
    END WITH
    ::oNE_TotalGeneral:Value:= (::oNE_Sumatoria:Value-::oNE_ImporteDescuento:Value) +::oNE_ImporteIVA:Value
    IF lGrabarTotales
-      cSQLQuery:= "SELECT id_cliente,nif,nombre_cliente FROM cat_clientes WHERE "+;
-                  "nif='"  + ::oED_RFC:value + "' AND "+;
-                  "id_cliente='" + AllTrim(::oNE_ClaveCliente:Value ) + "'"
-      oSQLCliente:= AppData:oMySQLMain:Query( cSQLQuery )
-      oSQLCliente:nCursorLocation:= adUseClient
-      oSQLCliente:nCursorType:= adOpenDynamic
-      oSQLCliente:nLockType:= adLockOptimistic
-      oSQLCliente:Open()
-
-      // ::oNE_ClaveCliente:Value:= oSQLCliente:id_cliente
-      // ::oNE_NombreCliente:Value:= oSQLCliente:nombre_cliente
-
       TEXT INTO cSQLQuery
          UPDATE facturas_historico SET
          sumatoria=?,
@@ -3659,8 +3660,6 @@ METHOD CalculaTotal( lGrabarTotales ) CLASS TFormFacturaSIA
                               DToS( ::FechaCaptura() ), ;
                               AppData:cIDCompany )
       AppData:oMySQLMain:Execute( cSQLQuery )
-      oSQLCliente:Close()
-      oSQLCliente:= NIL
       ::oSQLHistorico:RefreshCurrent()
    ENDIF
    ::oSQLDetalle:GoTo( nRecNo )
@@ -12411,7 +12410,8 @@ METHOD ActualizarPartidasNotaCredito( cFolio, aConceptos ) CLASS TFormFacturaSIA
    // ---------------------------------------------------------------
    // Cada partida con su concepto e importe (IVA incluido, cantidad 1).
    // ---------------------------------------------------------------
-   nIVA := ::oED_IVA:Value
+   // Desde la lista oED_IVA no esta cargado (0): los conceptos quedarian sin IVA.
+   nIVA := IIF( ::oFolderPage2:lEnabled, ::oED_IVA:Value, ::oSQLEmpresas:iva )
    IF ValType( nIVA ) != "N"
       nIVA := 0
    ENDIF
