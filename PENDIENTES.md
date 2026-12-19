@@ -283,6 +283,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   B00030125); saldo 19,868.41 debe ser 50,157.31; B00030117 debe 20,379.19 y esta LIQUIDADA en 0. `34_CORREGIR_CARGOS_REMISIONES.sql`
   con reversa, probado con datos simulados. Lectura siempre en el servidor. Para aplicar: todos fuera, respaldo, 33 y COMMIT, 34 y COMMIT (33 = 223, 34 = 6).
   Falta: respuesta de la contadora (B00028941/42, B00030442, B00030360) y script 35 que mueva articulos a su remision (12 pares).
+- **Remisiones, lista: totales de la seleccionada** (subtotal, descuento, IVA, TOTAL) debajo del detalle (TNoEdit), sumados de los articulos;
+  TOTAL en rojo si no es igual al Importe. Compila; falta probar en monitor de 1024.
 - **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
   causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
 

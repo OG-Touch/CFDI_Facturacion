@@ -290,6 +290,11 @@ CLASS TFormRemisiones FROM TForm
    DATA hCargoEdicion   INIT NIL
    METHOD SincronizarCargoRemision()
    METHOD RevisarResumen()
+   // Totales de la remision seleccionada, debajo de sus articulos (2026-12-19):
+   // { Subtotal, Descuento, IVA, Total }, controles TNoEdit.
+   DATA aNE_TotRem      INIT {}
+   METHOD CrearTotalesRem()
+   METHOD MostrarTotalesRem()
    METHOD PrepararBotones()
    METHOD AbrirRemision()
    METHOD BtnMasClick()
@@ -2710,6 +2715,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormRemisiones
          ::oSQLDetalleMain:Close()
          ::oBrwDetalleMain:Refresh()
       ENDIF
+      ::MostrarTotalesRem()
       RETURN NIL
    ENDIF
 
@@ -2831,6 +2837,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormRemisiones
 
       END WITH
 
+      ::MostrarTotalesRem()
 
    ENDIF
 
@@ -7970,6 +7977,8 @@ METHOD PrepararFiltros() CLASS TFormRemisiones
    ::oDE_Desde:OnKeyDown := {| o, nKey | IIF( nKey == VK_RETURN, ::AplicarRango(), NIL ) }
    ::oDE_Hasta:OnKeyDown := {| o, nKey | IIF( nKey == VK_RETURN, ::AplicarRango(), NIL ) }
 
+   ::CrearTotalesRem()
+
    // Cancelar remision: deshabilitado por ahora (se rehace en la Etapa 2).
    FOR EACH oItem IN ::oToolBar:aItems
       IF HB_ISOBJECT( oItem ) .AND. Upper( AllTrim( hb_ValToStr( oItem:cText ) ) ) == "CANCELAR"
@@ -8588,6 +8597,127 @@ METHOD RevisarResumen() CLASS TFormRemisiones
    ENDIF
 
 RETURN Nil
+
+//------------------------------------------------------------------------------
+// Barra de totales debajo de los articulos de la remision seleccionada, con el
+// mismo acomodo que la pantalla de edicion.
+//------------------------------------------------------------------------------
+METHOD CrearTotalesRem() CLASS TFormRemisiones
+
+   LOCAL oBV_Barra, oBV_Importes, oBV_Textos, oNE
+   LOCAL aTextos := { "Subtotal", "Descuento", "I.V.A.", "Total" }
+   LOCAL n
+
+   WITH OBJECT oBV_Barra := TBevel():New( ::oBV_UUIDMain )
+      :SetBounds( 0, ::oBV_UUIDMain:nHeight - 116, ::oBV_UUIDMain:nWidth, 116 )
+      :nAlign := alBOTTOM
+      :nClrPane := 0xEDF8F8
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   // El primero alineado a la derecha queda en la orilla.
+   WITH OBJECT oBV_Importes := TBevel():New( oBV_Barra )
+      :SetBounds( ::oBV_UUIDMain:nWidth - 170, 0, 160, 116 )
+      :nAlign := alRIGHT
+      :nAlignMarginRight := 10
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   WITH OBJECT oBV_Textos := TBevel():New( oBV_Barra )
+      :SetBounds( ::oBV_UUIDMain:nWidth - 270, 0, 94, 116 )
+      :nAlign := alRIGHT
+      :nAlignMarginRight := 6
+      :lTransparent := .T.
+      :nBorderStyle := bvNONE
+      :Create()
+   END
+
+   ::aNE_TotRem := {}
+   FOR n := 1 TO Len( aTextos )
+      WITH OBJECT TLabel():New( oBV_Textos )
+         :SetBounds( 0, 4 + ( n - 1 ) * 28, 94, 24 )
+         :cText := aTextos[ n ]
+         :nAlign := alTOP
+         :nAlignMarginTop := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", IIF( n == 4, 13, 11 ), 0, 400 )
+         :nClrText := IIF( n == 4, 0xB90000, clBlack )
+         :nAlignment := taRIGHT
+         :nVAlignment := vaCENTER
+         :lAutoSize := .F.
+         :Create()
+      END
+      WITH OBJECT oNE := TNoEdit():New( oBV_Importes )
+         :SetBounds( 0, 4 + ( n - 1 ) * 28, 160, 24 )
+         :nAlign := alTOP
+         :nAlignMarginTop := 4
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Consolas", 14, 0, 700 )
+         :nClrText := 0xA00000
+         :nClrPane := clWhite
+         :nAlignment := taRIGHT
+         :cPicture := "999,999,999.99"
+         :Create()
+      END
+      AAdd( ::aNE_TotRem, oNE )
+   NEXT
+
+   // Xailer acomoda los controles en el orden en que se crearon: la lista
+   // (alCLIENT) tomaba todo el espacio y tapaba la barra. Se pasa al final para
+   // que tome lo que sobra (igual que en ModCobranzaPPD).
+   ::oBV_UUIDMain:RemoveControl( ::oBrwDetalleMain )
+   ::oBV_UUIDMain:InsertControl( ::oBrwDetalleMain )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Totales de la remision seleccionada: suma de sus articulos (igual que al
+// editarla y que el PDF). El total sale en rojo si no es igual al Importe de
+// la lista. Sin consultas: usa los articulos ya cargados en el panel derecho.
+//------------------------------------------------------------------------------
+METHOD MostrarTotalesRem() CLASS TFormRemisiones
+
+   LOCAL nSubtotal  := 0
+   LOCAL nDescuento := 0
+   LOCAL nIva       := 0
+   LOCAL nTotal     := 0
+   LOCAL oDS        := ::oSQLDetalleMain
+
+   IF Len( ::aNE_TotRem ) < 4
+      RETURN NIL
+   ENDIF
+
+   // Sin remision seleccionada o sin articulos cargados.
+   IF ! oDS:lOpen .OR. ! ::oSQLFacturas:lOpen .OR. ::oSQLFacturas:RecCount() == 0
+      AEval( ::aNE_TotRem, {| o | o:Value := NIL } )
+      RETURN NIL
+   ENDIF
+
+   IF oDS:RecCount() > 0
+      oDS:GoTop()
+      DO WHILE ! oDS:Eof()
+         nSubtotal  += Rem_Num( oDS:cantidad ) * Rem_Num( oDS:precio )
+         nDescuento += Rem_Num( oDS:descuento )
+         nIva       += Rem_Num( oDS:iva_importe )
+         nTotal     += Rem_Num( oDS:total )
+         oDS:Skip()
+      ENDDO
+      oDS:GoTop()
+      ::oBrwDetalleMain:Refresh()
+   ENDIF
+
+   ::aNE_TotRem[ 1 ]:Value := nSubtotal
+   ::aNE_TotRem[ 2 ]:Value := nDescuento
+   ::aNE_TotRem[ 3 ]:Value := nIva
+   ::aNE_TotRem[ 4 ]:nClrText := IIF( Round( Abs( nTotal - Rem_Num( ::oSQLFacturas:total ) ), 2 ) > 0.01, ;
+                                      clRed, 0xA00000 )
+   ::aNE_TotRem[ 4 ]:Value := nTotal
+   ::aNE_TotRem[ 4 ]:Refresh()
+
+RETURN NIL
 
 //------------------------------------------------------------------------------
 // Clic en una tarjeta: pone ese estado en el combo y recarga.
