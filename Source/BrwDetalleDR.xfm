@@ -553,7 +553,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetalleDR
             :lParentFont := .F.
             :oFont := TFont():Create( "Consolas", 11, 0, 400 )
             :cHeader := "U U I D"
-            :nWidth := 356
+            :nWidth := 300
             :uDefaultValue := 260
             :oDataField := "uuid"
             :Create()
@@ -564,7 +564,7 @@ METHOD CreateForm( lCreate ) CLASS TFormDetalleDR
             :oFont := TFont():Create( "Consolas", 11, 0, 700 )
             :cHeader := "Importe"
             :cPicture := "999,999,999.99"
-            :nWidth := 100
+            :nWidth := 120
             :oDataField := "importe_aplicado_cxc"
             :Create()
          END
