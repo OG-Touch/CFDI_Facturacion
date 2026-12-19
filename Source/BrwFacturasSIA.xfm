@@ -744,6 +744,17 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSIA
                   END
 
                   WITH OBJECT TDbBrwColMod():New( ::oBrwFacturasMod )
+                     :cHeader := "Rel."
+                     :cPicture := "@Z 999"
+                     :nWidth := 40
+                     :nFilterEditStyle := esNONE
+                     :nDataAlignment := taCENTER
+                     :nEditType := beNONE
+                     :oDataField := "docs_rel"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDbBrwColMod():New( ::oBrwFacturasMod )
                      :cHeader := "Fecha"
                      :nWidth := 110
                      :nFilterEditStyle := esNONE
@@ -899,6 +910,18 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSIA
                      :cHeader := "Folio"
                      :nWidth := 85
                      :oDataField := "FOLIO_FACTURA"
+                     :OnDrawCell := "DBBrowse2Column13DrawCell"
+                     :Create()
+                  END
+
+                  WITH OBJECT TDBBrwColumn():New( ::oBrwFacturasFiltro )
+                     :lParentFont := .F.
+                     :oFont := TFont():Create( "Consolas", 11, 0, 700 )
+                     :cHeader := "Rel."
+                     :cPicture := "@Z 999"
+                     :nAlignment := taCENTER
+                     :nWidth := 40
+                     :oDataField := "docs_rel"
                      :OnDrawCell := "DBBrowse2Column13DrawCell"
                      :Create()
                   END

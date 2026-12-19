@@ -722,6 +722,7 @@ CLASS TFormFacturaSIA FROM TForm
    METHOD ColsHistorico( lCatClien )
    METHOD CamposPesados( oDS )
    DATA cColsHistorico INIT ""           // columnas del browse sin las pesadas
+   DATA cColDocsRel INIT ""              // columna calculada docs_rel (SIA_ColDocsRel)
 
    // Autorizacion de CxC de ESTA ventana (Cobranza PPD y menu contextual):
    // hora del ultimo uso; NIL = sin autorizar. Vence a los 10 minutos sin uso.
@@ -10265,9 +10266,15 @@ RETURN Nil
 // Igual que Rozep (ffb79dd).
 //------------------------------------------------------------------------------
 METHOD ColsHistorico( lCatClien ) CLASS TFormFacturaSIA
-   LOCAL aCols, aC
+   LOCAL aCols, aC, cRel
 
    DEFAULT lCatClien TO .T.
+
+   // Columna "Rel." (docs_rel): cuantos documentos relacionados tiene cada CFDI.
+   IF Empty( ::cColDocsRel )
+      ::cColDocsRel := SIA_ColDocsRel()
+   ENDIF
+   cRel := "," + ::cColDocsRel
 
    IF Empty( ::cColsHistorico )
       aCols := AppData:oMySQLMain:QueryArray( ;
@@ -10282,11 +10289,38 @@ METHOD ColsHistorico( lCatClien ) CLASS TFormFacturaSIA
          NEXT
       ELSE
          // Sin information_schema: como antes.
-         RETURN IIF( lCatClien, "master.*,catclien.*", "master.*" )
+         RETURN "master.*" + cRel + IIF( lCatClien, ",catclien.*", "" )
       ENDIF
    ENDIF
 
-RETURN ::cColsHistorico + IIF( lCatClien, ",catclien.*", "" )
+RETURN ::cColsHistorico + cRel + IIF( lCatClien, ",catclien.*", "" )
+
+//------------------------------------------------------------------------------
+// Columna calculada docs_rel para las listas de facturas (alias master): CFDI
+// distintos en det_complemento_pagos con el folio de la factura (NC, REP e
+// ingresos relacionados). Las dos tablas tienen cotejamiento distinto: el folio
+// se convierte al de det_complemento_pagos para no marcar el error 1267 y usar
+// su indice (id_empresa, folio_factura). No se graba: Xailer solo actualiza
+// columnas de facturas_historico. Si no se puede armar, va en 0.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_ColDocsRel()
+   LOCAL aCol, cCharset, cCollation
+
+   aCol := AppData:oMySQLMain:QueryArray( ;
+              "SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS " + ;
+              "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='det_complemento_pagos' " + ;
+              "AND COLUMN_NAME='folio_factura'" )
+   IF HB_ISARRAY( aCol ) .AND. Len( aCol ) > 0
+      cCharset   := SIA_Txt( aCol[ 1 ][ 1 ] )
+      cCollation := SIA_Txt( aCol[ 1 ][ 2 ] )
+   ENDIF
+   IF Empty( cCharset ) .OR. Empty( cCollation )
+      RETURN "0 AS docs_rel"
+   ENDIF
+
+RETURN "( SELECT COUNT(DISTINCT NULLIF(rel.uuid,'')) FROM det_complemento_pagos rel " + ;
+       "WHERE rel.id_empresa='" + AppData:cIDCompany + "' AND rel.folio_factura=" + ;
+       "CONVERT(master.folio_factura USING " + cCharset + ") COLLATE " + cCollation + " ) AS docs_rel"
 
 //------------------------------------------------------------------------------
 // Columnas pesadas de la factura actual de oDS (por omision oSQLHistorico),

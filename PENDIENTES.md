@@ -260,6 +260,16 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   CARGO_AJUSTADO (lote REMEDIT-folio) y maestro recalculado. Botón del rango Del/Al ahora dice "Filtrar".
   Falta: pruebas en copia (sin abonos, con abonos, pendiente).
 
+## 0l. 2026-12-19 — ventana de OG, centavo en NC y documentos relacionados (compila)
+- **OG, Timbrar varias no cerraba** (b386932): botón Cerrar propio, Esc o Alt+F4. NO instalar en El Mesón ni Galerías un exe
+  anterior a este commit. Falta: confirmar las pruebas en `sw-sapiens@pruebas` (Cerrar, Esc, Regresar).
+- **NC no timbraba por 0.01** (071d713): 416.91 contra 416.90 (facturas 46745 a 46749). Importes a centavos; 1 centavo ya no bloquea.
+  La contadora la puede corregir con el exe actual: Editar → Documentos relacionados → Salir (no desde la lista). Falta su respuesta.
+- **Documentos relacionados desde la lista** (bf5434a): tronaba en CalculaTotal y podía cambiar la fecha de los conceptos, el IVA
+  o el total. Falta: revisar en MOEL si hay conceptos con fecha distinta a la de su factura.
+- **Columna "Rel." en Facturas SIA**: cuántos CFDI relacionados tiene cada factura (últimas facturas y filtradas). Falta compilar,
+  probar y medir la carga con la base de MOEL. Después: botón "Ver Doctos" (hoy no hace nada) y qué NC/REP afectan a una factura.
+
 ## 0j. 2026-12-18 — El Mesón: tickets de clientes también en la factura global (fce6267, compila)
 - **Causa:** "Timbrar varias" no marcaba el ticket en `mesas_historico` (tot_facturado); además facturas en partes, centavos
   y público en general con ticket. Ahora una y varias lo marcan (`ActualizaMesasTimbrado`), con aviso si no se pudo, y la
