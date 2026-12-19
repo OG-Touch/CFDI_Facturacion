@@ -260,8 +260,27 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   CARGO_AJUSTADO (lote REMEDIT-folio) y maestro recalculado. Botón del rango Del/Al ahora dice "Filtrar".
   Falta: pruebas en copia (sin abonos, con abonos, pendiente).
 
+## 0j. 2026-12-18 — El Mesón: tickets de clientes también en la factura global (fce6267, compila)
+- **Causa:** "Timbrar varias" no marcaba el ticket en `mesas_historico` (tot_facturado); además facturas en partes, centavos
+  y público en general con ticket. Ahora una y varias lo marcan (`ActualizaMesasTimbrado`), con aviso si no se pudo, y la
+  global (normal y kilos) deja fuera los tickets con factura de cliente timbrada completa (`OG_TicketsFacturados`).
+- **Sin cambio:** un ticket capturado sin timbrar sí entra: timbrar primero a los clientes y al final la global.
+- **19-dic:** 1) correr la consulta de tickets en las dos facturas (entregada en el chat; solo lee) y guardar el resultado;
+  2) respaldo de la base y del exe; instalar el exe nuevo con todos fuera. Mientras tanto, timbrar de una por una.
+- **Falta probar** (en pruebas): varias con 2 tickets → no aparecen en las ventas del día; ticket facturado en parte → entra
+  solo lo que falta; lo mismo en kilos; revisar `OG_TIMBRAR_VARIAS.log`.
+- **Globales ya timbradas con duplicados:** decide su contador; no cancelar antes.
+
+## 0k. 2026-12-18 — MOEL: pronto pago, ticket en NC (compila, faltan pruebas)
+- **Remisiones, Devolución / ajuste** (d8d996f): combo "¿Qué va a registrar?" devolución o descuento por pronto pago; se
+  registran por separado, un descuento por fecha y remisión. Probar: descuento, devolución y cancelar cada uno.
+- **NC que se congelaba al jalar el ticket** (5ca7be5; causa probable, sin confirmar con la contadora): busca por índice en las
+  demás cajas y dice en cuál está; búsqueda sin índice máximo 5 s. Falta saber folio y caja que usó, y si era venta o devolución.
+- **NC con artículos y descuento juntos** (f5e87fb): al importar pregunta "Conservar y agregar" o "Solo artículos". Probar que
+  el total de la nota y lo aplicado a CxC coincidan antes de timbrar. Preguntar a la contadora la relación, 01 o 03.
+
 ## 0. Instalar el exe nuevo en MOEL
-**Plan 18-dic (exe compilado después de 231b2ad; no usar los anteriores), en este orden:**
+**Plan 18-dic (exe compilado después de f5e87fb; no usar los anteriores), en este orden:**
 1. Antes, en pruebas: pago sin complemento → Generar complemento desde el panel de pagos → Timbrar ahora; y NC después del
    pago (factura 1,000, pago 900 sin timbrar, NC 100: anterior 900, pagado 900, insoluto 0).
 2. Con todos fuera del sistema: respaldo de la base y del exe anterior; abrir el exe nuevo primero en el servidor (pasos de
