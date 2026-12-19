@@ -707,6 +707,7 @@ CLASS TFormFacturaSIA FROM TForm
    METHOD BtnVerTotalesBottomClick( oSender )
    METHOD BtnVerComplementosClick( oSender )
    METHOD BtnVerDoctosRelClick( oSender )
+   METHOD CargarDoctosRel( oDS )
    METHOD ActualizarPagoCxCTimbrado()
    METHOD ConsultarEstatusCancelacion()
    METHOD AgregarFacturaACxC()
@@ -3300,7 +3301,7 @@ RETURN Nil
 METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    LOCAL cSQLQuery,nRecs,dFechaUno,dFechaDos,cFechaUno,cFechaDos,nResult
    LOCAL nIva,nSumatoria,nImporteIVA,nSubTotal,nDescuentos,lActualizar,nISR
-   LOCAL nImporte,nImporteConDescto,oSQLPagos,aPagos
+   LOCAL nImporte,nImporteConDescto
 
    ::oTimerCount:Stop()
 
@@ -3485,23 +3486,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
       // Releer solo esta factura, no todo el historico.
       ::oSQLHistorico:RefreshCurrent()
    ENDIF
-   ::oBrwDoctosRel:aArrayData:= {}
-   cSQLQuery:= "SELECT folio_interno,"+;
-               "uuid,"+;
-               "subtotal_pago,"+;
-               "iva_pago,"+;
-               "importe_pago,"+;
-               "subtotal_iva,"+;
-               "isr_retenido FROM det_complemento_pagos WHERE "+;
-               "id_empresa='" + ::oSQLHistorico:id_empresa + "' AND " + ;
-               "fecha_factura='" + DToS(::oSQLHistorico:fecha_factura) + "' AND "+;
-               "folio_factura='" + ::oSQLHistorico:folio_factura + "'"
-   aPagos:= AppData:oMySQLMain:QueryArray( cSQLQuery )
-   IF aPagos!=NIL
-      IF Len( aPagos ) > 0
-         ::oBrwDoctosRel:aArrayData:= aPagos
-      ENDIF
-   ENDIF
+   ::CargarDoctosRel( ::oSQLHistorico )
 
    ::oBrwDetalleMain:aCols[6]:cFooter := Transform( nSumatoria, "9,999,999.99" )
    ::oBrwDetalleMain:aCols[7]:cFooter := Transform( nDescuentos, "9,999,999.99" )
@@ -10536,6 +10521,8 @@ METHOD TimerFilterTimer( oSender ) CLASS TFormFacturaSIA
    ::oNE_FolioDeVenta:Value:= SIA_CajaFolio( ::oSQLFiltro )
    ::oNE_TotalTicket:Value := ::oSQLFiltro:total_venta
    ::oNE_SumaMenosDescto:Value:= ::oNE_SubTotalSIA:Value - ::oNE_DescuentoSIA:Value
+   // Antes se quedaban los relacionados de la factura de la otra pestana.
+   ::CargarDoctosRel( ::oSQLFiltro )
 
 RETURN Nil
 
@@ -11295,7 +11282,154 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD BtnVerDoctosRelClick( oSender ) CLASS TFormFacturaSIA
 
+   LOCAL oDS
+
+   HB_SYMBOL_UNUSED( oSender )
+
+   // Factura de la pestana activa (Ultimas facturas o Facturas filtradas).
+   oDS := ::DatasetActivo()
+   IF ! ( oDS == ::oSQLHistorico .OR. oDS == ::oSQLFiltro )
+      oDS := ::oSQLHistorico
+   ENDIF
+   IF ! oDS:lOpen .OR. oDS:RecCount() == 0
+      InfoGrande( "Seleccione una factura.", "Documentos relacionados" )
+      RETURN NIL
+   ENDIF
+   SIA_VerDoctosRel( oDS )
+
 RETURN Nil
+
+//------------------------------------------------------------------------------
+// Panel de abajo "Documentos Relacionados o Pagos realizados": los de la factura
+// actual de oDS (Ultimas facturas o Facturas filtradas).
+//------------------------------------------------------------------------------
+METHOD CargarDoctosRel( oDS ) CLASS TFormFacturaSIA
+
+   LOCAL aPagos
+
+   aPagos := AppData:oMySQLMain:QueryArray( AppData:oMySQLMain:BuildSQLSt( ;
+                "SELECT folio_interno, uuid, subtotal_pago, iva_pago, importe_pago, " + ;
+                "subtotal_iva, isr_retenido FROM det_complemento_pagos " + ;
+                "WHERE id_empresa=? AND folio_factura=? AND fecha_factura=?", ;
+                oDS:id_empresa, oDS:folio_factura, oDS:fecha_factura ) )
+   ::oBrwDoctosRel:aArrayData := IIF( HB_ISARRAY( aPagos ), aPagos, {} )
+   ::oBrwDoctosRel:Refresh( .T. )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Boton "Ver Doctos": ventana de solo consulta con los documentos relacionados
+// de la factura actual de oDS. Un renglon por relacion (la misma factura puede
+// ir dos veces: devolucion y descuento). Con pocos se muestra tambien el UUID.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_VerDoctosRel( oDS )
+
+   LOCAL aRel, hRel, aFac, hFac, hFacturas := { => }, hDistintos := { => }, cFolios := ""
+   LOCAL aLineas, cTipo, cFolioRel, cUUID, cEtiqueta, cValor, cRel
+   LOCAL nImporte, nTotal := 0, nMax, nVistos := 0, lUUID
+   LOCAL cTitulo := "Documentos relacionados de " + SIA_Txt( oDS:folio_factura )
+
+   cTipo := Upper( SIA_Txt( oDS:tipo_comprobante ) )
+
+   aRel := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+              "SELECT folio_interno, uuid, tipo_relacion_cfdi, num_parcialidad, " + ;
+              "importe_pago, importe_aplicado_cxc " + ;
+              "FROM det_complemento_pagos WHERE id_empresa=? AND folio_factura=?", ;
+              oDS:id_empresa, oDS:folio_factura ) )
+   IF ! HB_ISARRAY( aRel )
+      AvisoGrande( "No se pudieron leer los documentos relacionados." + CRLF + ;
+                   hb_ValToStr( AppData:oMySQLMain:cLastError ), cTitulo )
+      RETURN NIL
+   ENDIF
+   IF Len( aRel ) == 0
+      InfoGrande( "Este comprobante no tiene documentos relacionados.", cTitulo )
+      RETURN NIL
+   ENDIF
+
+   // Datos de las facturas relacionadas, en una sola consulta por folio.
+   FOR EACH hRel IN aRel
+      cFolioRel := StrTran( StrTran( SIA_Txt( hRel[ "folio_interno" ] ), "\", "" ), "'", "" )
+      cUUID := Upper( SIA_Txt( hRel[ "uuid" ] ) )
+      IF ! Empty( cUUID )
+         hDistintos[ cUUID ] := .T.   // mismo conteo que la columna Rel.
+      ENDIF
+      IF ! Empty( cFolioRel )
+         cFolios += IIF( Empty( cFolios ), "", "," ) + "'" + cFolioRel + "'"
+      ENDIF
+   NEXT
+   IF ! Empty( cFolios )
+      aFac := AppData:oMySQLMain:QueryArrayHash( ;
+                 "SELECT folio_factura, uuid, fecha_factura, total, estatus FROM facturas_historico " + ;
+                 "WHERE id_empresa='" + SIA_Txt( oDS:id_empresa ) + "' AND folio_factura IN (" + cFolios + ")" )
+      IF HB_ISARRAY( aFac )
+         FOR EACH hFac IN aFac
+            hFacturas[ Upper( SIA_Txt( hFac[ "uuid" ] ) ) ] := hFac
+         NEXT
+      ENDIF
+   ENDIF
+
+   aLineas := { { "Cliente", SIA_Txt( oDS:nom_cliente ), "V" }, ;
+                { "Total del comprobante", SIA_Num( oDS:total ) }, ;
+                { "Documentos relacionados", hb_NToS( Len( hDistintos ) ) }, ;
+                "" }
+
+   // Renglones de 27 pixeles: los que caben en el monitor (ver ConfCabeTexto).
+   nMax  := Max( 5, Int( ( Screen:nHeight - 244 ) / 27 ) - 7 )
+   lUUID := ( Len( aRel ) * 2 <= nMax )
+
+   FOR EACH hRel IN aRel
+      cUUID    := Upper( SIA_Txt( hRel[ "uuid" ] ) )
+      nImporte := SIA_Num( hRel[ "importe_aplicado_cxc" ] )
+      IF cTipo == "P" .OR. nImporte == 0
+         nImporte := SIA_Num( hRel[ "importe_pago" ] )
+      ENDIF
+      nTotal += nImporte
+
+      IF nVistos >= nMax
+         LOOP
+      ENDIF
+      nVistos++
+
+      cRel := SIA_Txt( hRel[ "tipo_relacion_cfdi" ] )
+      DO CASE
+      CASE cTipo == "P" .AND. nImporte > 0
+         cRel := "Pago, parc. " + hb_NToS( Int( SIA_Num( hRel[ "num_parcialidad" ] ) ) )
+      CASE cRel == "01" ; cRel := "Nota de crédito"
+      CASE cRel == "02" ; cRel := "Nota de débito"
+      CASE cRel == "03" ; cRel := "Devolución"
+      CASE cRel == "04" ; cRel := "Sustitución"
+      CASE cRel == "07" ; cRel := "Anticipo"
+      CASE ! Empty( cRel ) ; cRel := "Relación " + cRel
+      ENDCASE
+      cEtiqueta := SIA_Txt( hRel[ "folio_interno" ] )
+      cEtiqueta := IIF( Empty( cEtiqueta ), "Sin folio", cEtiqueta ) + IIF( Empty( cRel ), "", "  " + cRel )
+
+      cValor := IIF( nImporte > 0, AllTrim( Transform( nImporte, "999,999,999.99" ) ), "" )
+      IF ! Empty( cUUID ) .AND. hb_HHasKey( hFacturas, cUUID )
+         hFac   := hFacturas[ cUUID ]
+         cValor += IIF( Empty( cValor ), "Total ", " de " ) + ;
+                   AllTrim( Transform( SIA_Num( hFac[ "total" ] ), "999,999,999.99" ) )
+         IF Upper( SIA_Txt( hFac[ "estatus" ] ) ) == "X"
+            cValor += "  CANCELADA"
+         ENDIF
+      ENDIF
+      AAdd( aLineas, { cEtiqueta, cValor, "V" } )
+      IF lUUID
+         AAdd( aLineas, { "", IIF( Empty( cUUID ), "Sin UUID", cUUID ) } )
+      ENDIF
+   NEXT
+
+   IF Len( aRel ) > nVistos
+      AAdd( aLineas, "Hay " + hb_NToS( Len( aRel ) - nVistos ) + " más: véalos en la lista de abajo." )
+   ENDIF
+   IF nTotal > 0
+      AAdd( aLineas, "" )
+      AAdd( aLineas, { "Suma", nTotal, .T. } )
+   ENDIF
+
+   ResultadoAccion( cTitulo, aLineas )
+
+RETURN NIL
 
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------

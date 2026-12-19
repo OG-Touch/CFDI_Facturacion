@@ -267,8 +267,11 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   La contadora la puede corregir con el exe actual: Editar → Documentos relacionados → Salir (no desde la lista). Falta su respuesta.
 - **Documentos relacionados desde la lista** (bf5434a): tronaba en CalculaTotal y podía cambiar la fecha de los conceptos, el IVA
   o el total. Falta: revisar en MOEL si hay conceptos con fecha distinta a la de su factura.
-- **Columna "Rel." en Facturas SIA**: cuántos CFDI relacionados tiene cada factura (últimas facturas y filtradas). Falta compilar,
-  probar y medir la carga con la base de MOEL. Después: botón "Ver Doctos" (hoy no hace nada) y qué NC/REP afectan a una factura.
+- **Columna "Rel." en Facturas SIA**: cuántos CFDI relacionados tiene cada factura (últimas facturas y filtradas) (7befd7e). Falta probar
+  y medir la carga con la base de MOEL.
+- **Botón "Ver Doctos"** (antes no hacía nada): ventana de consulta con folio, relación, importe, total, cancelada y UUID. El panel de
+  abajo en Facturas filtradas mostraba los relacionados de la otra pestaña; corregido. Falta compilar y probar.
+  Después, si se quiere: qué NC/REP afectan a una factura.
 
 ## 0j. 2026-12-18 — El Mesón: tickets de clientes también en la factura global (fce6267, compila)
 - **Causa:** "Timbrar varias" no marcaba el ticket en `mesas_historico` (tot_facturado); además facturas en partes, centavos
