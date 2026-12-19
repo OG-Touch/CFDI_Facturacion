@@ -13012,12 +13012,14 @@ RETURN Val( hb_ValToStr( x ) )
 // Busca un ticket de SIA por caja + folio (indice 3 de SIAMVENT: CLA_CAJA +
 // Str(NFOLIO,7)) y su detalle en SIADVENT. La usan Facturacion y Remisiones.
 // .T. = encontrado (los dos DBF quedan en el ticket). .F. = cError dice que
-// paso; si el indice no lo encuentra, se recorre el DBF sin indice para saber
-// si el ticket existe (indice desactualizado) o no esta en el DBF abierto.
+// paso; si el indice no lo encuentra, se busca por indice en las otras cajas y
+// despues en los tickets mas recientes sin indice (indice desactualizado),
+// 5 segundos como maximo: recorrer todo el DBF por red congelaba la pantalla.
 //------------------------------------------------------------------------------
 FUNCTION SIA_BuscarTicket( cCaja, nFolio, cError )
 
-   LOCAL cClave, lEnDbf := .F., nRegs := 0
+   LOCAL cClave, lEnDbf := .F., nRegs := 0, lTodos := .F.
+   LOCAL cOtra := "", cEnCaja := "", nInicio
 
    cError := ""
    cCaja  := AllTrim( IIF( HB_ISCHAR( cCaja ), cCaja, "" ) )
@@ -13042,19 +13044,49 @@ FUNCTION SIA_BuscarTicket( cCaja, nFolio, cError )
       RETURN .F.
    ENDIF
 
-   // Diagnostico: el indice no lo encontro; ver si esta en el DBF.
+   // Puede estar en otra caja (por indice: inmediato).
+   TRY
+      AppData:oDbfDSCajas:GoTop()
+      DO WHILE ! AppData:oDbfDSCajas:Eof()
+         cOtra := AllTrim( hb_ValToStr( AppData:oDbfDSCajas:clave ) )
+         IF ! Empty( cOtra ) .AND. !( cOtra == cCaja ) .AND. !( cOtra $ cEnCaja )
+            IF AppData:oDbfRemisionM:Seek( cOtra + Str( nFolio, 7 ) )
+               cEnCaja += IIF( Empty( cEnCaja ), "", ", " ) + cOtra
+            ENDIF
+         ENDIF
+         AppData:oDbfDSCajas:Skip()
+      ENDDO
+   CATCH
+   END TRY
+   IF ! Empty( cEnCaja )
+      cError := "El ticket " + hb_NToS( nFolio ) + " no est" + Chr(225) + " en la caja " + cCaja + ;
+                ", pero s" + Chr(237) + " en la caja " + cEnCaja + "." + CRLF + CRLF + ;
+                "Si es ese, cambie la caja y vuelva a buscar."
+      RETURN .F.
+   ENDIF
+
+   // Diagnostico: el indice no lo encontro; ver si esta en el DBF, del mas
+   // reciente hacia atras y 5 segundos como maximo.
    Wait_On( "Buscando el ticket en SIA sin " + Chr(237) + "ndice..", "SIA" )
+   nInicio := hb_MilliSeconds()
    TRY
       AppData:oDbfRemisionM:OrdSetFocus( 0 )
-      AppData:oDbfRemisionM:GoTop()
-      DO WHILE ! AppData:oDbfRemisionM:Eof()
+      AppData:oDbfRemisionM:GoBottom( .F. )
+      DO WHILE .T.
+         IF AppData:oDbfRemisionM:Bof() .OR. AppData:oDbfRemisionM:Eof()
+            lTodos := .T.
+            EXIT
+         ENDIF
+         IF hb_MilliSeconds() - nInicio > 5000
+            EXIT
+         ENDIF
          nRegs++
          IF AllTrim( AppData:oDbfRemisionM:CLA_CAJA ) == cCaja .AND. ;
             AppData:oDbfRemisionM:NFOLIO == nFolio
             lEnDbf := .T.
             EXIT
          ENDIF
-         AppData:oDbfRemisionM:Skip()
+         AppData:oDbfRemisionM:Skip( -1, .F. )
       ENDDO
    CATCH
    END TRY
@@ -13068,7 +13100,9 @@ FUNCTION SIA_BuscarTicket( cCaja, nFolio, cError )
                 "y vuelva a intentar." + CRLF + "Clave buscada: [" + cClave + "]"
    ELSE
       cError := "NO EXISTE EL TICKET " + hb_NToS( nFolio ) + " DE LA CAJA " + cCaja + ;
-                " EN SIAMVENT.DBF (" + hb_NToS( nRegs ) + " tickets revisados)."
+                " EN SIAMVENT.DBF (" + IIF( lTodos, "", "los " ) + hb_NToS( nRegs ) + ;
+                IIF( lTodos, " tickets revisados).", " m" + Chr(225) + "s recientes revisados)." ) + CRLF + CRLF + ;
+                "Revise la caja y que sea el folio del ticket de venta."
    ENDIF
 
 RETURN .F.
