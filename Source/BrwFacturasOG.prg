@@ -743,7 +743,7 @@ CLASS TFormFacturasOG FROM TForm
    METHOD ED_CondicionPagoExit( oSender, oNextCtl )
    METHOD ActualizaMesasADS()
    METHOD ActualizaMesasTouch()
-   METHOD ActualizaMesasTimbrado()
+   METHOD ActualizaMesasTimbrado( cAviso )
    METHOD BtnDisenioClick( oSender )
    METHOD CbxNumeroMesExit( oSender, oNextCtl )
    METHOD CbxPeriocidadExit( oSender, oNextCtl )
@@ -4127,6 +4127,7 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturasOG
    LOCAL nFacturado,nSaldoFactura,oSQLOtrosPagos,nOP_Tarjetas,nOP_Efectivo,cTipoTarjeta,cIniFile
    LOCAL nFolioInicial,nFolioFinal,cFolios,nSegundos,cHoras,lValidarFolios,nOP_Transfer,nPingServer
    LOCAL nResult,aOtrosPagos,cFechaKilos,cCuentaConKilos,cFieldName,cQueryEscoba,cDepurado,cFacturaConSinPropina
+   LOCAL hFacturados, cClaveTic, cConFactura := "", nConFactura := 0
 
    IF !Empty(::oED_FechaNVFinal:Value)
       cHoras:= Intervalo72Hrs(Date(),Time(),::oED_FechaNVFinal:Value,Time())
@@ -4291,6 +4292,9 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturasOG
    nPingServer:= 0
    ::oBrwNotasDeVenta:aArrayData:= {}
    ::oBrwPropinas:aArrayData:= {}
+   // Tickets con factura de cliente timbrada (aunque no hayan quedado marcados en
+   // Oregano Touch): no entran en la global.
+   hFacturados := OG_TicketsFacturados( ::oED_FechaNotasVenta:Value, ::oED_FechaNVFinal:Value )
    oSQLVentas:GoTop()
    DO WHILE !oSQLVentas:EOF()
       nTotalFacturado:= 0
@@ -4313,6 +4317,13 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturasOG
          LOOP
       ENDIF
       IF oSQLVentas:tot_deliuber > 0
+         oSQLVentas:skip()
+         LOOP
+      ENDIF
+      cClaveTic := DToS( oSQLVentas:fecha_venta ) + "|" + AllTrim( hb_ValToStr( oSQLVentas:folio_venta ) )
+      IF hb_HHasKey( hFacturados, cClaveTic ) .AND. hFacturados[ cClaveTic ] >= oSQLVentas:tot_venta - 0.05
+         nConFactura++
+         cConFactura += IIF( Empty( cConFactura ), "", ", " ) + AllTrim( hb_ValToStr( oSQLVentas:folio_venta ) )
          oSQLVentas:skip()
          LOOP
       ENDIF
@@ -4558,6 +4569,10 @@ METHOD BtnVentasDelDiaClick( oSender ) CLASS TFormFacturasOG
       ENDIF
       oSQLVentas:Skip()
     ENDDO
+    IF nConFactura > 0
+       InfoGrande( "No se incluyen en la factura global " + hb_NToS( nConFactura ) + " ticket(s) que ya tienen factura de cliente timbrada:" + ;
+                   CRLF + CRLF + Left( cConFactura, 400 ), "Factura global" )
+    ENDIF
     ::oNE_SubTotalGlobal:Value:= 0
     ::oNE_IvaGlobal:Value:= 0
     ::oNE_TotalGlobal:Value:=0
@@ -10058,6 +10073,7 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD BtnJalarKileadoClick( oSender ) CLASS TFormFacturasOG
+   LOCAL hFacturados, cClaveTic, cConFactura := "", nConFactura := 0
    LOCAL cSQLQuery,oSQLVentas,cTipoSoftware,lFacturar,cQueFacturar,nSubTotal,nIVA,nTotal
    LOCAL nPrecio,aFolios,aLastFolios,nLen,nLastFolio,nFolioFactura,oEmpresa,nTotalTransfer
    LOCAL aPedidos,aPropinas,nn,nImporte,nTotalFacturado,nTotalTarjeta,nTotalEfectivo,aVentas
@@ -10200,6 +10216,8 @@ METHOD BtnJalarKileadoClick( oSender ) CLASS TFormFacturasOG
    ::oBrwNotasDeVenta:aCols[4]:lVisible:= .F.
    ::oBrwNotasDeVenta:aCols[7]:lVisible:= .F.
 
+   // Tickets con factura de cliente timbrada: no entran en la global.
+   hFacturados := OG_TicketsFacturados( ::oED_FechaNotasVenta:Value, ::oED_FechaNVFinal:Value )
    oSQLVentas:GoTop()
    DO WHILE !oSQLVentas:EOF()
       nTotalFacturado:= 0
@@ -10232,6 +10250,13 @@ METHOD BtnJalarKileadoClick( oSender ) CLASS TFormFacturasOG
          LOOP
       ENDIF
       IF oSQLVentas:tot_deliuber > 0
+         oSQLVentas:skip()
+         LOOP
+      ENDIF
+      cClaveTic := DToS( oSQLVentas:fecha_venta ) + "|" + AllTrim( hb_ValToStr( oSQLVentas:folio_venta ) )
+      IF hb_HHasKey( hFacturados, cClaveTic ) .AND. hFacturados[ cClaveTic ] >= oSQLVentas:tot_venta - 0.05
+         nConFactura++
+         cConFactura += IIF( Empty( cConFactura ), "", ", " ) + AllTrim( hb_ValToStr( oSQLVentas:folio_venta ) )
          oSQLVentas:skip()
          LOOP
       ENDIF
@@ -10332,6 +10357,10 @@ METHOD BtnJalarKileadoClick( oSender ) CLASS TFormFacturasOG
         ::oNE_TotalGlobal:Value    += nImporte
    NEXT
    Wait_Off()
+   IF nConFactura > 0
+      InfoGrande( "No se incluyen en la factura global " + hb_NToS( nConFactura ) + " ticket(s) que ya tienen factura de cliente timbrada:" + ;
+                  CRLF + CRLF + Left( cConFactura, 400 ), "Factura global" )
+   ENDIF
    ::oED_Concepto:lEnabled:= .T.
    ::oChkFacturarPorLote:lEnabled:= .T.
 
@@ -11968,45 +11997,131 @@ METHOD ActualizaMesasTouch() CLASS TFormFacturasOG
 RETURN Nil
 
 //------------------------------------------------------------------------------
-METHOD ActualizaMesasTimbrado() CLASS TFormFacturasOG
-   LOCAL cSQLQuery,oSQLPagos,cNumeroMes,cPeriocidad,cNumeroAnio,cTipoCFDI
+// Marca en Oregano Touch el ticket de la factura de cliente recien timbrada, para
+// que ya no entre en la factura global (que toma tot_venta<>tot_facturado). La
+// usan Timbrar (una) y Timbrar varias.
+// - Factura completa: tot_facturado = tot_venta (diferencias de hasta 5 centavos
+//   tambien) y sus formas de pago quedan facturadas, como lo hace la global.
+// - Factura parcial: se suma a lo ya facturado, y se marca la forma de pago que
+//   corresponde, para que la global solo tome lo que falta.
+// cAviso por referencia: texto si el ticket no se pudo marcar. .F. = no se marco.
+//------------------------------------------------------------------------------
+METHOD ActualizaMesasTimbrado( cAviso ) CLASS TFormFacturasOG
+   LOCAL oTouch := AppData:oDSOreGTouch
+   LOCAL cFecha, cFolio, cFactura, aVenta, hVenta, hFila, cWhere, cCampo, cTipo := ""
+   LOCAL nVenta, nFacturado, nImporte, nExtra, nId, lTodo, lOk := .F., oErr
+
+   cAviso := ""
 
    // Sin conexion a Oregano Touch (cliente sin punto de venta OG en Parametros.db, o con
    // ADS) o sin venta ligada no hay mesa que marcar. Antes tronaba con NIL:QUERY despues
    // de timbrar y no salia el PDF.
-   IF ValType( AppData:oDSOreGTouch ) != "O" .OR. ;
+   IF ValType( oTouch ) != "O" .OR. ;
       ValType( ::oSQLHistorico:fecha_venta ) != "D" .OR. Empty( ::oSQLHistorico:fecha_venta ) .OR. ;
-      Empty( AllTrim( hb_ValToStr( ::oSQLHistorico:folio_venta ) ) )
-      RETURN Nil
+      Val( hb_ValToStr( ::oSQLHistorico:folio_venta ) ) <= 0
+      RETURN .T.
+   ENDIF
+   // La factura global marca sus tickets al grabarse; notas de credito y pagos no facturan.
+   IF OG_Txt( ::oSQLHistorico:tipo_factura ) == "Global" .OR. ;
+      OG_Txt( ::oSQLHistorico:tipo_comprobante ) == "E" .OR. ;
+      OG_Txt( ::oSQLHistorico:tipo_comprobante ) == "P"
+      RETURN .T.
    ENDIF
 
-   cSQLQuery:= "SELECT * FROM mesas_historico WHERE " + ;
-               "fecha_venta='" + DToS(::oSQLHistorico:fecha_venta)    + "' AND "+ ;
-               "folio_venta='" + AllTrim(hb_ValToStr(::oSQLHistorico:folio_venta)) + "' AND " + ;
-               "left(sta_cobrada,7)='Cobrado'"
+   cFecha   := DToS( ::oSQLHistorico:fecha_venta )
+   cFolio   := AllTrim( hb_ValToStr( ::oSQLHistorico:folio_venta ) )
+   cFactura := OG_Txt( ::oSQLHistorico:folio_factura )
 
-   ::oSQLMesas:= AppData:oDSOreGTouch:Query(cSQLQuery)
-   ::oSQLMesas:nCursorLocation:= adUseClient
-   ::oSQLMesas:nCursorType:= adOpenDynamic
-   ::oSQLMesas:nLockType:= adLockOptimistic
-   ::oSQLMesas:Open()
-   IF ::oSQLMesas:RecCount()>0
-      ::oSQLMesas:Edit()
-      ::oSQLMesas:folio_factura:= ::oSQLHistorico:folio_factura
-      ::oSQLMesas:tipo_factura:= "Cliente"
-      IF ::oSQLMesas:tot_facturado < ::oSQLHistorico:total
-         ::oSQLMesas:tot_facturado:= ::oSQLMesas:tot_facturado + ::oSQLHistorico:total
+   TRY
+      MYSQL_PING( oTouch:Handle )
+      aVenta := oTouch:QueryArrayHash( oTouch:BuildSQLSt( ;
+         "SELECT id_unique AS id, tot_venta AS venta, tot_facturado AS facturado " + ;
+         "FROM mesas_historico WHERE fecha_venta=? AND folio_venta=? " + ;
+         "AND LEFT(sta_cobrada,7)='Cobrado'", cFecha, cFolio ) )
+
+      IF ! HB_ISARRAY( aVenta )
+         cAviso := "no se pudo consultar el ticket " + cFolio + ": " + hb_ValToStr( oTouch:cLastError )
+      ELSEIF Len( aVenta ) == 0
+         cAviso := "no se encontró cobrado el ticket " + cFolio + " del " + DToC( ::oSQLHistorico:fecha_venta )
       ELSE
-         ::oSQLMesas:tot_facturado:= ::oSQLHistorico:total
+         // Si el folio se repite ese dia, la cuenta que se importo (habitacion = id_unique).
+         hVenta := aVenta[ 1 ]
+         FOR EACH hFila IN aVenta
+            IF AllTrim( hb_ValToStr( hFila[ "id" ] ) ) == AllTrim( hb_ValToStr( ::oSQLHistorico:habitacion ) )
+               hVenta := hFila
+            ENDIF
+         NEXT
+
+         nId        := hVenta[ "id" ]
+         nVenta     := Round( Val( hb_ValToStr( hVenta[ "venta" ] ) ), 2 )
+         nFacturado := Round( Val( hb_ValToStr( hVenta[ "facturado" ] ) ), 2 )
+         // Lo facturado de la venta: el total sin la propina ni la comision.
+         nImporte   := Round( Val( hb_ValToStr( ::oSQLHistorico:total ) ), 2 )
+         nExtra     := Val( hb_ValToStr( ::oSQLHistorico:propina_facturada ) ) + ;
+                       Val( hb_ValToStr( ::oSQLHistorico:comision_facturada ) )
+         IF nExtra > 0 .AND. nExtra < nImporte
+            nImporte := Round( nImporte - nExtra, 2 )
+         ENDIF
+
+         nFacturado := Round( nFacturado + nImporte, 2 )
+         lTodo      := ( nFacturado >= nVenta - 0.05 )
+         IF lTodo
+            nFacturado := nVenta
+         ENDIF
+
+         lOk := oTouch:Execute( oTouch:BuildSQLSt( ;
+            "UPDATE mesas_historico SET folio_factura=?, tipo_factura='Cliente', tot_facturado=" + ;
+            IIF( lTodo, "tot_venta", AllTrim( Str( nFacturado, 14, 2 ) ) ) + ;
+            " WHERE id_unique=? AND fecha_venta=? AND folio_venta=?", ;
+            cFactura, nId, cFecha, cFolio ) )
+
+         IF ! lOk
+            cAviso := "no se pudo marcar el ticket " + cFolio + ": " + hb_ValToStr( oTouch:cLastError )
+         ELSE
+            // Formas de pago del ticket.
+            cWhere := " WHERE fecha_venta=? AND folio_venta=? AND folio_unique=?"
+            IF lTodo
+               lOk := oTouch:Execute( oTouch:BuildSQLSt( ;
+                  "UPDATE mesas_formas_pago SET tot_facturado = CASE WHEN tot_efectivo > 0 THEN tot_efectivo " + ;
+                  "WHEN tot_tarjetas > 0 THEN tot_tarjetas WHEN tot_transfer > 0 THEN tot_transfer " + ;
+                  "ELSE tot_facturado END" + cWhere, cFecha, cFolio, nId ) )
+            ELSE
+               cCampo := ""
+               DO CASE
+               CASE OG_Txt( ::oSQLHistorico:forma_pago ) == "01"
+                  cCampo := "tot_efectivo"
+               CASE OG_Txt( ::oSQLHistorico:forma_pago ) == "03"
+                  cCampo := "tot_transfer"
+               CASE OG_Txt( ::oSQLHistorico:forma_pago ) == "04"
+                  cCampo := "tot_tarjetas"
+                  cTipo  := " AND tipo_tarjeta='Credito'"
+               CASE OG_Txt( ::oSQLHistorico:forma_pago ) == "28"
+                  cCampo := "tot_tarjetas"
+                  cTipo  := " AND tipo_tarjeta='Debito'"
+               ENDCASE
+               IF ! Empty( cCampo )
+                  // Una sola forma de pago, primero la del mismo importe.
+                  lOk := oTouch:Execute( oTouch:BuildSQLSt( ;
+                     "UPDATE mesas_formas_pago SET tot_facturado=LEAST(" + cCampo + ",COALESCE(tot_facturado,0)+" + ;
+                     AllTrim( Str( nImporte, 14, 2 ) ) + ")" + cWhere + " AND " + cCampo + ">COALESCE(tot_facturado,0)" + cTipo + ;
+                     " ORDER BY ABS(" + cCampo + "-COALESCE(tot_facturado,0)-" + AllTrim( Str( nImporte, 14, 2 ) ) + ") LIMIT 1", ;
+                     cFecha, cFolio, nId ) )
+               ENDIF
+            ENDIF
+            IF ! lOk
+               cAviso := "el ticket " + cFolio + " se marcó, pero no su forma de pago: " + hb_ValToStr( oTouch:cLastError )
+            ENDIF
+         ENDIF
       ENDIF
-      ::oSQLMesas:UpDate()
-      ::oSQLMesas:Refresh()
-   ENDIF
-   ::oSQLMesas:End()
-   ::oSQLHistorico:Refresh()
+   CATCH oErr
+      lOk    := .F.
+      cAviso := "error al marcar el ticket " + cFolio + ": " + hb_ValToStr( oErr:Description )
+   END TRY
 
-RETURN Nil
+   OG_LogVarias( "Factura " + cFactura + ": " + IIF( Empty( cAviso ), "ticket " + cFolio + " marcado (facturado " + ;
+                 AllTrim( Str( nFacturado, 14, 2 ) ) + " de " + AllTrim( Str( nVenta, 14, 2 ) ) + ")", cAviso ) )
 
+RETURN lOk
 
 //------------------------------------------------------------------------------
 METHOD ActualizaMesasADS() CLASS TFormFacturasOG
@@ -13404,7 +13519,7 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturasOG
    LOCAL lTimbrado,oSQLRecno,cSQLQuery,lVs40,cField_XML,lExistePath,nPos,cFileTmp,Handle
-   LOCAL lCodigoPostal
+   LOCAL lCodigoPostal, cAvisoMesa := ""
 
    IF ::oBrwFacturasMod:oDataSet:RecCount()==0
       RETURN NIL
@@ -13476,8 +13591,12 @@ METHOD Timbrar_VirtualXML( oSender ) CLASS TFormFacturasOG
        ::Enable()
        ::SetFocus(.T.)
        IF lTimbrado
+          IF ! ::ActualizaMesasTimbrado( @cAvisoMesa )
+             AvisoGrande( "La factura " + OG_Txt( ::oSQLHistorico:folio_factura ) + " sí se timbró, pero " + cAvisoMesa + "." + CRLF + CRLF + ;
+                          "Revise que ese ticket no entre en la factura global del día.", "Ticket sin marcar" )
+          ENDIF
+          ::oSQLHistorico:Refresh()
           IF ::oSQLHistorico:rfc_cliente!="XAXX010101000"
-             ::ActualizaMesasTimbrado()
              IF ::oSQLEmpresas:FieldExist("tipo_papel")
                 IF ::oSQLEmpresas:tipo_papel=="Rollo"
                    ::PrinterCFDI_Rollo()
@@ -13519,6 +13638,7 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    LOCAL lTimbrado,oSQLRecno,cSQLQuery,lVs40,cField_XML,lExistePath,nPos,cFileTmp,Handle
    LOCAL nRecordCurrent,lCodigoPostal,nRecord,lNoSeTimbro,cCommand,aSelected,nLenSelected
    LOCAL nOk := 0, nTotalOk := 0, aFallas := {}, lSilencioAnt, oErr, hAv
+   LOCAL cAvisoMesa := "", cSinMarcar := ""
 
    // La seleccion se copia una sola vez, antes de todo: aSelected del browse se
    // arma cada vez que se lee y, al moverse el registro (la confirmacion recorre
@@ -13599,6 +13719,11 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
                 ENDIF
                 OG_AvanceEstado( hAv, nRecord, "TIMBRADO" )
                 OG_LogVarias( "  timbrada " + OG_Txt( ::oSQLHistorico:folio_factura ) )
+                // Marcar el ticket para que no entre en la factura global (antes
+                // solo lo hacia Timbrar de una en una).
+                IF ! ::ActualizaMesasTimbrado( @cAvisoMesa )
+                   cSinMarcar += CRLF + OG_Txt( ::oSQLHistorico:folio_factura ) + ": " + cAvisoMesa
+                ENDIF
              ELSE
                 AAdd( aFallas, OG_Txt( ::oSQLHistorico:folio_factura ) + "  " + ;
                                Left( OG_Txt( ::oSQLHistorico:nom_cliente ), 40 ) )
@@ -13619,6 +13744,10 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
       TimbrarSilencioso( lSilencioAnt )
       Wait_Off()
       OG_AvanceTerminar( hAv, nOk, nTotalOk, Len( aFallas ), AppData:lApagarPC == .T. )
+      IF ! Empty( cSinMarcar ) .AND. !( AppData:lApagarPC == .T. )
+         AvisoGrande( "Estas facturas sí se timbraron, pero su ticket no quedó marcado:" + CRLF + cSinMarcar + CRLF + CRLF + ;
+                      "Revise que esos tickets no entren en la factura global del día.", "Tickets sin marcar" )
+      ENDIF
       ::Enable()
       ::oSQLHistorico:Refresh()
       ::oBrwFacturasMod:aSelected:= {}
@@ -15427,6 +15556,42 @@ STATIC FUNCTION OG_IrAFactura( oHist, nRecNo, cFolio )
    OG_LogVarias( "Folio " + cFolio + " no encontrado en la lista" )
 
 RETURN .F.
+
+//------------------------------------------------------------------------------
+// Tickets con factura de cliente timbrada y vigente entre dos fechas de venta:
+// { "aaaammdd|folio" => importe facturado sin propina ni comision }.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_TicketsFacturados( dIni, dFin )
+   LOCAL hRes := { => }, aFilas, hFila
+
+   IF ! HB_ISDATE( dIni ) .OR. Empty( dIni )
+      RETURN hRes
+   ENDIF
+   IF ! HB_ISDATE( dFin ) .OR. Empty( dFin )
+      dFin := dIni
+   ENDIF
+   TRY
+      aFilas := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT DATE_FORMAT(fecha_venta,'%Y%m%d') AS fecha, folio_venta AS folio, " + ;
+         "SUM(total-COALESCE(propina_facturada,0)-COALESCE(comision_facturada,0)) AS importe " + ;
+         "FROM facturas_historico WHERE id_empresa=? AND fecha_venta>=? AND fecha_venta<=? " + ;
+         "AND COALESCE(uuid,'')<>'' AND COALESCE(vigente,'')<>'X' AND COALESCE(estatus,'') NOT IN ('X','C') " + ;
+         "AND COALESCE(tipo_factura,'')<>'Global' AND COALESCE(tipo_comprobante,'I') NOT IN ('E','P') " + ;
+         "AND COALESCE(folio_venta,'') NOT IN ('','0') GROUP BY 1,2", ;
+         AppData:cIDCompany, DToS( dIni ), DToS( dFin ) ) )
+      IF HB_ISARRAY( aFilas )
+         FOR EACH hFila IN aFilas
+            hRes[ AllTrim( hb_ValToStr( hFila[ "fecha" ] ) ) + "|" + AllTrim( hb_ValToStr( hFila[ "folio" ] ) ) ] := ;
+               Val( hb_ValToStr( hFila[ "importe" ] ) )
+         NEXT
+      ELSE
+         OG_LogVarias( "Global: no se pudieron leer los tickets facturados: " + hb_ValToStr( AppData:oMySQLMain:cLastError ) )
+      ENDIF
+   CATCH
+      OG_LogVarias( "Global: error al leer los tickets facturados" )
+   END TRY
+
+RETURN hRes
 
 //------------------------------------------------------------------------------
 STATIC FUNCTION OG_LogVarias( cTexto )
