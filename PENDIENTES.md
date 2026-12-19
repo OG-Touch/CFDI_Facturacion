@@ -272,6 +272,19 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Botón "Ver Doctos"** (antes no hacía nada): ventana de consulta con folio, relación, importe, total, cancelada y UUID. El panel de
   abajo en Facturas filtradas mostraba los relacionados de la otra pestaña; corregido. Falta compilar y probar.
   Después, si se quiere: qué NC/REP afectan a una factura.
+- **Remisiones con total distinto en la lista y en el PDF** (contadora, B00029908: lista 9,468.68, PDF 8,253.13): 262 en MOEL,
+  del 02-ene al 21-nov-2026. La lista usa `remisiones_historico.total`; el PDF suma las partidas. Al menos 60 traen el total de
+  otra remisión cercana: causa probable, la mezcla con varias PCs corregida en de2c3dc (2026-12-05). Ninguna después del 21-nov.
+  Comparadas con el ticket: 226 son seguras (PDF = ticket al centavo) y van en `33_CORREGIR_TOTAL_REMISIONES.sql` (vista previa,
+  bitacora y reversa; probado con datos simulados, falta correrlo en la copia y en MOEL). 36 por revisar: 18 traen articulos que no
+  cuadran con su ticket (en 13 parecen ser de la remision siguiente, con varios tickets o sin folio de venta) y 18 apartadas
+  (varios tickets, sin folio, canceladas o aplicadas). Copia: 225 y 37. SERVIDOR (33_34_SOLO_LECTURA, 19-dic): 223 y 39, revisado, visto bueno; el usuario los aplica el domingo 2026-12-20 (avisa antes).
+  Cargos CxC (datos del servidor, 19-dic): 6 con importe equivocado (B00029488, B00029826, B00029902, B00030106, B00030117,
+  B00030125); saldo 19,868.41 debe ser 50,157.31; B00030117 debe 20,379.19 y esta LIQUIDADA en 0. `34_CORREGIR_CARGOS_REMISIONES.sql`
+  con reversa, probado con datos simulados. Lectura siempre en el servidor. Para aplicar: todos fuera, respaldo, 33 y COMMIT, 34 y COMMIT (33 = 223, 34 = 6).
+  Falta: respuesta de la contadora (B00028941/42, B00030442, B00030360) y script 35 que mueva articulos a su remision (12 pares).
+- **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
+  causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
 
 ## 0j. 2026-12-18 — El Mesón: tickets de clientes también en la factura global (fce6267, compila)
 - **Causa:** "Timbrar varias" no marcaba el ticket en `mesas_historico` (tot_facturado); además facturas en partes, centavos
