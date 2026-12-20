@@ -142,7 +142,7 @@ METHOD Rows_Remision() CLASS TRemisionPDF
                      ::aFonts[1], 9,,,,,nLinea-0.25,18.73,nLinea-0.3,20.70,2)
 
      UTILPDF ::oUtil LINEA nLinea+0.1,0.50 TO nLinea+0.1,20.95 WITDH 0.15 COLOR 192/255,192/255,192/255
-     ::nTotSumatoria+= ::oSQLDetalle:CANTIDAD * ::oSQLDetalle:PRECIO
+     ::nTotSumatoria+= RemisionSubtotalLinea( ::oSQLDetalle )
      ::nTotDescuento+= ::oSQLDetalle:descuento
      ::nTotIva+= ::oSQLDetalle:iva_importe
      ::nTotGeneral+= ::oSQLDetalle:total
@@ -472,3 +472,28 @@ RETURN Nil
 METHOD ReseteaLinea() CLASS TRemisionPDF
    ::nLinea:= 10.5 // Comenzamos de nuevo lineas de factura
 Return Nil
+
+//------------------------------------------------------------------------------
+// Subtotal (sin IVA, antes de descuento) de una partida de remision. Lo usan el
+// PDF, la lista y la edicion de remisiones.
+// Ticket de SIA: el SUBTOTAL que mando SIA, tal cual. Volver a multiplicar
+// cantidad * precio (ya redondeado) daba centavos de diferencia contra el total
+// (5,140 remisiones de MOEL revisadas 2026-12-19: con SUBTOTAL cuadran todas).
+// Descuento capturado a mano (descto1 > 0; SIA graba 0): ahi el subtotal puede
+// venir ya con el descuento restado, se usa cantidad * precio.
+//------------------------------------------------------------------------------
+FUNCTION RemisionSubtotalLinea( oDS )
+
+   LOCAL nSubtotal := oDS:subtotal
+   LOCAL nDescto1  := oDS:descto1
+
+   IF HB_ISNUMERIC( nSubtotal ) .AND. nSubtotal <> 0 .AND. ;
+      ! ( HB_ISNUMERIC( nDescto1 ) .AND. nDescto1 > 0 )
+      RETURN nSubtotal
+   ENDIF
+
+   IF HB_ISNUMERIC( oDS:cantidad ) .AND. HB_ISNUMERIC( oDS:precio )
+      RETURN oDS:cantidad * oDS:precio
+   ENDIF
+
+RETURN 0

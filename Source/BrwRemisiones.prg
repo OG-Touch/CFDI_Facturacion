@@ -1947,7 +1947,7 @@ METHOD CalculaTotal( lGrabarTotales, lSinRecargar ) CLASS TFormRemisiones
         :GoTop()
         DO WHILE ! :Eof()
            IF :iva_importe>0
-              ::oNE_Sumatoria:Value+= :cantidad * :precio
+              ::oNE_Sumatoria:Value+= RemisionSubtotalLinea( ::oSQLDetalle )
               ::oNE_ImporteIVA:Value+= :iva_importe
               IF :descuento>0
                  ::oNE_TotalGeneral:Value+= :total
@@ -1956,7 +1956,7 @@ METHOD CalculaTotal( lGrabarTotales, lSinRecargar ) CLASS TFormRemisiones
               ENDIF
               ::oNE_ImporteDescuento:Value+= :descuento
            ELSE
-              ::oNE_Sumatoria:Value+= :cantidad * :precio
+              ::oNE_Sumatoria:Value+= RemisionSubtotalLinea( ::oSQLDetalle )
               ::oNE_ImporteDescuento:Value+= :descuento
               IF :descuento>0
                  ::oNE_TotalGeneral:Value+= :total
@@ -8699,7 +8699,7 @@ METHOD MostrarTotalesRem() CLASS TFormRemisiones
    IF oDS:RecCount() > 0
       oDS:GoTop()
       DO WHILE ! oDS:Eof()
-         nSubtotal  += Rem_Num( oDS:cantidad ) * Rem_Num( oDS:precio )
+         nSubtotal  += RemisionSubtotalLinea( oDS )
          nDescuento += Rem_Num( oDS:descuento )
          nIva       += Rem_Num( oDS:iva_importe )
          nTotal     += Rem_Num( oDS:total )

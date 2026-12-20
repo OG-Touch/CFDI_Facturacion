@@ -282,9 +282,13 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Cargos CxC (datos del servidor, 19-dic): 6 con importe equivocado (B00029488, B00029826, B00029902, B00030106, B00030117,
   B00030125); saldo 19,868.41 debe ser 50,157.31; B00030117 debe 20,379.19 y esta LIQUIDADA en 0. `34_CORREGIR_CARGOS_REMISIONES.sql`
   con reversa, probado con datos simulados. Lectura siempre en el servidor. Para aplicar: todos fuera, respaldo, 33 y COMMIT, 34 y COMMIT (33 = 223, 34 = 6).
-  Falta: respuesta de la contadora (B00028941/42, B00030442, B00030360) y script 35 que mueva articulos a su remision (12 pares).
+  APLICADOS en el servidor el 2026-12-20: 33 = 223/223/223 y 34 (6 cargos); la lectura posterior da 0 CORREGIR y 33 REVISAR. Resultado 4 recibido.
+  Script 35 (12 pares: mueve 134 articulos, borra 61 repetidos de B00030431) con lectura y reversa, probado con respaldo de agosto mas datos simulados.
+  APLICADO en el servidor el 2026-12-20 (bitacora segun el usuario: 33 = 223, 34 = 6 + 1 abono, 35 = 134 + 61 + 24). Fuera del 35, esperan a la contadora: B00028938/40/41/42, B00030442, B00030360 y B00028903.
 - **Remisiones, lista: totales de la seleccionada** (subtotal, descuento, IVA, TOTAL) debajo del detalle (TNoEdit), sumados de los articulos;
   TOTAL en rojo si no es igual al Importe. Compila; falta probar en monitor de 1024.
+- **Remisiones, Subtotal = el de SIA** (RemisionSubtotalLinea, ModImprimeRemision.prg): lista, edicion y PDF suman la columna SUBTOTAL del ticket en
+  vez de cantidad * precio; 1,466 de 5,140 remisiones de MOEL mostraban hasta 3.21 de diferencia contra el Total. Total e IVA no cambian. Compila; falta probar (B00030825 = 6,515.32).
 - **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
   causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
 
