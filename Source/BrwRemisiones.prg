@@ -8073,11 +8073,13 @@ METHOD FiltroRemisiones( lConEstado ) CLASS TFormRemisiones
    // buscan como el folio B00035678 en TODAS las fechas, sin el estado ni el
    // vendedor de los combos. Antes solo dentro del periodo (7 dias) y la remision
    // de otra fecha no aparecia. El vendedor con PIN sigue viendo solo las suyas.
+   // El folio del ticket de SIA (folio_venta) ya no entra en la busqueda: solo
+   // datos de la remision (2026-12-20).
    cFolio := Rem_FolioBuscado( ::oED_Buscar:Value )
    IF ! Empty( cFolio )
       cWhere := AppData:oMySQLMain:BuildSQLSt( "master.id_empresa=?" + ;
-                   " AND ( master.folio_remision=? OR master.folio_venta=? )", ;
-                   AppData:cIDCompany, cFolio, hb_NToS( Val( SubStr( cFolio, 2 ) ) ) )
+                   " AND master.folio_remision=?", ;
+                   AppData:cIDCompany, cFolio )
       cVendUsuario := Rem_VendedorDelUsuario()
       IF ! Empty( cVendUsuario )
          cWhere += AppData:oMySQLMain:BuildSQLSt( " AND TRIM(master.id_vendedor) IN (?,?)", ;
@@ -8134,8 +8136,8 @@ METHOD FiltroRemisiones( lConEstado ) CLASS TFormRemisiones
       cLike  := "%" + cBuscar + "%"
       cWhere += AppData:oMySQLMain:BuildSQLSt( ;
                    " AND ( master.nom_cliente LIKE ? OR master.rfc_cliente LIKE ? " + ;
-                   "OR master.folio_remision LIKE ? OR master.folio_venta LIKE ? )", ;
-                   cLike, cLike, cLike, cLike )
+                   "OR master.folio_remision LIKE ? )", ;
+                   cLike, cLike, cLike )
    ENDIF
 
 RETURN cWhere
