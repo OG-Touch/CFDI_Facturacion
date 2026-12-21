@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-18. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-20. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -323,6 +323,13 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 3. Script 32 (vista previa, aplicar, COMMIT) y enseguida el sustituto de B00047395 (Cobranza PPD, B00046224, pago 11).
 4. Sustituto de B00047392 (Cobranza PPD, B00046730): anterior 7,081.82, insoluto 0.00.
 5. Ya timbrados los sustitutos, cancelar B00047395 y B00047392 con motivo 01. Si quedan en proceso, solo consultar.
+**Hecho 2026-12-20 en el servidor de MOEL (exe nuevo):** script 32 aplicado con COMMIT (pago 11: abono 990 CANCELADO,
+B00046475 regresa a 3,454.22, B00046224 en 0). Sustituto **B00047946** (21eab885-9f2b-47da-abfe-01dab2f55254) timbrado
+y **B00047395 cancelado** motivo 01. Sustituto **B00047947** (pago 9, B00046730 7,081.82 → 0.00) timbrado y
+**B00047392 cancelado** motivo 01. El PAC respondió "Cancelado ante el SAT"; la consulta de estatus no respondió
+(la ventana ahora lo dice como cancelado confirmado por el PAC, 026eb8a). Confirmar en el verificador del SAT.
+Pendiente: la tarjeta "Complementos sin timbrar" muestra 1 pago (¿el de 49,417.12 de Carlos Gutemberg?).
+Búsqueda de remisiones sin el folio del ticket de SIA (c56a422): compila, va en el siguiente exe.
 Regresar a la versión anterior NO es automático: la actualización nunca baja de versión; hay que copiar el exe viejo en cada PC.
 
 **Servidor hecho** (exe copiado por el usuario; paso 22 aplicado en WINSERVER el 2026-12-05 05:58).
@@ -397,6 +404,7 @@ toda la diferencia entre Cobranza PPD y el diagnóstico 13. Ahora las observacio
   doble cargo). Revisar con MOEL posibles duplicados entre cajas: B00030105/B00030106 y B00030123/B00030125.
 
 ## 1c. REP sustituto con relación 04 — MOEL (B00047392, Catalina Gálvez, factura B00046730)
+**TERMINADO 2026-12-20:** B00047946 sustituye a B00047395 y B00047947 a B00047392; los dos originales cancelados (sección 0).
 Mismo pago y mismos abonos de CxC (no se crea otro pago); saldo anterior 7,081.82, insoluto 0.00;
 después cancelar B00047392 con motivo 01 y el UUID del nuevo.
 1. Paso 22 de ModEstructuraBD: `facturas_historico.cfdi_sustituye` — hecho (ff35c40).
