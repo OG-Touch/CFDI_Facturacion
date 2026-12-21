@@ -151,6 +151,14 @@ FUNCTION MostrarResultadoCancelacion( hRes, cFolio, cUUID, cAcuse )
       RETURN NIL
    ENDIF
 
+   // 202: el PAC ya confirmo la cancelacion. La consulta de estatus del SAT es
+   // aparte y suele tardar minutos en reflejarla (o no responde): no mostrar
+   // "no fue posible consultar" ni "vigente" como si algo hubiera fallado.
+   IF nResult == 202 .AND. !( "CANCEL" $ Upper( cEstado ) )
+      cEstado := "Cancelado (confirmado por el PAC). La consulta del SAT puede tardar " + ;
+                 "unos minutos en mostrarlo."
+   ENDIF
+
    IF nResult == 202 .OR. nResult == 201
       AAdd( aHecho, { "Folio", cFolio, "V" } )
       AAdd( aHecho, { "UUID", cUUID } )
