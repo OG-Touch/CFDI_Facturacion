@@ -123,7 +123,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Caso B00047376 (PUE, 02/12/2026, 53,767.96, sin cargo en CxC): la contadora ya hizo la NC (17-dic).
 - **Pago 94 (Carlos Gutemberg, 49,417.12, 17-dic):** NC B00047791 (2,600.90, pronto pago) a B00047313/25/26 grabada
   antes que los abonos; complemento B00047796 generado con saldo anterior = pagado e insoluto 0 (correcto). Se le
-  dijo que ya lo puede timbrar; falta confirmar que lo timbró. Ella creía que la NC no se restaba.
+  dijo que ya lo puede timbrar; **TIMBRADO** (20a86860-…, visto en el servidor el 21-dic). Ella creía que la NC no se restaba.
 - **NC después del pago (d4c51bf, compila):** con MENOS_NC el complemento resta las NC aplicadas después de registrar
   el pago (antes solo el sustituto). Falta probar en pruebas: factura 1,000, pago 900 sin timbrar, NC 100, generar
   complemento → anterior 900, pagado 900, insoluto 0; y un pago sin NC igual que antes.
@@ -334,8 +334,9 @@ y **B00047395 cancelado** motivo 01. Sustituto **B00047947** (9c370744-c341-459f
 **B00047392 cancelado** motivo 01 (20:50, verificado: X/X en facturas_historico). El PAC respondió "Cancelado ante el SAT"; la consulta de estatus no respondió
 (la ventana ahora lo dice como cancelado confirmado por el PAC, 026eb8a). Confirmar en el verificador del SAT.
 Pendiente: la tarjeta "Complementos sin timbrar" es el **pago 3** (FREEMAN NEPHTALI NUCAMENDI AVENDAÑO, 05/11/2026, 4,045.37,
-REP B00046844 del 18/11 sin timbrar, factura B00046819), no el de Carlos Gutemberg. **No timbrar** hasta revisar si ya hay
-otro REP timbrado o si fue prueba (consultas ya corridas en el servidor, falta ver los resultados).
+REP B00046844 del 18/11 sin timbrar, factura B00046819), no el de Carlos Gutemberg. Revisado 21-dic: no hay otro REP en el
+sistema; la factura es del 17/11 y el pago dice 05/11 (antes de la factura). **No timbrar** hasta que la contadora confirme
+si se pagó y en qué fecha.
 Búsqueda de remisiones sin el folio del ticket de SIA (c56a422): compila, va en el siguiente exe.
 Regresar a la versión anterior NO es automático: la actualización nunca baja de versión; hay que copiar el exe viejo en cada PC.
 
