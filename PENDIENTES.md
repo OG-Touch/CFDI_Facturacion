@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-20. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-21. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -292,6 +292,11 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
   causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
 
+## 0m. 2026-12-21 — OG: CFDI40218 al timbrar la global de tickets (2b293d0)
+- La global con tickets con y sin IVA no llevaba el traslado 0% en el comprobante (mismo defecto de la papelería, 50c3eb5).
+  Corregido en Mod_Cfdi40 (SW) y Mod_VirtualXML_OG. **El cliente ya timbró con la corrección.**
+- Falta: saber por qué hay tickets sin IVA en esa global (¿tasa 0 real o ticket mal grabado?) y llevar el exe a los demás OG.
+
 ## 0j. 2026-12-18 — El Mesón: tickets de clientes también en la factura global (fce6267, compila)
 - **Causa:** "Timbrar varias" no marcaba el ticket en `mesas_historico` (tot_facturado); además facturas en partes, centavos
   y público en general con ticket. Ahora una y varias lo marcan (`ActualizaMesasTimbrado`), con aviso si no se pudo, y la
@@ -328,7 +333,9 @@ B00046475 regresa a 3,454.22, B00046224 en 0). Sustituto **B00047946** (21eab885
 y **B00047395 cancelado** motivo 01. Sustituto **B00047947** (9c370744-c341-459f-814a-da467c313b05, pago 9, B00046730 7,081.82 → 0.00) timbrado y
 **B00047392 cancelado** motivo 01 (20:50, verificado: X/X en facturas_historico). El PAC respondió "Cancelado ante el SAT"; la consulta de estatus no respondió
 (la ventana ahora lo dice como cancelado confirmado por el PAC, 026eb8a). Confirmar en el verificador del SAT.
-Pendiente: la tarjeta "Complementos sin timbrar" muestra 1 pago (¿el de 49,417.12 de Carlos Gutemberg?).
+Pendiente: la tarjeta "Complementos sin timbrar" es el **pago 3** (FREEMAN NEPHTALI NUCAMENDI AVENDAÑO, 05/11/2026, 4,045.37,
+REP B00046844 del 18/11 sin timbrar, factura B00046819), no el de Carlos Gutemberg. **No timbrar** hasta revisar si ya hay
+otro REP timbrado o si fue prueba (consultas ya corridas en el servidor, falta ver los resultados).
 Búsqueda de remisiones sin el folio del ticket de SIA (c56a422): compila, va en el siguiente exe.
 Regresar a la versión anterior NO es automático: la actualización nunca baja de versión; hay que copiar el exe viejo en cada PC.
 
