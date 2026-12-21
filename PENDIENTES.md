@@ -325,8 +325,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 5. Ya timbrados los sustitutos, cancelar B00047395 y B00047392 con motivo 01. Si quedan en proceso, solo consultar.
 **Hecho 2026-12-20 en el servidor de MOEL (exe nuevo):** script 32 aplicado con COMMIT (pago 11: abono 990 CANCELADO,
 B00046475 regresa a 3,454.22, B00046224 en 0). Sustituto **B00047946** (21eab885-9f2b-47da-abfe-01dab2f55254) timbrado
-y **B00047395 cancelado** motivo 01. Sustituto **B00047947** (pago 9, B00046730 7,081.82 → 0.00) timbrado y
-**B00047392 cancelado** motivo 01. El PAC respondió "Cancelado ante el SAT"; la consulta de estatus no respondió
+y **B00047395 cancelado** motivo 01. Sustituto **B00047947** (9c370744-c341-459f-814a-da467c313b05, pago 9, B00046730 7,081.82 → 0.00) timbrado y
+**B00047392 cancelado** motivo 01 (20:50, verificado: X/X en facturas_historico). El PAC respondió "Cancelado ante el SAT"; la consulta de estatus no respondió
 (la ventana ahora lo dice como cancelado confirmado por el PAC, 026eb8a). Confirmar en el verificador del SAT.
 Pendiente: la tarjeta "Complementos sin timbrar" muestra 1 pago (¿el de 49,417.12 de Carlos Gutemberg?).
 Búsqueda de remisiones sin el folio del ticket de SIA (c56a422): compila, va en el siguiente exe.
