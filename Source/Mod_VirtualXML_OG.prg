@@ -645,7 +645,7 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
 /*-----------------------------------------------------------------------------------------------*/
   LOCAL cString,nTotalIVA,nPosDecimal,cSubTotal,cSQLQuery,cTipoSoftware,cDescrip,lHowChr
   LOCAL cID_NombreSAT,cID_UnidadSAT,nHowChr,nLenChr,cObjetoImp,nTotalBaseIVA,cDescuento
-  LOCAL cItemSinSAT,nImporteConcepto
+  LOCAL cItemSinSAT,nImporteConcepto,nTotalBaseCero,lHayTasaCero
 
   cSQLQuery:= "SELECT tipo_factura FROM cat_empresas WHERE "+;
               "id_empresa='" + AppData:cIDCompany + "'"
@@ -653,6 +653,8 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
 
   nTotalIVA:= 0
   nTotalBaseIVA:= 0
+  nTotalBaseCero:= 0     // Base de los conceptos a tasa 0 (tickets sin IVA)
+  lHayTasaCero:= .F.
   nImporteConcepto:= 0
   cItemSinSAT:= ""
   lHowChr:= .F.
@@ -724,7 +726,8 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
             '0.160000', ;
             AllTrim(Str(::oSQLDetalleMain:iva_importe,15,2)) )
      ELSE
-        nTotalBaseIVA   += ::oSQLDetalleMain:subtotal
+        nTotalBaseCero  += Val( AllTrim(Str(::oSQLDetalleMain:subtotal,15,2)) )
+        lHayTasaCero    := .T.
         IF ::oSQLDetalleMain:descuento > 0
            cDescuento:= AllTrim(Str(::oSQLDetalleMain:descuento,15,2))
         ELSE
@@ -762,6 +765,12 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
          '0.160000', ; /* TasaOCuota */
          Numero2String(::oSQLHistorico:iva,2), ;/* Importe */
          Numero2String(nTotalBaseIVA) ) /* Base */
+     // Tickets sin IVA en la misma global: su propio traslado a tasa 0; antes
+     // su base se sumaba al 16% y el SAT rechaza con CFDI40218 (2026-12-21).
+     IF lHayTasaCero
+        VXML_AddTraslado_cfdi40(hPtrXML,;
+            '002', 'Tasa', '0.000000', '0.00', Numero2String(nTotalBaseCero) )
+     ENDIF
   ELSE
      VXML_SetImpuestosInfo_cfdi40(hPtrXML,'0.00',"") /* TotalImpuestosTrasladados=" */
 
@@ -770,7 +779,7 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
          'Tasa', ;     /* TipoFactor */
          '0.000000', ; /* TasaOCuota */
          '0.00', ;    /* Importe */
-         Numero2String(nTotalBaseIVA) ) /* Base */
+         Numero2String(nTotalBaseCero) ) /* Base */
   ENDIF
 
   RETURN NIL

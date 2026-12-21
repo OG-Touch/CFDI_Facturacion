@@ -1324,6 +1324,7 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
 /*-----------------------------------------------------------------------------------------------*/
   LOCAL cString,nTotalIVA,nPosDecimal,cSubTotal,cSQLQuery,cTipoSoftware,cDescrip
   LOCAL cID_NombreSAT, cID_UnidadSAT,nHowChr,nLenChr,cObjetoImp,nTotalBaseIVA,nTotalSinIVA
+  LOCAL nTotalBaseCero,lHayTasaCero,nBaseCero
 
   cSQLQuery:= "SELECT tipo_factura FROM cat_empresas WHERE "+;
               "id_empresa='" + AppData:cIDCompany + "'"
@@ -1332,6 +1333,8 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
   nTotalIVA:= 0
   nTotalBaseIVA:= 0
   nTotalSinIVA:= 0
+  nTotalBaseCero:= 0     // Base de los conceptos a tasa 0 (tickets sin IVA)
+  lHayTasaCero:= .F.
   ::oSQLDetalleMain:GoTop()
   cItemSinSAT:= ""
   lHowChr:= .F.
@@ -1426,6 +1429,10 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
         OXML_Nodo(hNode, "cfdi:Conceptos/cfdi:Concepto/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", cString, "")
      ELSE
         nTotalSinIVA+= ::oSQLDetalleMain:total
+        // OG graba subtotal_coniva en 0 en algunos renglones sin IVA: usar subtotal.
+        nBaseCero:= IF( ::oSQLDetalleMain:subtotal_coniva>0, ::oSQLDetalleMain:subtotal_coniva, ::oSQLDetalleMain:subtotal )
+        nTotalBaseCero+= Val( AllTrim(Str(nBaseCero,15,2)) )
+        lHayTasaCero:= .T.
         IF ::oSQLDetalleMain:descuento>0
            cString:= "ClaveProdServ="   +TextoCFDI(::oSQLDetalleMain:clave_sat)+"|"+ ;
                      "NoIdentificacion="+TextoCFDI(::oSQLDetalleMain:id_item)+"|"+ ;
@@ -1450,7 +1457,7 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
         ENDIF
         OXML_Nodo(hNode, "cfdi:Conceptos/cfdi:Concepto", cString, "")
 
-        cString:= "Base="+ AllTrim(Str(::oSQLDetalleMain:subtotal_coniva,15,2)) + " | "+;
+        cString:= "Base="+ AllTrim(Str(nBaseCero,15,2)) + " | "+;
                   "Impuesto=002 | "+;
                   "TipoFactor= Tasa | "+;
                   "TasaOCuota=0.000000 | "+;
@@ -1470,6 +1477,16 @@ STATIC FUNCTION ConceptosCfdiGlobal(Self)
                "TasaOCuota=0.160000" + " | "+;
                "Importe=" + Numero2String(::oSQLHistorico:iva,2)
      OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", cString, "")
+     // Tickets sin IVA en la misma global: su propio traslado a tasa 0 en el
+     // comprobante; si falta, el SAT rechaza con CFDI40218 (OG, 2026-12-21).
+     IF lHayTasaCero
+        cString:= "Base="+Numero2String(nTotalBaseCero)+ " | "+;
+                  "Impuesto=002"        + " | "+;
+                  "TipoFactor=Tasa"     + " | "+;
+                  "TasaOCuota=0.000000" + " | "+;
+                  "Importe=0.00"
+        OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", cString, "")
+     ENDIF
   ELSE
      cString:= "TotalImpuestosTrasladados=0.0"
      hNode:= OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Impuestos",cString,"")
