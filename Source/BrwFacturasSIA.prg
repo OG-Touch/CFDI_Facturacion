@@ -1852,14 +1852,17 @@ RETURN NIL
 METHOD Cancelar_Folio( oSender ) CLASS TFormFacturaSIA
 
    IF ::oSQLHistorico:estatus == "C"
-      IF PreguntaGrande( "DESEA VOLVER ACTIVAR LA FACTURA?", "CANCELACION" )
+      IF PreguntaGrandeNo( "¿Reactivar el folio interno " + AllTrim( hb_ValToStr( ::oSQLHistorico:FOLIO_FACTURA ) ) + "?" + CRLF + CRLF + ;
+                             "Solo cambia el estatus en el sistema (de C a A).", "Reactivar folio interno" )
          ::oSQLHistorico:Edit()
          ::oSQLHistorico:estatus := "A"
          ::oSQLHistorico:Update()
          ::oBrwFacturasMod:RefreshCurrent()
       ENDIF
    ELSE
-      IF PreguntaGrande( "DESEA CANCELAR LA FACTURA?", "CANCELACION" )
+      IF PreguntaGrandeNo( "¿Cancelar el folio interno " + AllTrim( hb_ValToStr( ::oSQLHistorico:FOLIO_FACTURA ) ) + "?" + CRLF + CRLF + ;
+                             "Solo cambia el estatus en el sistema; NO cancela el CFDI ante el SAT." + CRLF + ;
+                             "Para cancelar ante el SAT use Cancelar CFDI.", "Cancelar folio interno" )
          ::oSQLHistorico:Edit()
          ::oSQLHistorico:estatus := "C"
          ::oSQLHistorico:Update()
