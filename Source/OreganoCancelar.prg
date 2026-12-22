@@ -176,9 +176,13 @@ FUNCTION MostrarResultadoCancelacion( hRes, cFolio, cUUID, cAcuse )
 
    DO CASE
    CASE nResult == 202
-      IF HB_ISCHAR( cAcuse ) .AND. !Empty( cAcuse )
+      IF HB_ISCHAR( cAcuse ) .AND. !Empty( cAcuse ) .AND. hb_FileExists( cAcuse ) .AND. hb_FSize( cAcuse ) > 0
          AAdd( aHecho, "" )
          AAdd( aHecho, "Acuse guardado en: " + cAcuse )
+      ELSE
+         AAdd( aHecho, "" )
+         AAdd( aHecho, "No se pudo descargar el acuse del PAC. La cancelación sí quedó; " + ;
+                       "el acuse se puede bajar después del portal del PAC." )
       ENDIF
       Do( "RESULTADOACCION", "Cancelación exitosa: CFDI " + cFolio, aHecho )
    CASE nResult == 201
@@ -231,7 +235,7 @@ FUNCTION CancelarUUID_PAC( cUUID, cMotivo, cFolioSust, cRFCReceptor, nTotal, cFi
                           cRFCReceptor, nTotal, cFileLog, cAcuseXML )
    ELSE
       hRes := CancelarVXML( hEmpresa, cProveedor, cUUID, cMotivo, cFolioSust, ;
-                            cRFCReceptor, nTotal, cFileLog )
+                            cRFCReceptor, nTotal, cFileLog, cAcuseXML )
    ENDIF
 
    IF hRes[ "resultado" ] == 201
@@ -246,7 +250,7 @@ FUNCTION CancelarUUID_PAC( cUUID, cMotivo, cFolioSust, cRFCReceptor, nTotal, cFi
    RETURN hRes
 
 //------------------------------------------------------------------------------
-STATIC FUNCTION CancelarVXML( hEmpresa, cProveedor, cUUID, cMotivo, cFolioSust, cRFCReceptor, nTotal, cFileLog )
+STATIC FUNCTION CancelarVXML( hEmpresa, cProveedor, cUUID, cMotivo, cFolioSust, cRFCReceptor, nTotal, cFileLog, cAcuseXML )
    LOCAL hRes := { "resultado" => -3, "mensaje" => "", "estado" => "", "pac" => "VirtualXML" }
    LOCAL cRFC_Emisor, cCer, cKey, cPass, cUser, cUserDemo, nPos, cFileIni, nResult, nEstado
 
@@ -269,6 +273,17 @@ STATIC FUNCTION CancelarVXML( hEmpresa, cProveedor, cUUID, cMotivo, cFolioSust, 
                                        cCer, cKey, cPass, cUserDemo, cFileIni, cFileLog )
    ENDIF
    nEstado := VXML_ConsultaEstadoCFDI( cRFC_Emisor, cRFCReceptor, AllTrim( Str( nTotal ) ), cUUID, cFileLog )
+
+   // Con 202 se descarga el acuse del PAC (VXML_x86.dll sep-2026). Si falla, la cancelacion
+   // sigue valida: solo no queda el archivo (MostrarResultadoCancelacion lo avisa).
+   IF nResult == 202 .AND. HB_ISCHAR( cAcuseXML ) .AND. !Empty( cAcuseXML )
+      TRY
+         VXML_RecuperaAcuseCancelacion( cUser, cRFC_Emisor, cUUID, ;
+                                        hb_FNameExtSet( cFileLog, "" ) + "_ACUSE.INI", ;
+                                        cAcuseXML, cFileLog, "" )
+      CATCH
+      END TRY
+   ENDIF
 
    hRes[ "resultado" ] := nResult
    hRes[ "estado" ]    := CancelarEstado( nEstado )

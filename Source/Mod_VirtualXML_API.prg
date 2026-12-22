@@ -75,6 +75,7 @@ typedef void  ( __cdecl * __VXML_CartaPorte31AddFiguraTransporteTiposFiguraParte
 
 typedef void ( __cdecl * __VXML_ConsultaEstadoCFDI ) ( LPSTR RFCEmisor, LPSTR RFCReceptor, LPSTR Total, LPSTR UUID, LPSTR OutLog );
 typedef long ( __cdecl * __VXML_CancelaCFDI2022 ) ( LPSTR szUsuario, LPSTR szRfcEmisor, LPSTR szMotivo, LPSTR szUuid, LPSTR szFolioSust, LPSTR szCert, LPSTR szKey, LPSTR szPwd, LPSTR szServer, LPSTR szResult, LPSTR szLog );
+typedef long ( __cdecl * __VXML_RecuperaAcuseCancelacion ) ( LPSTR szUsuario, LPSTR szRfcEmisor, LPSTR szUuid, LPSTR szResult, LPSTR szXMLAcuse, LPSTR szLog, LPSTR szReserved );
 typedef void ( __cdecl * __VXML_AddConceptoRetencion_Cfdi40 ) ( long hXml, LPSTR Base, LPSTR Impuesto, LPSTR TipoFactor, LPSTR TasaOCuota, LPSTR Importe );
 typedef void ( __cdecl * __VXML_SetLeyendasFiscales10 ) ( long hXml, LPSTR DisposicionFiscal, LPSTR Norma, LPSTR TextoLeyenda );
 typedef void ( __cdecl * __VXML_ConsultaEstadoCFDI ) ( LPSTR RFCEmisor, LPSTR RFCReceptor, LPSTR Total, LPSTR UUID, LPSTR OutLog );
@@ -146,6 +147,28 @@ HB_FUNC ( VXML_CANCELACFDI2022 )
    hLib = LoadLibrary( "VXML_x86.dll" );
    VXML_CancelaCFDI2022 = (__VXML_CancelaCFDI2022) GetProcAddress(hLib, "VXML_CancelaCFDI2022");
    hb_retnl( VXML_CancelaCFDI2022((LPSTR) hb_parc(1), (LPSTR) hb_parc(2), (LPSTR) hb_parc(3), (LPSTR) hb_parc(4), (LPSTR) hb_parc(5), (LPSTR) hb_parc(6), (LPSTR) hb_parc(7), (LPSTR) hb_parc(8), (LPSTR) hb_parc(9), (LPSTR) hb_parc(10), (LPSTR) hb_parc(11)));
+}
+
+// Descarga el acuse de una cancelacion ya hecha (despues del 202) y lo deja en szXMLAcuse.
+// Parametros: usuario PAC, RFC emisor, UUID, archivo de resultado (.INI), archivo del acuse (.XML),
+// bitacora, reservado (""). Si la DLL no trae la funcion regresa -1 (no truena: el acuse es opcional).
+HB_FUNC ( VXML_RECUPERAACUSECANCELACION )
+{
+   HINSTANCE hLib;
+   __VXML_RecuperaAcuseCancelacion VXML_RecuperaAcuseCancelacion;
+   hLib = LoadLibrary( "VXML_x86.dll" );
+   if( hLib == NULL )
+   {
+      hb_retnl( -1 );
+      return;
+   }
+   VXML_RecuperaAcuseCancelacion = (__VXML_RecuperaAcuseCancelacion) GetProcAddress(hLib, "VXML_RecuperaAcuseCancelacion");
+   if( VXML_RecuperaAcuseCancelacion == NULL )
+   {
+      hb_retnl( -1 );
+      return;
+   }
+   hb_retnl( VXML_RecuperaAcuseCancelacion((LPSTR) hb_parcx(1), (LPSTR) hb_parcx(2), (LPSTR) hb_parcx(3), (LPSTR) hb_parcx(4), (LPSTR) hb_parcx(5), (LPSTR) hb_parcx(6), (LPSTR) hb_parcx(7)) );
 }
 
 HB_FUNC ( VXML_SETLEYENDASFISCALES10 )
