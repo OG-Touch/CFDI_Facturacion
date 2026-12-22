@@ -451,7 +451,7 @@ después cancelar B00047392 con motivo 01 y el UUID del nuevo.
    Confirmar el resultado de la prueba del paso 4 (pago nuevo → sustituto → timbrar → cancelar el original con motivo 01,
    el saldo no cambia). El bloqueo de producción ya se quitó
    (17-dic). La prueba pasó el 18-dic: ya se puede instalar en MOEL (sección 0).
-6. Pendiente menor: la pregunta del sustituto dice "saldos corregidos por las NC" aunque la empresa esté en TOTAL.
+6. Hecho (f40e584): la pregunta del sustituto dice "saldos corregidos por las NC" solo con MENOS_NC; con TOTAL, "los mismos saldos".
 7. **Cobranza PPD — hecho (3878ea1, 103a9f7, 18-dic):** botón "REP sustituto" y botones en dos renglones; panel "Pagos de la
    factura" abajo de la lista (pago, forma, aplicado, estado del complemento, REP y UUID) con Generar complemento, Timbrar
    complemento, REP sustituto, Ver REP y Detalle del pago sobre el pago elegido. La generación está en
