@@ -674,7 +674,7 @@ STATIC FUNCTION CrearConceptos( Self )
    LOCAL cID_NombreSAT,cID_UnidadSAT,nHowChr,nLenChr,nTotalDocto,nTotalISR,nTotalBase
    LOCAL nTotalBaseIVA,nTasaIVA,nSubTotalCFDI,cObjetoImp,cDescuento,cClaveProdServ,cTipoFactor
    LOCAL cCantidad,cClaveUnidad,cDescripcion,cUnidad,cValorUnitario,cImporte,cBase,cImpuesto
-   LOCAL cTasaOCuota,nImporteConcepto,cNoIdentificacion,nTotalSinIVA,lHaySinIVA
+   LOCAL cTasaOCuota,nImporteConcepto,cNoIdentificacion,nTotalSinIVA,lHaySinIVA,lImporteCero
    LOCAL cClaveSAT,cUnidadSAT,cNombreItem,cIdItem,cUnidadItem
    LOCAL nIVAPorciento
    LOCAL cArticulo
@@ -856,6 +856,13 @@ STATIC FUNCTION CrearConceptos( Self )
 
       ENDIF
 
+      // Renglon sin IVA con importe 0 (articulo con precio cero en el ticket de SIA): el SAT
+      // no acepta Traslado con Base 0 (CFDI40174). Va con ObjetoImp 01 y sin traslado (2026-12-21).
+      lImporteCero := ( ::oSQLDetalleMain:iva_importe <= 0 .AND. Round( ::oSQLDetalleMain:subtotal, 2 ) <= 0 )
+      IF lImporteCero
+         cObjetoImp := '01'
+      ENDIF
+
       VXml_AddConcepto_cfdi40( hPtrXML, ;
                                cClaveProdServ, ;
                                cNoIdentificacion, ;
@@ -941,7 +948,7 @@ STATIC FUNCTION CrearConceptos( Self )
                                           cTasaOCuota, ;
                                           cImporte )
 
-      ELSE
+      ELSEIF ! lImporteCero
 
          nTotalSinIVA += ::oSQLDetalleMain:subtotal
          lHaySinIVA := .T.
