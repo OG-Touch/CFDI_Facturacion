@@ -292,6 +292,14 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
   causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
 
+## 0o. 2026-12-22 — OG: Timbrar y apagar desatendido (e9a0959)
+- Con "Timbrar y apagar" ningún mensaje espera Aceptar: siempre va por Timbrar varias (también con una factura), la ventana
+  grande / MsgBoxOG / MsgMemo se anotan en `OG_TIMBRAR_VARIAS.log`, y un timer cierra los MsgStop/MsgYesNo de Windows
+  (las preguntas quedan en No: p. ej. fecha de más de 70 h → no se timbra). Error a media corrida: al log y se apaga igual.
+- En ambiente de pruebas del PAC no apaga la PC (aviso al final).
+- **El usuario lo pone en producción la noche del 22-dic** (globales). Falta: su comentario; revisar el log al día siguiente
+  si hubo rojos.
+
 ## 0n. 2026-12-21 — MOEL timbra con SW Sapiens; precio cero; acuse VirtualXML
 - **MOEL se quedó sin timbres de VirtualPAC** (no los ha comprado) y **ya timbra con SW**: la primera factura timbró bien.
   La lista de paquetes de timbres es el artifact "Paquetes de timbres CFDI — Orégano Software" (claude.ai, 24-nov), no una tabla.
