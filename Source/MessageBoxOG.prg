@@ -28,6 +28,11 @@ FUNCTION MsgBoxOG( cTexto, cMessage, cTitulo, cYesNoOk, lDesktop, lTemporizador)
   ELSE
      lTimer:= lTemporizador
   ENDIF
+  // Timbrado desatendido ("Timbrar y apagar" de OG): sin ventana, al log.
+  IF TimbrarDesatendido()
+     LogDesatendido( cTitulo, { cTexto, cMessage } )
+     RETURN .F.
+  ENDIF
   WITH OBJECT oMsgForm:= TFormMessageBox():New()
        :oTimerDlg:lEnabled:= .F.
        IF cTitulo==NIL

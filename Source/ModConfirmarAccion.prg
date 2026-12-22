@@ -294,6 +294,11 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
    IF ! HB_ISARRAY( aLineas )
       aLineas := {}
    ENDIF
+   // Timbrado desatendido ("Timbrar y apagar" de OG): no se espera Aceptar; se anota en el log.
+   IF TimbrarDesatendido()
+      LogDesatendido( cTitulo, { aLineas, aPendiente } )
+      RETURN .F.
+   ENDIF
    // lEnterNo: Enter = boton de cancelar, sin el aviso de accion irreversible.
    lEnterNo := HB_ISLOGICAL( lEnterNo ) .AND. lEnterNo .AND. HB_ISCHAR( cTextoCancelar )
 

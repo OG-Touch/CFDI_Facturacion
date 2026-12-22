@@ -9634,7 +9634,9 @@ METHOD TimbrarFactura(nApagar) CLASS TFormFacturasOG
 
    // Timbrar varias: con "Timbrar y apagar" la ventana de avance se cierra sola.
    AppData:lApagarPC:= ( nApagar == 2 )
-   IF Len( ::oBrwFacturasMod:aSelected ) > 1
+   // Con "Timbrar y apagar" siempre por Timbrar varias (aunque sea una): esa ventana se cierra
+   // sola y los mensajes no esperan Aceptar (TimbrarDesatendido).
+   IF Len( ::oBrwFacturasMod:aSelected ) > 1 .OR. nApagar == 2
       ::Timbrar_Varias_VirtualXML()
    ELSE
       ::Timbrar_VirtualXML()
@@ -13638,13 +13640,18 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
    LOCAL lTimbrado,oSQLRecno,cSQLQuery,lVs40,cField_XML,lExistePath,nPos,cFileTmp,Handle
    LOCAL nRecordCurrent,lCodigoPostal,nRecord,lNoSeTimbro,cCommand,aSelected,nLenSelected
    LOCAL nOk := 0, nTotalOk := 0, aFallas := {}, lSilencioAnt, oErr, hAv
-   LOCAL cAvisoMesa := "", cSinMarcar := ""
+   LOCAL cAvisoMesa := "", cSinMarcar := "", lFatal := .F.
 
    // La seleccion se copia una sola vez, antes de todo: aSelected del browse se
    // arma cada vez que se lee y, al moverse el registro (la confirmacion recorre
    // las facturas), se queda solo con el renglon actual.
    aSelected:= AClone(::oBrwFacturasMod:aSelected)
    nLenSelected:= Len( aSelected )
+   // "Timbrar y apagar" con una sola factura sin marcar: la del renglon actual.
+   IF nLenSelected == 0 .AND. ::oBrwFacturasMod:oDataSet:RecCount() > 0
+      aSelected:= { ::oSQLHistorico:RecNo() }
+      nLenSelected:= 1
+   ENDIF
 
    Wait_On("Localizando carpeta de XMLs..")
    cSQLQuery:= "SELECT path_filexml FROM cat_empresas WHERE id_empresa='" + AppData:cIdCompany + "'"
@@ -13681,6 +13688,10 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
       ENDIF
       OG_LogVarias( "Timbrar varias: " + AllTrim( Str( nLenSelected ) ) + " seleccionadas" )
       lSilencioAnt := TimbrarSilencioso( .T. )
+      IF AppData:lApagarPC == .T.
+         OG_LogVarias( "Timbrar y apagar: desatendido (los mensajes se anotan aqui y se cierran solos)" )
+         DesatendidoIniciar()
+      ENDIF
       TRY
       FOR nRecord:= 1 TO nLenSelected
           IF ! OG_IrAFactura( ::oSQLHistorico, aSelected[nRecord], hAv[ "filas" ][ nRecord ][ 2 ] )
@@ -13738,11 +13749,23 @@ METHOD Timbrar_Varias_VirtualXML( oSender ) CLASS TFormFacturasOG
           ENDIF
       NEXT
       CATCH oErr
+         DesatendidoTerminar()
          OG_AvanceCerrar( hAv )
          TimbrarSilencioso( lSilencioAnt )
          Wait_Off()
-         Eval( ErrorBlock(), oErr )
+         IF AppData:lApagarPC == .T.
+            // Desatendido: se anota y se sigue al apagado; se revisa al dia siguiente.
+            OG_LogVarias( "ERROR, se detuvo el timbrado: " + hb_ValToStr( oErr:description ) + " " + ;
+                          hb_ValToStr( oErr:operation ) )
+            lFatal := .T.
+         ELSE
+            Eval( ErrorBlock(), oErr )
+         ENDIF
       END TRY
+      IF lFatal
+         RETURN Nil
+      ENDIF
+      DesatendidoTerminar()
       TimbrarSilencioso( lSilencioAnt )
       Wait_Off()
       OG_AvanceTerminar( hAv, nOk, nTotalOk, Len( aFallas ), AppData:lApagarPC == .T. )
@@ -13766,6 +13789,16 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD ShutDown_PC( oSender ) CLASS TFormFacturasOG
    LOCAL cCommand
+
+   // En el ambiente de pruebas del PAC no se apaga: asi se prueba "Timbrar y apagar" sin
+   // tocar el codigo. En produccion se apaga como siempre.
+   IF PacEsPruebas()
+      OG_LogVarias( "Ambiente de pruebas: no se apaga la PC" )
+      InfoGrande( "Ambiente de pruebas del PAC: el timbrado terminó y la PC NO se apagó." + CRLF + ;
+                  "En producción se apaga sola. Revise OG_TIMBRAR_VARIAS.log junto al programa.", ;
+                  "Timbrar y apagar (prueba)" )
+      RETURN Nil
+   ENDIF
 
    cCommand:= 'shutdown.exe /s /t 20'
    OpenCommandMsDos(cCommand)

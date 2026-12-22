@@ -251,6 +251,12 @@ Function MsgMemo(cText, cTitle, lEditable)
    Default cTitle    To LT(XA_MSG_WARNING)
    Default lEditable To .F.
 
+   // Timbrado desatendido ("Timbrar y apagar" de OG): sin ventana, al log.
+   IF TimbrarDesatendido()
+      LogDesatendido( cTitle, cText )
+      Return cInitText
+   ENDIF
+
    DEFINE FORM oForm TITLE cTitle OF Application:oActiveform ;
           SIZE 320, 190 BORDERSTYLE bsDIALOG
 

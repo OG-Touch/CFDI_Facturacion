@@ -972,3 +972,131 @@ FUNCTION TimbrarSilencioso( lNuevo )
       s_lTimbrarSilencioso := lNuevo
    ENDIF
    RETURN lAnterior
+
+/*-----------------------------------------------------------------------------------------------*/
+// Timbrado desatendido: "Timbrar y apagar" de OG (timbrar varias en silencio con AppData:lApagarPC).
+// Ningun mensaje debe esperar Aceptar: se anota en OG_TIMBRAR_VARIAS.log y se sigue (2026-12-22).
+FUNCTION TimbrarDesatendido()
+   LOCAL lApagar := .F.
+
+   IF ! s_lTimbrarSilencioso
+      RETURN .F.
+   ENDIF
+   TRY
+      lApagar := ( AppData:lApagarPC == .T. )
+   CATCH
+      lApagar := .F.
+   END TRY
+   RETURN lApagar
+
+/*-----------------------------------------------------------------------------------------------*/
+// Anota en OG_TIMBRAR_VARIAS.log un mensaje que no se mostro (timbrado desatendido).
+FUNCTION LogDesatendido( cTitulo, xTexto )
+   LOCAL cArch := hb_DirBase() + "OG_TIMBRAR_VARIAS.log", nH, cTexto
+
+   cTexto := OXML_DesatTexto( xTexto )
+   cTexto := StrTran( StrTran( cTexto, Chr( 13 ) + Chr( 10 ), " | " ), Chr( 10 ), " | " )
+   nH := IIF( File( cArch ), FOpen( cArch, FO_READWRITE ), FCreate( cArch ) )
+   IF nH != F_ERROR
+      FSeek( nH, 0, FS_END )
+      FWrite( nH, DToC( Date() ) + " " + Time() + "  Mensaje sin mostrar (desatendido): [" + ;
+                  AllTrim( hb_ValToStr( cTitulo ) ) + "] " + AllTrim( cTexto ) + Chr( 13 ) + Chr( 10 ) )
+      FClose( nH )
+   ENDIF
+   RETURN NIL
+
+STATIC FUNCTION OXML_DesatTexto( x )
+   LOCAL cTexto := ""
+
+   IF HB_ISARRAY( x )
+      AEval( x, {| e | cTexto += OXML_DesatTexto( e ) + " " } )
+      RETURN AllTrim( cTexto )
+   ENDIF
+   IF x == NIL
+      RETURN ""
+   ENDIF
+   RETURN hb_ValToStr( x )
+
+/*-----------------------------------------------------------------------------------------------*/
+// DesatendidoIniciar() / DesatendidoTerminar(): mientras dura el timbrado desatendido, cada 2 s
+// busca los mensajes de Windows (MsgStop, MsgInfo, MsgYesNo: ventanas "#32770") de este programa,
+// los anota en el log y los cierra con No / Cancelar / Aceptar (en una pregunta gana el No).
+#pragma BEGINDUMP
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+#include "hbapi.h"
+
+static UINT_PTR s_idDesatendido = 0;
+
+static void DesatLog( HWND hDlg )
+{
+   char szArch[ MAX_PATH + 40 ], szTit[ 256 ], szTxt[ 2048 ];
+   char * p;
+   FILE * f;
+   SYSTEMTIME st;
+
+   GetModuleFileNameA( NULL, szArch, MAX_PATH );
+   p = strrchr( szArch, '\\' );
+   if( p )
+      *( p + 1 ) = 0;
+   strcat( szArch, "OG_TIMBRAR_VARIAS.log" );
+   szTit[ 0 ] = 0;
+   szTxt[ 0 ] = 0;
+   GetWindowTextA( hDlg, szTit, sizeof( szTit ) );
+   GetDlgItemTextA( hDlg, 0xFFFF, szTxt, sizeof( szTxt ) );
+   for( p = szTxt; *p; p++ )
+      if( *p == '\r' || *p == '\n' )
+         *p = ' ';
+   f = fopen( szArch, "ab" );
+   if( f )
+   {
+      GetLocalTime( &st );
+      fprintf( f, "%02d/%02d/%04d %02d:%02d:%02d  Mensaje cerrado solo (desatendido): [%s] %s\r\n",
+               st.wDay, st.wMonth, st.wYear, st.wHour, st.wMinute, st.wSecond, szTit, szTxt );
+      fclose( f );
+   }
+}
+
+static BOOL CALLBACK DesatEnum( HWND hWnd, LPARAM lParam )
+{
+   char szClase[ 32 ];
+   int nId;
+
+   ( void ) lParam;
+   if( IsWindowVisible( hWnd ) && GetClassNameA( hWnd, szClase, sizeof( szClase ) ) &&
+       strcmp( szClase, "#32770" ) == 0 )
+   {
+      if( GetDlgItem( hWnd, IDNO ) )
+         nId = IDNO;
+      else if( GetDlgItem( hWnd, IDCANCEL ) )
+         nId = IDCANCEL;
+      else
+         nId = IDOK;
+      DesatLog( hWnd );
+      PostMessage( hWnd, WM_COMMAND, MAKEWPARAM( nId, BN_CLICKED ), ( LPARAM ) GetDlgItem( hWnd, nId ) );
+   }
+   return TRUE;
+}
+
+static VOID CALLBACK DesatTimer( HWND hWnd, UINT uMsg, UINT_PTR idEvent, DWORD dwTime )
+{
+   ( void ) hWnd; ( void ) uMsg; ( void ) idEvent; ( void ) dwTime;
+   EnumThreadWindows( GetCurrentThreadId(), DesatEnum, 0 );
+}
+
+HB_FUNC( DESATENDIDOINICIAR )
+{
+   if( ! s_idDesatendido )
+      s_idDesatendido = SetTimer( NULL, 0, 2000, DesatTimer );
+}
+
+HB_FUNC( DESATENDIDOTERMINAR )
+{
+   if( s_idDesatendido )
+   {
+      KillTimer( NULL, s_idDesatendido );
+      s_idDesatendido = 0;
+   }
+}
+#pragma ENDDUMP
