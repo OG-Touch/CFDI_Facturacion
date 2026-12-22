@@ -305,8 +305,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   La lista de paquetes de timbres es el artifact "Paquetes de timbres CFDI — Orégano Software" (claude.ai, 24-nov), no una tabla.
 - **B00047793 (Carlos Gutemberg, 26,043.74): CFDI40174** por SKO-10295 con precio $0.00 (Traslado con Base 0). El precio cero
   viene del ticket de SIA (el programador de SIA confirma que hay artículos con precio cero). Corregido (9e1fcf0): renglón en 0
-  va con ObjetoImp 01 sin traslado. **Falta: timbrar B00047793** (si MOEL confirma que va sin cargo). La misma corrección en
-  Mod_VirtualXML_CFDI para los clientes de SIA con VirtualXML: hecha (fa3b852).
+  va con ObjetoImp 01 sin traslado (no bastó: el SAT respondió CFDI40166, ValorUnitario debe ser > 0). Corrección final
+  (f389aa1): el renglón sin IVA con importe 0 **no va en el XML** (SW y VirtualXML); los totales no cambian, el PDF sí lo
+  muestra. **B00047793 timbrada 2026-12-22.**
 - **Aviso de precio cero** al importar un ticket de SIA a la factura (9784096). Falta probar con el ticket de B00047793 sin timbrar.
 - **Acuse de cancelación con VirtualXML** (6bf0503): `VXML_RecuperaAcuseCancelacion` después del 202; el mensaje solo dice
   "Acuse guardado" si el archivo existe. Con SW ya se guardaba (salvo 201 confirmado después). Falta probar en pruebas.
