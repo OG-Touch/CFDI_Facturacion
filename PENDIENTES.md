@@ -148,7 +148,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   otro programa; F2 en RFC (vacío y con parte del nombre) y en Vendedor. Confirmar con MOEL ya con el exe nuevo.
 - **`:Valuea` corregido** (1decbe1, compila): cliente sin lista de precio toma la lista 1 (BrwRemisiones.prg:2461).
   Falta probar: elegir un cliente sin lista de precio; sin error y "Precio cliente" en 1.
-- **Acuse de cancelación con VirtualXML (visto 15-dic, sin corregir):** CancelarVXML no recibe ni guarda el acuse, pero
+- **Acuse de cancelación con VirtualXML (visto 15-dic; HECHO 6bf0503, ver 0n):** CancelarVXML no recibe ni guarda el acuse, pero
   MostrarResultadoCancelacion dice "Acuse guardado en: ..." con un 202. La DLL VXML_x86.dll (sep-2026) sí trae
   `VXML_RecuperaAcuseCancelacion` (7 parámetros); falta el wrapper en Mod_VirtualXML_API.prg y llamarla tras el 202.
 - **Actualización automática en la PC de la contadora (visto 14-dic):** sale "Hay una versión nueva del sistema. Se
@@ -291,6 +291,17 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   vez de cantidad * precio; 1,466 de 5,140 remisiones de MOEL mostraban hasta 3.21 de diferencia contra el Total. Total e IVA no cambian. Compila; falta probar (B00030825 = 6,515.32).
 - **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
   causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
+
+## 0n. 2026-12-21 — MOEL timbra con SW Sapiens; precio cero; acuse VirtualXML
+- **MOEL se quedó sin timbres de VirtualPAC** (no los ha comprado) y **ya timbra con SW**: la primera factura timbró bien.
+  La lista de paquetes de timbres es el artifact "Paquetes de timbres CFDI — Orégano Software" (claude.ai, 24-nov), no una tabla.
+- **B00047793 (Carlos Gutemberg, 26,043.74): CFDI40174** por SKO-10295 con precio $0.00 (Traslado con Base 0). El precio cero
+  viene del ticket de SIA (el programador de SIA confirma que hay artículos con precio cero). Corregido (9e1fcf0): renglón en 0
+  va con ObjetoImp 01 sin traslado. **Falta: timbrar B00047793** (si MOEL confirma que va sin cargo) y la misma corrección en
+  Mod_VirtualXML_CFDI si se vuelve a usar VirtualXML.
+- **Aviso de precio cero** al importar un ticket de SIA a la factura (9784096). Falta probar con el ticket de B00047793 sin timbrar.
+- **Acuse de cancelación con VirtualXML** (6bf0503): `VXML_RecuperaAcuseCancelacion` después del 202; el mensaje solo dice
+  "Acuse guardado" si el archivo existe. Con SW ya se guardaba (salvo 201 confirmado después). Falta probar en pruebas.
 
 ## 0m. 2026-12-21 — OG: CFDI40218 al timbrar la global de tickets (2b293d0)
 - La global con tickets con y sin IVA no llevaba el traslado 0% en el comprobante (mismo defecto de la papelería, 50c3eb5).
