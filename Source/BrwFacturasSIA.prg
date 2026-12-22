@@ -8539,6 +8539,7 @@ METHOD ImportarVentasDeSIA( aSales ) CLASS TFormFacturaSIA
    LOCAL cCaja, nRemision, cQuery, nn, nLenArray,aPartidas,nRec,nLenFields,nField
    LOCAL nIVA, nImporte, nPrecioDescto,nTotalConIVA, nTotalSinIVA,nPosField,cNameField
    LOCAL nPrecioItem, nImporteDescto, nSubTotDescto, nPrecioIVA, nDescuento, cTipoDeIVA
+   LOCAL aPrecioCero := {}, cAvisoCero, nCero
 
    aPartidas:= {}
 
@@ -8596,6 +8597,14 @@ METHOD ImportarVentasDeSIA( aSales ) CLASS TFormFacturaSIA
                    ENDIF
             NEXT nField
             ::oMemDSDetalleSIA:Update()
+            // Articulos con importe 0 en el ticket: se copian tal cual, solo se avisa (2026-12-21).
+            IF Round( ::oMemDSDetalleSIA:importe, 2 ) <= 0
+               AAdd( aPrecioCero, AllTrim( ::oMemDSDetalleSIA:codigo ) + ;
+                                  IIF( ::oMemDSDetalleSIA:FieldExist( "DESCRIPCIO" ), ;
+                                       "  " + HB_OemToAnsi( AllTrim( ::oMemDSDetalleSIA:descripcio ) ), "" ) + ;
+                                  "  (cantidad " + ;
+                                  hb_NToS( ::oMemDSDetalleSIA:cantidad ) + ")" )
+            ENDIF
             AppData:oDbfFacturaD:Skip()
          ENDDO
          Wait_Off()
@@ -8630,6 +8639,18 @@ METHOD ImportarVentasDeSIA( aSales ) CLASS TFormFacturaSIA
    ::SetFocus(.T.)
 
    Wait_Off()
+
+   IF Len( aPrecioCero ) > 0
+      cAvisoCero := "El ticket " + AllTrim( ::oED_FolioVenta:Value ) + " de SIA trae " + ;
+                    IIF( Len( aPrecioCero ) == 1, "un artículo", hb_NToS( Len( aPrecioCero ) ) + " artículos" ) + ;
+                    " con precio $0.00:" + CRLF + CRLF
+      FOR nCero := 1 TO Len( aPrecioCero )
+         cAvisoCero += "   " + aPrecioCero[ nCero ] + CRLF
+      NEXT
+      cAvisoCero += CRLF + "Se copiaron tal cual del ticket. Si van sin cargo, la factura se puede timbrar así. " + ;
+                    "Si les falta el precio, corríjalo en SIA y vuelva a importar el ticket antes de timbrar."
+      AvisoGrande( cAvisoCero, "Artículos con precio cero" )
+   ENDIF
 
 RETURN .T.
 
