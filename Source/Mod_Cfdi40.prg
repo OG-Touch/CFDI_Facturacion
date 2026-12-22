@@ -680,7 +680,7 @@ STATIC FUNCTION CrearConceptosDeCfdi(Self)
   LOCAL cID_NombreSAT, cID_UnidadSAT,nHowChr,nLenChr,nTotalDocto,nTotalISR,nTotalBase
   LOCAL nTotalBaseIVA,nTasaIVA,nSubTotalCFDI,nTotalSinIVA
   LOCAL cClaveSAT,cUnidadSAT,cArticulo
-  LOCAL nImporteIVA16,nBaseTasa0,lHayTasa0
+  LOCAL nImporteIVA16,nBaseTasa0,lHayTasa0,lImporteCero
 
   cSQLQuery:= "SELECT tipo_factura FROM cat_empresas WHERE "+;
               "id_empresa='" + AppData:cIDCompany + "'"
@@ -904,9 +904,14 @@ STATIC FUNCTION CrearConceptosDeCfdi(Self)
         ENDIF
      ELSE
 
+        // Renglon con importe 0 (articulo sin precio): el SAT no acepta Traslado con
+        // Base 0 (CFDI40174). Va con ObjetoImp 01 y sin impuestos (2026-12-21, B00047793).
+        lImporteCero:= ( Round( ::oSQLDetalleMain:subtotal, 2 ) <= 0 )
         nTotalSinIVA+= ::oSQLDetalleMain:total
-        nBaseTasa0  += Round( ::oSQLDetalleMain:subtotal, 2 )   // misma base que el concepto
-        lHayTasa0   := .T.
+        IF !lImporteCero
+           nBaseTasa0  += Round( ::oSQLDetalleMain:subtotal, 2 )   // misma base que el concepto
+           lHayTasa0   := .T.
+        ENDIF
 
         IF ::oSQLDetalleMain:retener_isr>0 .AND. ::oSQLDetalleMain:isr_retenido>0
            cString:= "ClaveProdServ="   +TextoCFDI(::oSQLDetalleMain:clave_sat)+"|"+ ;
@@ -956,15 +961,20 @@ STATIC FUNCTION CrearConceptosDeCfdi(Self)
            ENDIF
         ENDIF
 
+        IF lImporteCero
+           cString:= StrTran( cString, "ObjetoImp=02", "ObjetoImp=01" )
+        ENDIF
         OXML_Nodo(hNode, "cfdi:Conceptos/cfdi:Concepto", cString, "")
 
-        cString:= "Base="+ AllTrim(Str(::oSQLDetalleMain:subtotal,15,2)) + " | "+;
-                  "Impuesto=002 | "+;
-                  "TipoFactor= Tasa | "+;
-                  "TasaOCuota=0.000000 | "+;
-                  "Importe=0.00"
+        IF !lImporteCero
+           cString:= "Base="+ AllTrim(Str(::oSQLDetalleMain:subtotal,15,2)) + " | "+;
+                     "Impuesto=002 | "+;
+                     "TipoFactor= Tasa | "+;
+                     "TasaOCuota=0.000000 | "+;
+                     "Importe=0.00"
 
-        OXML_Nodo(hNode, "cfdi:Conceptos/cfdi:Concepto/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", cString, "")
+           OXML_Nodo(hNode, "cfdi:Conceptos/cfdi:Concepto/cfdi:Impuestos/cfdi:Traslados/cfdi:Traslado", cString, "")
+        ENDIF
 
         IF ::oSQLDetalleMain:retener_isr>0 .AND. ::oSQLDetalleMain:isr_retenido>0
            nTotalBase+= ::oSQLDetalleMain:subtotal_coniva
