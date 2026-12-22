@@ -700,6 +700,14 @@ STATIC FUNCTION CrearConceptos( Self )
 
    DO WHILE ! ::oSQLDetalleMain:Eof()
 
+      // Renglon sin IVA con importe 0 (articulo con precio cero en el ticket de SIA): no va en el
+      // XML. El SAT exige ValorUnitario > 0 en Ingreso/Egreso (CFDI40166) y Base > 0 (CFDI40174);
+      // no cambia ningun total del comprobante (2026-12-22, B00047793).
+      IF ::oSQLDetalleMain:iva_importe <= 0 .AND. Round( ::oSQLDetalleMain:subtotal, 2 ) <= 0
+         ::oSQLDetalleMain:Skip()
+         LOOP
+      ENDIF
+
       // ----------------------------------------------------------------
       // Normalizar campos SQL que pueden contener NULL.
       // Nunca enviar NIL a AllTrim().
