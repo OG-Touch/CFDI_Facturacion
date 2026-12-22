@@ -292,6 +292,15 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Remisiones, eliminar/modificar un artículo y Cancelar** dejaba el total anterior: ahora se graba en el momento. Otra falla, no la
   causa de las 262. F3 ya no borra en solo consulta. Compila; falta probar.
 
+## 0p. 2026-12-22 — Correo, folio interno y vendedor
+- **OG: Gmail 400 "Invalid To header"** (gringoschicken, Jacqueline Peña): carácter invisible en el correo del
+  cliente. `CorreoLimpio` en ModEnvioDeCorreo (8168260). Mientras llega el exe: borrar el correo y escribirlo a mano.
+- **ModZipSendEmail** (ZIP al contador) ya usa el módulo nuevo (c09d173). Una sucursal de OG no puede enviar: actualizar
+  el exe, revisar `cacert.pem` y la cuenta de correo de esa base; límites 8 MB por archivo (Correo Orégano) y 20 MB (SMTP).
+- **Cancelar/Reactivar folio interno** (d635645): ventana grande, Enter = No. Por decidir: bloquearlo en facturas con UUID
+  (marca C sin cancelar ante el SAT ni tocar CxC).
+- **Cobranza PPD por vendedor** (07bbecc). Sigue: Antigüedad de saldos y reportes CxC fijos en la clave del vendedor.
+
 ## 0o. 2026-12-22 — OG: Timbrar y apagar desatendido (e9a0959)
 - Con "Timbrar y apagar" ningún mensaje espera Aceptar: siempre va por Timbrar varias (también con una factura), la ventana
   grande / MsgBoxOG / MsgMemo se anotan en `OG_TIMBRAR_VARIAS.log`, y un timer cierra los MsgStop/MsgYesNo de Windows
@@ -393,7 +402,7 @@ Paso 24 (913f866), ModAutorizaciones.prg (ca82f61, 5feb259, 6571c8a), Remisiones
 Etapa 2 escrita 2026-12-11: paso 30 tabla usuarios_cfdi (dbe12ca); PIN y roles en AutorizarOperacion (39adace);
   pantalla Usuarios y PIN en Empresas > Cuentas por cobrar (3dd7913); Remisiones PIN al abrir/grabar, vendedor ve lo suyo,
   capturado_por, cambio de vendedor a bitácora (e7de0cf); Facturas SIA igual (8303e0a).
-  NO dar de alta usuarios en MOEL hasta probar en copia. Cobranza PPD y reportes CxC aún no filtran por vendedor.
+  NO dar de alta usuarios en MOEL hasta probar en copia. Cobranza PPD ya filtra por vendedor (07bbecc, `FiltroVendedorSesion`); faltan Antigüedad de saldos y reportes CxC.
 Falta: probar en copia AVISO / BLOQUEO / APAGADO y la Etapa 2 completa (usuarios, PIN, roles, filtros).
 
 ## 0b. Abono de 289,738.93 de CARLOS GUTEMBERG MORENO (MOEC900220Q87) — contadora
@@ -497,8 +506,8 @@ ventana de resultado. Antes eran cinco mensajes.
 - Hecho (2026-12-11): Timbrar y Cancelar CFDI con ventana grande en SIA, OG (una y varias), Rozep y SOS; cancelar
   ante el SAT (CancelarCFDI_SAT) para todas las pantallas; resultado del timbrado (SW y VirtualXML) con
   ResultadoTimbradoCFDI; OG timbrar varias da un resumen al final, ahora ventana de avance, ver 0g (226a3bf, 3037a41, 9f3d26d, ab6f792, 2a16ec7, 2d31ec2).
-  Falta: pruebas en sw-sapiens@pruebas y con VirtualXML de pruebas. Quedan con mensaje viejo: Cancelar/Reactivar folio
-  interno y "CANCELACION EXITOSA".
+  Falta: pruebas en sw-sapiens@pruebas y con VirtualXML de pruebas. Cancelar/Reactivar folio interno con ventana grande
+  (d635645); "CANCELACION EXITOSA" solo está en pantallas fuera del .xpj (nada que hacer).
 
 Las validaciones se hacen antes de "¿Desea continuar?".
 
