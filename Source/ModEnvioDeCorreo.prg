@@ -212,7 +212,9 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
             IF ! Empty( cTo )
                cTo += ","
             ENDIF
-            cTo += AllTrim( aFila[ 2 ] )
+            // Sin caracteres invisibles (espacio duro, tabulador, salto de linea
+            // copiados de WhatsApp o Excel): Gmail responde 400 "Invalid To header".
+            cTo += CorreoLimpio( aFila[ 2 ] )
          ENDIF
       ENDIF
    NEXT
@@ -1034,6 +1036,23 @@ METHOD CargarAdjuntos() CLASS TFormEnvioDeCorreo
 
 RETURN NIL
 
+
+//------------------------------------------------------------------------------
+// Direccion de correo sin espacios ni caracteres invisibles o de control:
+// solo deja lo imprimible (ASCII 33-126) y quita < > ( ) : " [ ] \. El ";" pasa a "," (dos correos
+// en el mismo renglon siguen separados).
+// 2026-12-22: OG, Gmail 400 "Invalid To header" con un correo que se veia bien.
+STATIC FUNCTION CorreoLimpio( cCorreo )
+   LOCAL cRet := "", cCar, nAsc
+
+   FOR EACH cCar IN StrTran( hb_ValToStr( cCorreo ), ";", "," )
+      nAsc := Asc( cCar )
+      IF nAsc >= 33 .AND. nAsc <= 126 .AND. !( cCar $ '<>():"[]\' )
+         cRet += cCar
+      ENDIF
+   NEXT
+
+RETURN cRet
 
 //------------------------------------------------------------------------------
 STATIC FUNCTION FormatearTamanoArchivo( nBytes )
