@@ -293,6 +293,10 @@ METHOD Cargar( nIdFila ) CLASS TCobranzaPPD
       cExterno += " AND ( x.nom_cliente LIKE ? OR x.rfc_cliente LIKE ? OR x.folio_factura LIKE ? )"
    ENDIF
 
+   // Etapa 2 (PIN/roles): el vendedor que abrio Facturas solo ve sus facturas
+   // (vendedor de la factura, como en Facturas SIA), tambien al buscar un folio.
+   cInterno += FiltroVendedorSesion( "FACTURAS", "h.id_vendedor" )
+
    cSQL += cInterno + " ) AS x WHERE 1=1" + cExterno + ;
            " ORDER BY x.fecha_vencimiento IS NULL, x.fecha_vencimiento, x.fecha_factura, x.folio_factura"
 
@@ -373,7 +377,7 @@ RETURN .T.
 METHOD ActualizarResumen() CLASS TCobranzaPPD
 
    LOCAL cSQL, aDatos, hDatos, nPorCobrar, nNPorCobrar, nVencido, nNVencido
-   LOCAL nPend, xLimite, dLimite, nSinTimbrar
+   LOCAL nPend, xLimite, dLimite, nSinTimbrar, cVend
 
    TEXT INTO cSQL
       SELECT
@@ -394,25 +398,44 @@ METHOD ActualizarResumen() CLASS TCobranzaPPD
             JOIN mov_clientes_detalle a ON a.id_empresa = p.id_empresa AND a.id_pago = p.id_pago
                  AND a.tipo_movimiento = 'ABONO' AND COALESCE(a.estatus,'') <> 'CANCELADO'
                  AND COALESCE(a.uuid,'') <> ''
-           WHERE p.id_empresa = ? AND p.estatus = 'PENDIENTE' ) AS n_pend,
+           WHERE p.id_empresa = ? AND p.estatus = 'PENDIENTE' #VEND_A# ) AS n_pend,
         ( SELECT DATE_ADD(LAST_DAY(MIN(p.fecha_pago)), INTERVAL 5 DAY)
             FROM mov_clientes_pagos p
             JOIN mov_clientes_detalle a ON a.id_empresa = p.id_empresa AND a.id_pago = p.id_pago
                  AND a.tipo_movimiento = 'ABONO' AND COALESCE(a.estatus,'') <> 'CANCELADO'
                  AND COALESCE(a.uuid,'') <> ''
-           WHERE p.id_empresa = ? AND p.estatus = 'PENDIENTE' ) AS limite_pend,
+           WHERE p.id_empresa = ? AND p.estatus = 'PENDIENTE' #VEND_A# ) AS limite_pend,
         ( SELECT COUNT(DISTINCT p.id_pago)
             FROM mov_clientes_pagos p
-           WHERE p.id_empresa = ? AND p.estatus = 'COMPLEMENTO GENERADO' ) AS n_sin_timbrar
+           WHERE p.id_empresa = ? AND p.estatus = 'COMPLEMENTO GENERADO' #VEND_P# ) AS n_sin_timbrar
       FROM mov_clientes_detalle d
       WHERE d.id_empresa = ?
         AND d.tipo_movimiento = 'CARGO'
         AND COALESCE(d.uuid,'') <> ''
-        AND COALESCE(d.estatus,'') <> 'CANCELADO'
+        AND COALESCE(d.estatus,'') <> 'CANCELADO' #VEND_D#
    ENDTEXT
 
    cSQL := AppData:oMySQLMain:BuildSQLSt( cSQL, AppData:cIDCompany, AppData:cIDCompany, ;
                                           AppData:cIDCompany, AppData:cIDCompany )
+
+   // Etapa 2 (PIN/roles): el vendedor que abrio Facturas solo cuenta sus facturas
+   // y los pagos de ellas. Las marcas #VEND_x# se cambian despues de BuildSQLSt.
+   cVend := FiltroVendedorSesion( "FACTURAS", "h.id_vendedor" )
+   IF Empty( cVend )
+      cSQL := StrTran( StrTran( StrTran( cSQL, "#VEND_A#", "" ), "#VEND_P#", "" ), "#VEND_D#", "" )
+   ELSE
+      cSQL := StrTran( cSQL, "#VEND_A#", ;
+                 " AND EXISTS ( SELECT 1 FROM facturas_historico h WHERE h.id_empresa = a.id_empresa" + ;
+                 " AND h.uuid = a.uuid" + cVend + ")" )
+      cSQL := StrTran( cSQL, "#VEND_P#", ;
+                 " AND EXISTS ( SELECT 1 FROM mov_clientes_detalle a" + ;
+                 " JOIN facturas_historico h ON h.id_empresa = a.id_empresa AND h.uuid = a.uuid" + ;
+                 " WHERE a.id_empresa = p.id_empresa AND a.id_pago = p.id_pago" + ;
+                 " AND a.tipo_movimiento = 'ABONO' AND COALESCE(a.estatus,'') <> 'CANCELADO'" + cVend + ")" )
+      cSQL := StrTran( cSQL, "#VEND_D#", ;
+                 " AND EXISTS ( SELECT 1 FROM facturas_historico h WHERE h.id_empresa = d.id_empresa" + ;
+                 " AND h.uuid = d.uuid" + cVend + ")" )
+   ENDIF
 
    aDatos := AppData:oMySQLMain:QueryArrayHash( cSQL )
    IF ValType( aDatos ) != "A" .OR. Len( aDatos ) != 1

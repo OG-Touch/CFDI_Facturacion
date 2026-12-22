@@ -267,6 +267,26 @@ FUNCTION UsuarioSesion( cPantalla, hUsu )
 
 RETURN hb_HGetDef( s_hSesion, cPantalla, NIL )
 
+// Si quien abrio la pantalla con su PIN es VENDEDOR, condicion SQL para que vea
+// solo lo suyo: " AND TRIM(cCampo) IN ('00005','5')" (la clave puede estar con o
+// sin ceros). Vendedor sin clave: " AND 1=0" (no ve nada, en vez de ver todo).
+// Los demas roles, o sin usuarios activos: "". Ejemplo: Cobranza PPD con
+// FiltroVendedorSesion( "FACTURAS", "h.id_vendedor" ).
+FUNCTION FiltroVendedorSesion( cPantalla, cCampo )
+   LOCAL hUsu := UsuarioSesion( cPantalla ), cVend, cNum
+
+   IF ! HB_ISHASH( hUsu ) .OR. ! hb_HGetDef( hUsu, "rol", "" ) == "VENDEDOR"
+      RETURN ""
+   ENDIF
+   cVend := StrTran( AllTrim( hb_ValToStr( hb_HGetDef( hUsu, "id_vendedor", "" ) ) ), "'", "''" )
+   IF Empty( cVend ) .OR. cVend == "NIL"
+      RETURN " AND 1=0 "
+   ENDIF
+   cNum := IIF( Val( cVend ) > 0, hb_NToS( Val( cVend ) ), cVend )
+
+RETURN " AND TRIM(" + cCampo + ") IN ('" + cVend + "','" + cNum + "') "
+
+
 // Al abrir una pantalla: con usuarios activos pide el PIN y guarda al usuario.
 // .F. si no se identifica (la pantalla no se abre).
 FUNCTION IdentificarUsuarioPantalla( cPantalla, cTitulo )
