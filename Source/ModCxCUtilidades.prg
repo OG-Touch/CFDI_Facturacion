@@ -4460,7 +4460,7 @@ FUNCTION RevisarREPSustituirCxC( cUUID )
 FUNCTION GenerarSustitutoREPCxC( cUUID, nIdPago, cFolio )
 
    LOCAL aIdPagos, cError, cPagos := "", cDetalle, oError
-   LOCAL lTransaccion := .F., lGenerado := .F.
+   LOCAL lTransaccion := .F., lGenerado := .F., cCriterio
 
    cFolio := ""
    cUUID  := IIF( HB_ISCHAR( cUUID ), AllTrim( cUUID ), "" )
@@ -4486,11 +4486,19 @@ FUNCTION GenerarSustitutoREPCxC( cUUID, nIdPago, cFolio )
    ENDIF
    AEval( aIdPagos, {| n | cPagos += IIF( Empty( cPagos ), "", ", " ) + hb_NToS( n ) } )
 
+   // El texto depende del criterio del saldo anterior de la empresa: solo con MENOS_NC
+   // las notas de credito cambian los saldos (con TOTAL no se restan).
+   cCriterio := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                   "SELECT rep_saldo_anterior FROM cat_empresas WHERE id_empresa=?", AppData:cIDCompany ) )
+   cCriterio := Upper( AllTrim( hb_ValToStr( cCriterio ) ) )
+
    IF ! PreguntaGrandeNo( "El pago ya tiene un REP timbrado." + CRLF + CRLF + ;
                   "¿Generar un REP nuevo que lo SUSTITUYA (relación 04)?" + CRLF + CRLF + ;
                   "UUID original: " + cUUID + CRLF + ;
                   IIF( Len( aIdPagos ) > 1, "Pagos CxC incluidos: ", "Pago CxC: " ) + cPagos + CRLF + CRLF + ;
-                  "Lleva los mismos pagos, con los saldos corregidos por las notas de crédito." + CRLF + ;
+                  IIF( cCriterio == "MENOS_NC", ;
+                       "Lleva los mismos pagos, con los saldos corregidos por las notas de crédito.", ;
+                       "Lleva los mismos pagos y los mismos saldos (las notas de crédito no se restan)." ) + CRLF + ;
                   "Queda sin timbrar; Cuentas por Cobrar no cambia.", ;
                   "REP sustituto" )
       RETURN .F.
