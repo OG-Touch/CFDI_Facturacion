@@ -305,7 +305,13 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   concepto"; Reemplazar también pregunta (ebec20b). Falta: la contadora corrige su NC (Importar → mismo folio →
   Reemplazar → Quitar concepto; total esperado 861.31) y revisar la pantalla antes de timbrar.
 - **OG ISR automático**: aviso visible al aplicarlo (31a207c). Erika (OG) usaba el botón Manual; sus sucursales quedaron con
-  `factura_manual='NO'` (2026-12-22). Sigue: calcular el ISR también en tickets con descuento.
+  `factura_manual='NO'` (2026-12-22). Renglón con descuento: usa el total neto (cea0187); las importaciones de ticket
+  graban descuento 0, así que no pasaba.
+- **MOEL NC B00048041 (CFDI40108)**: artículos de SIA con descuento; SIA da el SUBTOTAL ya neto y se restaba otra vez
+  (157.68 en vez de 165.17). Corregido en ImportarArticulosNC (15e62b4). Falta: con el exe nuevo, Importar → mismo folio →
+  Reemplazar; revisar vista previa (Subtotal 149.88, Descuento 7.49, IVA 22.78, Total 165.17) y timbrar.
+  Por revisar: las facturas importadas de ticket usan el mismo acomodo (posible mismo error con descuento por artículo).
+- **NC de facturas PUE**: igual que PPD; no mueven CxC (explicado a la contadora 2026-12-23).
 
 ## 0o. 2026-12-22 — OG: Timbrar y apagar desatendido (e9a0959)
 - Con "Timbrar y apagar" ningún mensaje espera Aceptar: siempre va por Timbrar varias (también con una factura), la ventana
