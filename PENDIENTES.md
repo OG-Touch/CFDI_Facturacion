@@ -300,6 +300,12 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Cancelar/Reactivar folio interno** (d635645): ventana grande, Enter = No. Por decidir: bloquearlo en facturas con UUID
   (marca C sin cancelar ante el SAT ni tocar CxC).
 - **Cobranza PPD por vendedor** (07bbecc). Sigue: Antigüedad de saldos y reportes CxC fijos en la clave del vendedor.
+- **MOEL NC con artículos de SIA sumaba dos veces la devolución** (2026-12-22): con "Conservar y agregar" quedaban el
+  concepto de Documentos relacionados y los artículos. Ahora la pregunta muestra los dos importes y ofrece "Quitar
+  concepto"; Reemplazar también pregunta (ebec20b). Falta: la contadora corrige su NC (Importar → mismo folio →
+  Reemplazar → Quitar concepto; total esperado 861.31) y revisar la pantalla antes de timbrar.
+- **OG ISR automático**: aviso visible al aplicarlo (31a207c). Erika (OG) usaba el botón Manual; sus sucursales quedaron con
+  `factura_manual='NO'` (2026-12-22). Sigue: calcular el ISR también en tickets con descuento.
 
 ## 0o. 2026-12-22 — OG: Timbrar y apagar desatendido (e9a0959)
 - Con "Timbrar y apagar" ningún mensaje espera Aceptar: siempre va por Timbrar varias (también con una factura), la ventana
