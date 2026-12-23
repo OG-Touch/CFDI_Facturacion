@@ -312,6 +312,13 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Reemplazar; revisar vista previa (Subtotal 149.88, Descuento 7.49, IVA 22.78, Total 165.17) y timbrar.
   Por revisar: las facturas importadas de ticket usan el mismo acomodo (posible mismo error con descuento por artículo).
 - **NC de facturas PUE**: igual que PPD; no mueven CxC (explicado a la contadora 2026-12-23).
+- **NC importar artículos, varios conceptos y selección** (bb331cc, 2026-12-23): con varios conceptos (pronto pago +
+  devolución) solo se cambia el renglón DEVOLUCIÓN por los artículos ("Cambiar devolución" / "Sumar sin quitar");
+  folio con varios artículos abre lista con casillas (Todos/Ninguno) y pide piezas a devolver (importes en proporción).
+  Falta: probar en pruebas. Mientras, la contadora usa ticket de devolución en SIA. Pendiente la NC de 861.31
+  (10 pronto pago + devolución 66.50) y B00048041 (Reemplazar con el folio original, no el 66467).
+  Importes en cero NO sirven (CFDI40166). Si el ticket no cuadra con la devolución: opción de poner los artículos
+  en la descripción del concepto (no hecha).
 
 ## 0o. 2026-12-22 — OG: Timbrar y apagar desatendido (e9a0959)
 - Con "Timbrar y apagar" ningún mensaje espera Aceptar: siempre va por Timbrar varias (también con una factura), la ventana
