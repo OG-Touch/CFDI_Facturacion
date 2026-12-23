@@ -286,6 +286,18 @@ FUNCTION FiltroVendedorSesion( cPantalla, cCampo )
 
 RETURN " AND TRIM(" + cCampo + ") IN ('" + cVend + "','" + cNum + "') "
 
+// Clave de vendedor de quien abrio la pantalla con su PIN si su rol es VENDEDOR
+// ("" si no tiene clave); NIL con otro rol o sin usuarios activos.
+FUNCTION ClaveVendedorSesion( cPantalla )
+   LOCAL hUsu := UsuarioSesion( cPantalla ), cVend
+
+   IF ! HB_ISHASH( hUsu ) .OR. ! hb_HGetDef( hUsu, "rol", "" ) == "VENDEDOR"
+      RETURN NIL
+   ENDIF
+   cVend := AllTrim( hb_ValToStr( hb_HGetDef( hUsu, "id_vendedor", "" ) ) )
+
+RETURN IIF( cVend == "NIL", "", cVend )
+
 
 // Al abrir una pantalla: con usuarios activos pide el PIN y guarda al usuario.
 // .F. si no se identifica (la pantalla no se abre).

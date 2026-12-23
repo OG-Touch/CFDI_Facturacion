@@ -38,7 +38,7 @@
 FUNCTION AntiguedadSaldos()
 
    LOCAL oForm, oPanel, oLV, oFont, oFontB, oFontTit, oFontTot, oFontF, oFontFB
-   LOCAL h, nY, nX, nAnchoTot, aTot, n, aVend, aV
+   LOCAL h, nY, nX, nAnchoTot, aTot, n, aVend, aV, cClaveSes, nPos
 
    oFont    := TFont():Create( "Segoe UI", 10, 0, 400 )
    oFontB   := TFont():Create( "Segoe UI", 10, 0, 700 )
@@ -95,6 +95,17 @@ FUNCTION AntiguedadSaldos()
       h[ "cbxVend" ]:AddItem( aV[ 2 ] )
    NEXT
    h[ "cbxVend" ]:nIndex := 1
+   // Etapa 2 (PIN/roles): el VENDEDOR que abrio Facturas solo ve sus documentos;
+   // el combo queda fijo en su clave y el filtro se agrega siempre en ANT_Cargar.
+   h[ "filtroSesion" ] := FiltroVendedorSesion( "FACTURAS", "c.id_vendedor" )
+   cClaveSes := ClaveVendedorSesion( "FACTURAS" )
+   IF cClaveSes != NIL
+      nPos := AScan( aVend, {| a | Val( cClaveSes ) > 0 .AND. Val( a[ 1 ] ) == Val( cClaveSes ) } )
+      IF nPos > 0
+         h[ "cbxVend" ]:nIndex := nPos
+      ENDIF
+      h[ "cbxVend" ]:lEnabled := .F.
+   ENDIF
    nX += 262
 
    ANT_Etiqueta( oForm, nX, nY + 6, 66, "Cliente:", oFontFB )
@@ -529,6 +540,7 @@ STATIC FUNCTION ANT_Cargar( h, dCorte )
    IF nVend > 1 .AND. nVend <= Len( h[ "vendedores" ] )
       cFiltro += " AND c.id_vendedor = " + hb_NToS( Val( h[ "vendedores" ][ nVend ][ 1 ] ) )
    ENDIF
+   cFiltro += hb_HGetDef( h, "filtroSesion", "" )
    cCliente := AllTrim( hb_ValToStr( h[ "edCliente" ]:Value ) )
    IF ! Empty( cCliente )
       cLike := "%" + cCliente + "%"
