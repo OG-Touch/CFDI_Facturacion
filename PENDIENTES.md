@@ -313,6 +313,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Reemplazar; revisar vista previa (Subtotal 149.88, Descuento 7.49, IVA 22.78, Total 165.17) y timbrar.
   Por revisar: las facturas importadas de ticket usan el mismo acomodo (posible mismo error con descuento por artículo).
 - **NC de facturas PUE**: igual que PPD; no mueven CxC (explicado a la contadora 2026-12-23).
+- **B00048047 (NC 165.17, artículo 1303016)**: SW CFDI40999 por CondicionesDePago=""; corregido (73e1b43). XML correcto
+  (Subtotal 149.88, Descuento 7.49, IVA 22.78, Total 165.17). Revisar que B00048041 (mismo artículo) no se timbre también.
+  La NC de 861.31 quedó solo con sus conceptos (la contadora no agregó los artículos).
 - **NC importar artículos, varios conceptos y selección** (bb331cc, 2026-12-23): con varios conceptos (pronto pago +
   devolución) solo se cambia el renglón DEVOLUCIÓN por los artículos ("Cambiar devolución" / "Sumar sin quitar");
   folio con varios artículos abre lista con casillas (Todos/Ninguno) y pide piezas a devolver (importes en proporción).
@@ -500,7 +503,9 @@ apuntando al nuevo. Por eso el paso 2 incluye corregir los abonos del pago 11 an
   debiendo sus 3,454.22?
 - Ni B00047392 ni B00047395 se han cancelado (notas de la contadora en los impresos). Que no los cancele ni
   los rehaga a mano hasta tener los pasos 2-5.
-- Futuro: un solo nodo Pago por depósito (hoy sale "Pago 1 de 2 / 2 de 2" con un solo pago).
+- Un solo nodo Pago por depósito: HECHO en SW (73e1b43, agrupa por id_pago_cxc; sin pago CxC un Pago por renglón).
+  Falta: probar en sw-sapiens@pruebas (un abono a dos facturas → 1 Pago, 2 DoctoRelacionado; PDF "Pago 1 de 1").
+  VirtualXML sin cambio.
 
 ## 1d. NC de SIA: error BASE/1081 y totales en pantalla — MOEL (3e4b7e2, ad9a3c0)
 - BrwDetallePartidas: el folio de la partida siempre como texto (era 47448 en vez de B00047448).
