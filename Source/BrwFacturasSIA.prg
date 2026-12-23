@@ -12809,15 +12809,16 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
                       "no se puede sumar dos veces." + CRLF + "Para volver a traerlo elija Reemplazar.", cTitulo )
          RETURN .F.
       ENDIF
-      // Reemplazar: solo los articulos de SIA; el concepto (descuento) se queda.
+      // Reemplazar con concepto de la captura: se pregunta si el concepto es la
+      // misma devolucion (se quita) o un descuento aparte (se queda). Antes se
+      // quedaba siempre y la devolucion contaba dos veces (MOEL, 2026-12-22).
       lConserva := ( nConceptos > 0 )
-      cBorrar   := " AND rfc_alumno='SIANC'"
+      IF ! lSumar .AND. nConceptos > 0
+         lConserva := SIA_PreguntaConceptoNC( cConceptos, nTotConc, nFolioSIA, nTotalFolio, cTitulo )
+      ENDIF
+      cBorrar   := IIF( lConserva, " AND rfc_alumno='SIANC'", "" )
    ELSEIF nConceptos > 0
-      lConserva := PreguntaGrande( "La nota de crédito ya tiene: " + cConceptos + "." + CRLF + CRLF + ;
-                                   "¿Conservarlo y agregar los artículos del folio " + hb_NToS( nFolioSIA ) + ;
-                                   " (devolución y descuento en la misma nota), o quitarlo y dejar solo los artículos?" + CRLF + CRLF + ;
-                                   "Si lo conserva, su importe debe ser solo el descuento.", ;
-                                   cTitulo, "Conservar y agregar", "Solo artículos" )
+      lConserva := SIA_PreguntaConceptoNC( cConceptos, nTotConc, nFolioSIA, nTotalFolio, cTitulo )
       lSumar := lConserva
    ENDIF
    nTotalEsperado := Round( nTotalFolio + IIF( lSumar, nTotalAntes, IIF( lConserva, nTotConc, 0 ) ), 2 )
@@ -13069,6 +13070,29 @@ METHOD EsArticuloSIA() CLASS TFormFacturaSIA
    END TRY
 
 RETURN lSIA
+
+//------------------------------------------------------------------------------
+// La NC ya tiene el concepto de la captura (Documentos relacionados) y se le van
+// a importar los articulos de un folio de SIA. .T. = conservar el concepto (es un
+// descuento aparte); .F. = quitarlo (el concepto ES la devolucion: si se queda,
+// la devolucion cuenta dos veces). Enter = quitarlo. Si los importes son casi
+// iguales se dice que casi seguro es la misma devolucion.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_PreguntaConceptoNC( cConceptos, nTotConc, nFolioSIA, nTotalFolio, cTitulo )
+   LOCAL cTexto
+
+   cTexto := "La nota de crédito ya tiene este concepto: " + cConceptos + "." + CRLF + ;
+             "Los artículos del folio " + hb_NToS( nFolioSIA ) + " de SIA suman " + ;
+             AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ) + "." + CRLF + CRLF
+   IF Abs( Round( nTotConc - nTotalFolio, 2 ) ) <= 1
+      cTexto += "Son casi del mismo importe: casi seguro el concepto ES esta devolución." + CRLF + CRLF
+   ENDIF
+   cTexto += "- Si el concepto es la devolución: QUÍTELO. La nota queda solo con los artículos " + ;
+             "(" + AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ) + ") y no se cuenta dos veces." + CRLF + ;
+             "- Consérvelo solo si es un descuento aparte: la nota sumará los dos " + ;
+             "(" + AllTrim( Transform( Round( nTotConc + nTotalFolio, 2 ), "999,999,999.99" ) ) + ")."
+
+RETURN ! PreguntaGrande( cTexto, cTitulo, "Quitar concepto", "Conservar y sumar" )
 
 //------------------------------------------------------------------------------
 // Caja y folio de SIA para importar sus articulos a la nota de credito cFolioNC.
