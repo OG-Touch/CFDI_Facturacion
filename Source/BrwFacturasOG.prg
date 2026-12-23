@@ -15837,6 +15837,14 @@ STATIC FUNCTION OG_RetencionISRAutomatica( Self )
       :GoTop()
    END WITH
 
+   // Aviso visible: antes se aplicaba sin decir nada y no se sabia si se calculo (2026-12-22).
+   InfoGrande( "Se aplicó la retención de ISR del 1.25%" + CRLF + CRLF + ;
+               "Cliente persona moral: " + cRFC + CRLF + ;
+               "Empresa en RESICO (626)" + CRLF + CRLF + ;
+               "ISR retenido: $ " + AllTrim( Transform( nTotalISR, "999,999,999.99" ) ) + CRLF + ;
+               "Renglones: " + hb_NToS( nRenglones ) + CRLF + CRLF + ;
+               "El total del ticket no cambia.", "Retención de ISR" )
+
 RETURN NIL
 
 //------------------------------------------------------------------------------
