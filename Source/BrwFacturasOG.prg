@@ -15801,12 +15801,10 @@ STATIC FUNCTION OG_RetencionISRAutomatica( Self )
    IF nRenglones == 0
       RETURN NIL
    ENDIF
-   IF lDescuento
-      MsgAlert( "El ticket tiene descuentos: la retenci" + Chr( 243 ) + "n de ISR (1.25%) " + ;
-                "no se calcul" + Chr( 243 ) + " autom" + Chr( 225 ) + "ticamente." + CRLF + ;
-                "Capt" + Chr( 250 ) + "rela en la pesta" + Chr( 241 ) + "a Captura manual.", "Retenci" + Chr( 243 ) + "n de ISR" )
-      RETURN NIL
-   ENDIF
+   // Renglon con descuento: se toma su total neto (ya con el descuento) y el
+   // descuento queda en 0; el CFDI lleva el precio neto, sin atributo Descuento.
+   // Antes mandaba a la Captura manual (2026-12-22). Las importaciones de ticket
+   // graban descuento 0, asi que esto solo pasa si el renglon se capturo a mano.
 
    nTotalISR := 0
    WITH OBJECT ::oSQLDetalle
@@ -15831,6 +15829,11 @@ STATIC FUNCTION OG_RetencionISRAutomatica( Self )
          :total           := nBase + nIVA - nISR
          :retener_isr     := nTasaISR
          :isr_retenido    := nISR
+         IF lDescuento
+            :descto1             := 0
+            :descuento           := 0
+            :subtotal_descuentos := 0
+         ENDIF
          :Update()
          :Skip()
       ENDDO
