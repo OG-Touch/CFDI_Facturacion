@@ -632,7 +632,7 @@ STATIC FUNCTION FormarCabeceraCFDI(Self)
                "TipoDeComprobante="+ AllTrim(::oSQLHistorico:tipo_comprobante)+" | "+;
                "FormaPago=" + AllTrim(::oSQLHistorico:forma_pago)  +" | "+;
                "MetodoPago=" + AllTrim(::oSQLHistorico:metodo_pago) +" | "+;
-               "CondicionesDePago="+ AllTrim(::oSQLHistorico:condiciones_pago)+" | "+;
+               SW_AttrOpcional( "CondicionesDePago", ::oSQLHistorico:condiciones_pago )+;
                "LugarExpedicion=" + AllTrim( ::oSQLEmpresas:loc_expedicion)+" | "+;
                "Exportacion=01"+" | "+;
                "Descuento=" + cDescuento
@@ -650,7 +650,7 @@ STATIC FUNCTION FormarCabeceraCFDI(Self)
                   "TipoDeComprobante="+ AllTrim(::oSQLHistorico:tipo_comprobante)+" | "+;
                   "FormaPago=" + AllTrim(::oSQLHistorico:forma_pago)  +" | "+;
                   "MetodoPago=" + AllTrim(::oSQLHistorico:metodo_pago) +" | "+;
-                  "CondicionesDePago="+ AllTrim(::oSQLHistorico:condiciones_pago)+" | "+;
+                  SW_AttrOpcional( "CondicionesDePago", ::oSQLHistorico:condiciones_pago )+;
                   "LugarExpedicion="  + ::oSQLEmpresas:loc_expedicion +" | "+;
                   "Exportacion=01"
      ELSE
@@ -666,7 +666,7 @@ STATIC FUNCTION FormarCabeceraCFDI(Self)
                   "TipoDeComprobante="+ AllTrim(::oSQLHistorico:tipo_comprobante)+" | "+;
                   "FormaPago=" + AllTrim(::oSQLHistorico:forma_pago)  +" | "+;
                   "MetodoPago=" + AllTrim(::oSQLHistorico:metodo_pago) +" | "+;
-                  "CondicionesDePago="+ AllTrim(::oSQLHistorico:condiciones_pago)+" | "+;
+                  SW_AttrOpcional( "CondicionesDePago", ::oSQLHistorico:condiciones_pago )+;
                   "LugarExpedicion="  + ::oSQLEmpresas:loc_expedicion +" | "+;
                   "Exportacion=01"
      ENDIF
@@ -1130,6 +1130,7 @@ STATIC FUNCTION CrearConceptosDePagos(Self)
   LOCAL cMonedaDR,cMontoDR,cMetodoPagoDR,cNumParcialidad,cSaldoAnterior,cSaldoInsoluto
   LOCAL nSumatoria,nTotalIVA,nImporteTotal,cObjetoImpDR,cIVAPagado,cSubTotalPago
   LOCAL nIvaRetenido,nISRretenido,cISRpagado,hDR,nRecno,lIvaDR,lIsrDR
+  LOCAL aGrupos,hIdx,hGrupo,hFila,cClave,nMontoP,nIvaP,nBaseP,nIsrP
 
   cFechaPago:= SubStr( DToC(::oSQLHistorico:fecha_factura  ),7,4 )+"-"+;
                   SUBSTR( DToC(::oSQLHistorico:fecha_factura  ),4,2 )+"-"+;
@@ -1231,91 +1232,137 @@ STATIC FUNCTION CrearConceptosDePagos(Self)
   ENDIF
   hPagos:= OXML_Nodo(hPagos, "pago20:Totales", cString, "")
 
-  nUUIDs:= oSQLComplePagos:RecCount()
+  // Un nodo Pago por deposito (2026-12-23): los renglones con el mismo pago de CxC
+  // (id_pago_cxc) van en un solo Pago con un DoctoRelacionado por factura; antes
+  // cada factura salia como un pago aparte ("Pago 1 de 2 / 2 de 2" con un solo
+  // deposito). Renglones sin pago de CxC (REP capturado a mano): un Pago cada uno,
+  // como antes.
+  aGrupos:= {}
+  hIdx:= { => }
   nRecno:= 0
   oSQLComplePagos:GoTop()
   DO WHILE !oSQLComplePagos:EOF()
      ++nRecno
-     cFechaPago:= SubStr( DToC(oSQLComplePagos:fecha_pago ),7,4 )+"-"+;
-                  SubStr( DToC(oSQLComplePagos:fecha_pago ),4,2 )+"-"+;
-                  SubStr( DToC(oSQLComplePagos:fecha_pago ),1,2 )+ "T" + ;
+     cClave:= IIF( NumPago( oSQLComplePagos:id_pago_cxc ) > 0, ;
+                   "P" + hb_NToS( NumPago( oSQLComplePagos:id_pago_cxc ) ), "R" + hb_NToS( nRecno ) )
+     hFila:= { "uuid"     => AllTrim( oSQLComplePagos:uuid ), ;
+               "folio"    => AllTrim( oSQLComplePagos:folio_interno ), ;
+               "importe"  => NumPago( oSQLComplePagos:importe_pago ), ;
+               "saldoant" => NumPago( oSQLComplePagos:saldo_anterior ), ;
+               "saldoins" => NumPago( oSQLComplePagos:saldo_insoluto ), ;
+               "iva"      => IvaPago(), ;
+               "base"     => BaseIvaPago(), ;
+               "isr"      => NumPago( oSQLComplePagos:isr_retenido ), ;
+               "parc"     => IIF( HB_ISNUMERIC( oSQLComplePagos:num_parcialidad ) .AND. ;
+                                  oSQLComplePagos:num_parcialidad > 0, oSQLComplePagos:num_parcialidad, 1 ) }
+     IF ! hb_HHasKey( hIdx, cClave )
+        AAdd( aGrupos, { "fecha" => oSQLComplePagos:fecha_pago, ;
+                         "forma" => oSQLComplePagos:forma_pago, ;
+                         "filas" => {} } )
+        hIdx[ cClave ]:= Len( aGrupos )
+     ENDIF
+     AAdd( aGrupos[ hIdx[ cClave ] ][ "filas" ], hFila )
+     oSQLComplePagos:Skip()
+  ENDDO
+
+  FOR EACH hGrupo IN aGrupos
+     nMontoP:= 0
+     nIvaP  := 0
+     nBaseP := 0
+     nIsrP  := 0
+     FOR EACH hFila IN hGrupo[ "filas" ]
+        nMontoP+= hFila[ "importe" ]
+        IF hFila[ "iva" ] > 0
+           nIvaP += hFila[ "iva" ]
+           nBaseP+= hFila[ "base" ]
+        ENDIF
+        nIsrP+= hFila[ "isr" ]
+     NEXT
+
+     cFechaPago:= SubStr( DToC( hGrupo[ "fecha" ] ),7,4 )+"-"+;
+                  SubStr( DToC( hGrupo[ "fecha" ] ),4,2 )+"-"+;
+                  SubStr( DToC( hGrupo[ "fecha" ] ),1,2 )+ "T" + ;
                   Time()
 
      cString:="FechaPago="+cFechaPago+"|"+;
-              "FormaDePagoP="+ oSQLComplePagos:forma_pago+"|"+;
+              "FormaDePagoP="+ hGrupo[ "forma" ]+"|"+;
               "MonedaP=MXN | "+;
-              "Monto="+AllTrim(Str(oSQLComplePagos:importe_pago,15,2))+"|"+;
+              "Monto="+AllTrim(Str(nMontoP,15,2))+"|"+;
               "TipoCambioP=1"
 
      hPagos:= OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Complemento/pago20:Pagos/pago20:Pago", cString, "")
 
-     cSaldoAnterior:= AllTrim(Str(NumPago( oSQLComplePagos:saldo_anterior ),15,2))
-     cSaldoInsoluto:= AllTrim(Str(NumPago( oSQLComplePagos:saldo_insoluto ),15,2))
-     cImportePagado:= AllTrim(Str(NumPago( oSQLComplePagos:importe_pago ),15,2))
-     cIVAPagado    := AllTrim(Str(IvaPago(),15,2))
-     cSubTotalPago := AllTrim(Str(BaseIvaPago(),15,2))
+     FOR EACH hFila IN hGrupo[ "filas" ]
+        cSaldoAnterior:= AllTrim(Str(hFila[ "saldoant" ],15,2))
+        cSaldoInsoluto:= AllTrim(Str(hFila[ "saldoins" ],15,2))
+        cImportePagado:= AllTrim(Str(hFila[ "importe" ],15,2))
+        cIVAPagado    := AllTrim(Str(hFila[ "iva" ],15,2))
+        cSubTotalPago := AllTrim(Str(hFila[ "base" ],15,2))
+        cNumParcialidad:= AllTrim(Str(hFila[ "parc" ]))
 
-     // Parcialidad: la registrada; si viene vacia, la 1.
-     cNumParcialidad:= "1"
-     IF HB_ISNUMERIC( oSQLComplePagos:num_parcialidad ) .AND. oSQLComplePagos:num_parcialidad > 0
-        cNumParcialidad:= AllTrim(Str(oSQLComplePagos:num_parcialidad))
-     ENDIF
+        // Impuestos de este documento. ObjetoImpDR 02 exige ImpuestosDR: si el
+        // documento no trae IVA ni ISR va como 01.
+        lIvaDR:= hFila[ "iva" ] > 0
+        lIsrDR:= hFila[ "isr" ] > 0
+        cObjetoImpDR:= IIF( lIvaDR .OR. lIsrDR, "02", "01" )
 
-     // Impuestos de este documento. ObjetoImpDR 02 exige ImpuestosDR: si el
-     // documento no trae IVA ni ISR va como 01.
-     lIvaDR:= IvaPago() > 0
-     lIsrDR:= NumPago( oSQLComplePagos:isr_retenido ) > 0
-     cObjetoImpDR:= IIF( lIvaDR .OR. lIsrDR, "02", "01" )
+        cString:="IdDocumento="+hFila[ "uuid" ]+"|"+;
+                 "Folio="+hFila[ "folio" ]+"|"+;
+                 "MonedaDR=MXN|"+;
+                 "EquivalenciaDR=1|"+;
+                 "NumParcialidad="+cNumParcialidad+"|"+;
+                 "ImpSaldoAnt="+cSaldoAnterior+"|"+;
+                 "ImpPagado="+cImportePagado+"|"+;
+                 "ImpSaldoInsoluto="+cSaldoInsoluto+"|"+;
+                 "ObjetoImpDR="+cObjetoImpDR
+        hDR:= OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Complemento/pago20:Pagos/pago20:Pago/pago20:DoctoRelacionado", cString, "")
 
-     cString:="IdDocumento="+AllTrim(oSQLComplePagos:uuid)+"|"+;
-              "Folio="+AllTrim(oSQLComplePagos:folio_interno)+"|"+;
-              "MonedaDR=MXN|"+;
-              "EquivalenciaDR=1|"+;
-              "NumParcialidad="+cNumParcialidad+"|"+;
-              "ImpSaldoAnt="+cSaldoAnterior+"|"+;
-              "ImpPagado="+cImportePagado+"|"+;
-              "ImpSaldoInsoluto="+cSaldoInsoluto+"|"+;
-              "ObjetoImpDR="+cObjetoImpDR
-     hDR:= OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Complemento/pago20:Pagos/pago20:Pago/pago20:DoctoRelacionado", cString, "")
-
-     IF lIsrDR
-        cString:="BaseDR="+cSubTotalPago+"|"+;
-                 "ImpuestoDR=001"+"|"+;
-                 "TipoFactorDR=Tasa|"+;
-                 "TasaOCuotaDR=0.012500|"+;
-                 "ImporteDR="+AllTrim(Str(oSQLComplePagos:isr_retenido,15,2))
-        OXML_Nodo(hDR, "pago20:ImpuestosDR/pago20:RetencionesDR/pago20:RetencionDR", cString, "")
-     ENDIF
-     IF lIvaDR
-        cString:="BaseDR="+cSubTotalPago+"|"+;
-                 "ImpuestoDR=002"+"|"+;
-                 "TipoFactorDR=Tasa|"+;
-                 "TasaOCuotaDR=0.160000|"+;
-                 "ImporteDR="+cIVAPagado
-        OXML_Nodo(hDR, "pago20:ImpuestosDR/pago20:TrasladosDR/pago20:TrasladoDR", cString, "")
-     ENDIF
-
-     // ImpuestosP solo si hay impuestos: el SAT no acepta el nodo vacio.
-     IF lIsrDR .OR. lIvaDR
-        hDR:= OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Complemento/pago20:Pagos/pago20:Pago/pago20:ImpuestosP", "", "")
         IF lIsrDR
-           cString:="ImpuestoP=001"+"|"+;
-                    "ImporteP="+AllTrim(Str(oSQLComplePagos:isr_retenido,15,2))
-           OXML_Nodo(hDR, "pago20:RetencionesP/pago20:RetencionP", cString, "")
+           cString:="BaseDR="+cSubTotalPago+"|"+;
+                    "ImpuestoDR=001"+"|"+;
+                    "TipoFactorDR=Tasa|"+;
+                    "TasaOCuotaDR=0.012500|"+;
+                    "ImporteDR="+AllTrim(Str(hFila[ "isr" ],15,2))
+           OXML_Nodo(hDR, "pago20:ImpuestosDR/pago20:RetencionesDR/pago20:RetencionDR", cString, "")
         ENDIF
         IF lIvaDR
-           cString:= "BaseP="+ cSubTotalPago +"|"+;
+           cString:="BaseDR="+cSubTotalPago+"|"+;
+                    "ImpuestoDR=002"+"|"+;
+                    "TipoFactorDR=Tasa|"+;
+                    "TasaOCuotaDR=0.160000|"+;
+                    "ImporteDR="+cIVAPagado
+           OXML_Nodo(hDR, "pago20:ImpuestosDR/pago20:TrasladosDR/pago20:TrasladoDR", cString, "")
+        ENDIF
+     NEXT
+
+     // ImpuestosP del pago (suma de sus documentos), solo si hay impuestos: el SAT
+     // no acepta el nodo vacio. Va despues de todos los DoctoRelacionado.
+     IF nIsrP > 0 .OR. nIvaP > 0
+        hDR:= OXML_Nodo(hPtr, "cfdi:Comprobante/cfdi:Complemento/pago20:Pagos/pago20:Pago/pago20:ImpuestosP", "", "")
+        IF nIsrP > 0
+           cString:="ImpuestoP=001"+"|"+;
+                    "ImporteP="+AllTrim(Str(nIsrP,15,2))
+           OXML_Nodo(hDR, "pago20:RetencionesP/pago20:RetencionP", cString, "")
+        ENDIF
+        IF nIvaP > 0
+           cString:= "BaseP="+ AllTrim(Str(nBaseP,15,2)) +"|"+;
                      "ImpuestoP=002"+"|"+;
                      "TipoFactorP=Tasa|"+;
                      "TasaOCuotaP=0.160000|"+;
-                     "ImporteP="+cIVAPagado
+                     "ImporteP="+AllTrim(Str(nIvaP,15,2))
            OXML_Nodo(hDR, "pago20:TrasladosP/pago20:TrasladoP", cString, "")
         ENDIF
      ENDIF
-     oSQLComplePagos:Skip()
-  ENDDO
+  NEXT
 
   RETURN NIL
+
+/*-----------------------------------------------------------------------------------------------*/
+// Atributo opcional del comprobante: "Nombre=valor | " o "" si el valor esta vacio.
+// El SAT no acepta atributos vacios (B00048047: CondicionesDePago="" -> SW CFDI40999).
+STATIC FUNCTION SW_AttrOpcional( cNombre, xValor )
+  LOCAL cValor := IIF( HB_ISCHAR( xValor ), AllTrim( xValor ), "" )
+  RETURN IIF( Empty( cValor ), "", cNombre + "=" + cValor + " | " )
 
 /*-----------------------------------------------------------------------------------------------*/
 // Auxiliares de CrearConceptosDePagos (renglon actual de oSQLComplePagos).
@@ -1568,7 +1615,7 @@ STATIC FUNCTION FormarStrLiverpool(Self)
             "TipoDeComprobante="+ AllTrim(::oSQLHistorico:tipo_comprobante)+" | "+;
             "FormaPago=" + AllTrim(::oSQLHistorico:forma_pago)  +" | "+;
             "MetodoPago=" + AllTrim(::oSQLHistorico:metodo_pago) +" | "+;
-            "CondicionesDePago="+ AllTrim(::oSQLHistorico:condiciones_pago)+" | "+;
+            SW_AttrOpcional( "CondicionesDePago", ::oSQLHistorico:condiciones_pago )+;
             "LugarExpedicion="  + AllTrim(::oSQLEmpresas:loc_expedicion) +" | "+;
             "Exportacion=01"
   IF !Empty(cDescuento)
