@@ -12750,6 +12750,18 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
       hArt[ "importe"    ] := SIA_DbfNum( oDbf, "IMPORTE" )
       hArt[ "isr"        ] := SIA_DbfNum( oDbf, "ISR" )
       hArt[ "exento"     ] := ( AllTrim( hb_ValToStr( SIA_DbfCampo( oDbf, "EXENTO", "" ) ) ) == "S" )
+      // Base del IVA (subtotal_descuentos) y subtotal con IVA como en las facturas.
+      hArt[ "subt_desc"  ] := hArt[ "impor_iva" ]
+      hArt[ "subt_coniva"] := hArt[ "impor_iva" ]
+      // Articulo con descuento: SIA da el SUBTOTAL ya con el descuento restado y el
+      // sistema lo restaba otra vez (B00048041: 142.39 - 7.49 + 22.78 = 157.68 en
+      // vez de 165.17; SW CFDI40108). El CFDI pide Importe = cantidad x precio,
+      // Descuento aparte y la base del IVA = Importe - Descuento (2026-12-23).
+      IF hArt[ "descto" ] > 0
+         hArt[ "subtotal"    ] := Round( hArt[ "cantidad" ] * Round( hArt[ "precio" ], 2 ), 2 )
+         hArt[ "subt_desc"   ] := Round( hArt[ "subtotal" ] - hArt[ "descto" ], 2 )
+         hArt[ "subt_coniva" ] := hArt[ "subtotal" ]
+      ENDIF
       AAdd( aArt, hArt )
       nTotalFolio += hArt[ "importe" ]
       IF Empty( hArt[ "clave_sat" ] ) .OR. Empty( hArt[ "unidad_sat" ] )
@@ -12884,10 +12896,10 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
                "VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?,?,?,?,?,?,?,'SIANC')", ;
                AppData:cIDCompany, cFolio, ::FechaCaptura(), hArt[ "codigo" ], hArt[ "nombre" ], ;
                hArt[ "unidad_sat" ], hArt[ "clave_sat" ], hArt[ "unidad" ], hArt[ "cantidad" ], hArt[ "precio" ], ;
-               hArt[ "descto" ], hArt[ "impor_iva" ], ;
+               hArt[ "descto" ], hArt[ "subt_desc" ], ;
                IIF( hArt[ "isr" ] > 0, 0.0125, 0 ), hArt[ "isr" ], ;
                IIF( hArt[ "exento" ], "Sin IVA", "IVA Incluido" ), hArt[ "precio" ], ;
-               IIF( hArt[ "exento" ], 0, hArt[ "impor_iva" ] ), ;
+               IIF( hArt[ "exento" ], 0, hArt[ "subt_coniva" ] ), ;
                IIF( hArt[ "exento" ], 0, hArt[ "iva_import" ] ), ;
                IIF( hArt[ "exento" ], 0, hArt[ "iva_porcen" ] ), ;
                hArt[ "subtotal" ], hArt[ "importe" ], hb_NToS( nFolioSIA ) )
