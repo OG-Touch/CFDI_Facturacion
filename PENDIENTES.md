@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-21. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-23. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
@@ -297,8 +297,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   cliente. `CorreoLimpio` en ModEnvioDeCorreo (8168260). Mientras llega el exe: borrar el correo y escribirlo a mano.
 - **ModZipSendEmail** (ZIP al contador) ya usa el módulo nuevo (c09d173). Una sucursal de OG no puede enviar: actualizar
   el exe, revisar `cacert.pem` y la cuenta de correo de esa base; límites 8 MB por archivo (Correo Orégano) y 20 MB (SMTP).
-- **Cancelar/Reactivar folio interno** (d635645): ventana grande, Enter = No. Por decidir: bloquearlo en facturas con UUID
-  (marca C sin cancelar ante el SAT ni tocar CxC).
+- **Cancelar/Reactivar folio interno** (d635645): ventana grande, Enter = No. **Hecho (2026-12-23, compila):** en facturas timbradas
+  (UUID con guion) ya no se puede cancelar el folio interno: aviso grande → usar Cancelar CFDI. Reactivar una C timbrada
+  sigue permitido con advertencia (SIA, OG, Rozep, SOS).
 - **Cobranza PPD por vendedor** (07bbecc) y **Antigüedad de saldos** (f98ff79, combo fijo; ya filtraba por el vendedor del cargo).
   Reportes CxC: decidir A (PIN al abrir CxC) o B (CxC sin vendedores).
 - **MOEL NC con artículos de SIA sumaba dos veces la devolución** (2026-12-22): con "Conservar y agregar" quedaban el
@@ -311,7 +312,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **MOEL NC B00048041 (CFDI40108)**: artículos de SIA con descuento; SIA da el SUBTOTAL ya neto y se restaba otra vez
   (157.68 en vez de 165.17). Corregido en ImportarArticulosNC (15e62b4). Falta: con el exe nuevo, Importar → mismo folio →
   Reemplazar; revisar vista previa (Subtotal 149.88, Descuento 7.49, IVA 22.78, Total 165.17) y timbrar.
-  Por revisar: las facturas importadas de ticket usan el mismo acomodo (posible mismo error con descuento por artículo).
+  Revisado: las facturas importadas de ticket no tienen el error (usan subtotal bruto y base neta).
+- **MOEL NC B00048050 (861.31)**: Cambiar devolución por el artículo del folio 66283; XML correcto; SW CFDI40999 por
+  CondicionesDePago="" porque MOEL tenía exe anterior a 73e1b43 → poner CONTADO y copiar el exe nuevo a MOEL.
 - **NC de facturas PUE**: igual que PPD; no mueven CxC (explicado a la contadora 2026-12-23).
 - **B00048047 (NC 165.17, artículo 1303016)**: SW CFDI40999 por CondicionesDePago=""; corregido (73e1b43). XML correcto
   (Subtotal 149.88, Descuento 7.49, IVA 22.78, Total 165.17). Revisar que B00048041 (mismo artículo) no se timbre también.

@@ -1792,10 +1792,22 @@ RETURN NIL
 
 //------------------------------------------------------------------------------
 METHOD Cancelar_Folio( oSender ) CLASS TFormFacturaSOS
+   LOCAL lTimbrada := ( "-" $ AllTrim( hb_ValToStr( ::oSQLHistorico:uuid ) ) )
+
+   // Factura timbrada: el folio interno no se cancela (quedaria vigente en el SAT y
+   // con su cargo en CxC); se cancela con Cancelar CFDI (2026-12-23).
+   IF lTimbrada .AND. !( ::oSQLHistorico:estatus == "C" )
+      AvisoGrande( "La factura " + AllTrim( hb_ValToStr( ::oSQLHistorico:FOLIO_FACTURA ) ) + " está timbrada." + CRLF + CRLF + ;
+                   "No se puede cancelar solo el folio interno: seguiría vigente ante el SAT y en Cuentas por Cobrar." + CRLF + ;
+                   "Para cancelarla use Cancelar CFDI.", "Cancelar folio interno" )
+      RETURN NIL
+   ENDIF
 
    IF ::oSQLHistorico:estatus == "C"
       IF PreguntaGrandeNo( "¿Reactivar el folio interno " + AllTrim( hb_ValToStr( ::oSQLHistorico:FOLIO_FACTURA ) ) + "?" + CRLF + CRLF + ;
-                             "Solo cambia el estatus en el sistema (de C a A).", "Reactivar folio interno" )
+                             "Solo cambia el estatus en el sistema (de C a A)." + ;
+                             IIF( lTimbrada, CRLF + CRLF + "OJO: está timbrada. Reactívela solo si el CFDI NO está cancelado ante el SAT.", "" ), ;
+                             "Reactivar folio interno" )
          ::oSQLHistorico:Edit()
          ::oSQLHistorico:estatus := "A"
          ::oSQLHistorico:Update()
