@@ -12675,6 +12675,7 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    LOCAL aLineas, aHecho, aPend, cSQL, lTrans := .F., oErr, cHechoAp := "", cAvisoAp := ""
    LOCAL lSumar := .F., cFoliosPrev := "", aPrev, aF, lYaEsta := .F., nTotalEsperado
    LOCAL aConc, hConc, cConceptos := "", nConceptos := 0, nTotConc := 0, lConserva := .F., cDetalle, cBorrar := ""
+   LOCAL cAuto, cIdsDev := "", nTotDev := 0, cDev := "", nDev := 0, lQuitarDev := .F., hGrupos := { => }, cNom
 
    IF ::oCbxTipoComprobante:nIndex != 2
       InfoGrande( "Esta opción es solo para notas de crédito (tipo de comprobante Egreso).", cTitulo )
@@ -12750,6 +12751,23 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
       hArt[ "importe"    ] := SIA_DbfNum( oDbf, "IMPORTE" )
       hArt[ "isr"        ] := SIA_DbfNum( oDbf, "ISR" )
       hArt[ "exento"     ] := ( AllTrim( hb_ValToStr( SIA_DbfCampo( oDbf, "EXENTO", "" ) ) ) == "S" )
+      AAdd( aArt, hArt )
+      oDbf:Skip()
+   ENDDO
+
+   IF Len( aArt ) == 0
+      AvisoGrande( "El folio " + hb_NToS( nFolioSIA ) + " de la caja " + AllTrim( cCaja ) + " no tiene artículos.", cTitulo )
+      RETURN .F.
+   ENDIF
+
+   // Elegir que articulos (y cuantas piezas) se devuelven: un folio puede ser la
+   // venta completa y la devolucion solo uno de sus articulos (MOEL 2026-12-23).
+   aArt := SIA_ElegirArticulosNC( aArt, nFolioSIA, cCaja, cFolio )
+   IF aArt == NIL
+      RETURN .F.
+   ENDIF
+
+   FOR EACH hArt IN aArt
       // Base del IVA (subtotal_descuentos) y subtotal con IVA como en las facturas.
       hArt[ "subt_desc"  ] := hArt[ "impor_iva" ]
       hArt[ "subt_coniva"] := hArt[ "impor_iva" ]
@@ -12762,19 +12780,12 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
          hArt[ "subt_desc"   ] := Round( hArt[ "subtotal" ] - hArt[ "descto" ], 2 )
          hArt[ "subt_coniva" ] := hArt[ "subtotal" ]
       ENDIF
-      AAdd( aArt, hArt )
       nTotalFolio += hArt[ "importe" ]
       IF Empty( hArt[ "clave_sat" ] ) .OR. Empty( hArt[ "unidad_sat" ] )
          cSinSAT += IIF( Empty( cSinSAT ), "", ", " ) + hArt[ "codigo" ]
       ENDIF
-      oDbf:Skip()
-   ENDDO
+   NEXT
    nTotalFolio := Round( nTotalFolio, 2 )
-
-   IF Len( aArt ) == 0
-      AvisoGrande( "El folio " + hb_NToS( nFolioSIA ) + " de la caja " + AllTrim( cCaja ) + " no tiene artículos.", cTitulo )
-      RETURN .F.
-   ENDIF
    IF ! Empty( cSinSAT )
       AvisoGrande( "Estos artículos del folio no tienen clave o unidad del SAT en SIA:" + CRLF + ;
                    Left( cSinSAT, 300 ) + CRLF + "Corríjalos en SIA y vuelva a importar.", cTitulo )
@@ -12786,18 +12797,41 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    // La NC ya tiene articulos de otros folios de SIA: sumar o reemplazar (como
    // en las facturas, que pueden llevar varios tickets). Si sus partidas son el
    // concepto de la captura (sin articulos de SIA) se pregunta si se conserva.
+   // Varios conceptos (p. ej. 10 de pronto pago y 1 de devolucion, MOEL 2026-12-23):
+   // el renglon de DEVOLUCION se cambia por los articulos y los demas se quedan.
+   // Antes "Quitar concepto" borraba todos y "Conservar" contaba la devolucion dos veces.
+   cAuto := SIA_ColAutoDetalle()
    aConc := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
-               "SELECT nom_item, total FROM facturas_detalle WHERE id_empresa=? AND folio_factura=? " + ;
+               "SELECT " + IIF( Empty( cAuto ), "0", "`" + cAuto + "`" ) + " AS llave, nom_item, total " + ;
+               "FROM facturas_detalle WHERE id_empresa=? AND folio_factura=? " + ;
                "AND COALESCE(rfc_alumno,'')<>'SIANC'", AppData:cIDCompany, cFolio ) )
    IF HB_ISARRAY( aConc )
       FOR EACH hConc IN aConc
          nConceptos++
-         nTotConc   += Val( hb_ValToStr( hConc[ "total" ] ) )
-         cConceptos += IIF( Empty( cConceptos ), "", ", " ) + SIA_Txt( hConc[ "nom_item" ] ) + " " + ;
-                       AllTrim( Transform( Val( hb_ValToStr( hConc[ "total" ] ) ), "999,999,999.99" ) )
+         nTotConc += Val( hb_ValToStr( hConc[ "total" ] ) )
+         cNom := SIA_Txt( hConc[ "nom_item" ] )
+         IF ! hb_HHasKey( hGrupos, cNom )
+            hGrupos[ cNom ] := { 0, 0 }
+         ENDIF
+         hGrupos[ cNom ][ 1 ]++
+         hGrupos[ cNom ][ 2 ] += Val( hb_ValToStr( hConc[ "total" ] ) )
+         IF "DEVOLU" $ Upper( cNom ) .AND. ! Empty( cAuto ) .AND. Val( hb_ValToStr( hConc[ "llave" ] ) ) > 0
+            nDev++
+            nTotDev += Val( hb_ValToStr( hConc[ "total" ] ) )
+            cIdsDev += IIF( Empty( cIdsDev ), "", "," ) + hb_NToS( Val( hb_ValToStr( hConc[ "llave" ] ) ) )
+         ENDIF
+      NEXT
+      FOR EACH cNom IN hb_HKeys( hGrupos )
+         cConceptos += IIF( Empty( cConceptos ), "", ", " ) + cNom + ;
+                       IIF( hGrupos[ cNom ][ 1 ] > 1, " (" + hb_NToS( hGrupos[ cNom ][ 1 ] ) + " renglones)", "" ) + " " + ;
+                       AllTrim( Transform( hGrupos[ cNom ][ 2 ], "999,999,999.99" ) )
+         IF "DEVOLU" $ Upper( cNom )
+            cDev += IIF( Empty( cDev ), "", ", " ) + cNom + " " + AllTrim( Transform( hGrupos[ cNom ][ 2 ], "999,999,999.99" ) )
+         ENDIF
       NEXT
    ENDIF
    nTotConc := Round( nTotConc, 2 )
+   nTotDev  := Round( nTotDev, 2 )
 
    IF ::NCConArticulosSIA( cFolio )
       aPrev := AppData:oMySQLMain:QueryArray( AppData:oMySQLMain:BuildSQLSt( ;
@@ -12825,15 +12859,31 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
       // misma devolucion (se quita) o un descuento aparte (se queda). Antes se
       // quedaba siempre y la devolucion contaba dos veces (MOEL, 2026-12-22).
       lConserva := ( nConceptos > 0 )
-      IF ! lSumar .AND. nConceptos > 0
+      IF ! lSumar .AND. nConceptos == 1
          lConserva := SIA_PreguntaConceptoNC( cConceptos, nTotConc, nFolioSIA, nTotalFolio, cTitulo )
+      ELSEIF nConceptos > 1 .AND. nDev > 0
+         lQuitarDev := SIA_PreguntaDevolucionNC( cConceptos, cDev, nTotDev, nFolioSIA, nTotalFolio, cTitulo )
       ENDIF
       cBorrar   := IIF( lConserva, " AND rfc_alumno='SIANC'", "" )
-   ELSEIF nConceptos > 0
+   ELSEIF nConceptos == 1
       lConserva := SIA_PreguntaConceptoNC( cConceptos, nTotConc, nFolioSIA, nTotalFolio, cTitulo )
       lSumar := lConserva
+   ELSEIF nConceptos > 1
+      // Varios conceptos: siempre se conservan; solo se puede quitar el de devolucion.
+      IF nDev > 0
+         lQuitarDev := SIA_PreguntaDevolucionNC( cConceptos, cDev, nTotDev, nFolioSIA, nTotalFolio, cTitulo )
+      ELSEIF ! PreguntaGrande( "La nota de crédito tiene " + hb_NToS( nConceptos ) + " conceptos: " + cConceptos + "." + CRLF + ;
+                               "Ninguno es de devolución." + CRLF + CRLF + ;
+                               "Los artículos del folio " + hb_NToS( nFolioSIA ) + " (" + ;
+                               AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ) + ") se suman a los conceptos.", ;
+                               cTitulo, "Sumar artículos", "Regresar" )
+         RETURN .F.
+      ENDIF
+      lConserva := .T.
+      lSumar    := .T.
    ENDIF
-   nTotalEsperado := Round( nTotalFolio + IIF( lSumar, nTotalAntes, IIF( lConserva, nTotConc, 0 ) ), 2 )
+   nTotalEsperado := Round( nTotalFolio + IIF( lSumar, nTotalAntes, IIF( lConserva, nTotConc, 0 ) ) - ;
+                            IIF( lQuitarDev, nTotDev, 0 ), 2 )
    DO CASE
    CASE lSumar
       cDetalle := "Se suman a las " + hb_NToS( nPartidas ) + " partidas actuales" + ;
@@ -12843,6 +12893,9 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    OTHERWISE
       cDetalle := "Se reemplazan las " + hb_NToS( nPartidas ) + " partidas actuales de la nota de crédito"
    ENDCASE
+   IF lQuitarDev
+      cDetalle += "; se quita el renglón " + cDev
+   ENDIF
    IF lSumar .OR. lConserva
       cDetalle += "; total aproximado de la nota: " + AllTrim( Transform( nTotalEsperado, "999,999,999.99" ) )
    ENDIF
@@ -12882,6 +12935,13 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
                  "DELETE FROM facturas_detalle WHERE id_empresa=? AND folio_factura=?" + cBorrar, ;
                  AppData:cIDCompany, cFolio ) )
             cError := "No se pudieron borrar las partidas actuales: " + hb_ValToStr( AppData:oMySQLMain:cLastError )
+         ENDIF
+         // Renglon(es) de devolucion que cambian por los articulos.
+         IF Empty( cError ) .AND. lQuitarDev .AND. ! Empty( cIdsDev ) .AND. ;
+            ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+                 "DELETE FROM facturas_detalle WHERE id_empresa=? AND folio_factura=? AND `" + cAuto + "` IN (" + cIdsDev + ")", ;
+                 AppData:cIDCompany, cFolio ) )
+            cError := "No se pudo quitar el renglón de devolución: " + hb_ValToStr( AppData:oMySQLMain:cLastError )
          ENDIF
          FOR EACH hArt IN aArt
             IF ! Empty( cError )
@@ -13105,6 +13165,307 @@ STATIC FUNCTION SIA_PreguntaConceptoNC( cConceptos, nTotConc, nFolioSIA, nTotalF
              "(" + AllTrim( Transform( Round( nTotConc + nTotalFolio, 2 ), "999,999,999.99" ) ) + ")."
 
 RETURN ! PreguntaGrande( cTexto, cTitulo, "Quitar concepto", "Conservar y sumar" )
+
+//------------------------------------------------------------------------------
+// Importar articulos a la NC: lista del folio con casillas para marcar los que se
+// devuelven (todos marcados al abrir; "Ninguno" para una venta grande) y, de los
+// marcados con mas de una pieza, cuantas se devuelven (los importes se ajustan en
+// proporcion). Un solo articulo: sin preguntar. NIL = Regresar.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_ElegirArticulosNC( aArt, nFolioSIA, cCaja, cFolioNC )
+
+   LOCAL oForm, oPanel, oTree, oLbTotal, oFont, oFontB, oFontTit, oFontLista
+   LOCAL hArt, aSel, nI, nCant, lOk
+   LOCAL nAncho := 960, nAlto := 600, nMargen := 20
+
+   IF Len( aArt ) == 1
+      RETURN aArt
+   ENDIF
+
+   DO WHILE .T.
+
+      oFont      := TFont():Create( "Segoe UI", 11, 0, 400 )
+      oFontB     := TFont():Create( "Segoe UI", 11, 0, 700 )
+      oFontTit   := TFont():Create( "Segoe UI", 14, 0, 700 )
+      oFontLista := TFont():Create( "Consolas", 11, 0, 400 )
+
+      WITH OBJECT oForm := TForm():New( Application:oMainForm )
+         :SetClientSize( nAncho, nAlto )
+         :cText     := "Artículos que se devuelven - nota de crédito " + cFolioNC
+         :lCentered := .T.
+         :Create()
+      END
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, 14, nAncho - 2 * nMargen, 30 )
+         :cText := "Folio " + hb_NToS( nFolioSIA ) + " de la caja " + AllTrim( cCaja ) + ": " + ;
+                   hb_NToS( Len( aArt ) ) + " artículos"
+         :lParentFont := .F.
+         :oFont := oFontTit
+         :nClrText := RGB( 20, 50, 100 )
+         :Create()
+      END
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, 48, nAncho - 2 * nMargen, 24 )
+         :cText := "Marque solo los artículos que se devuelven. Si el folio es la venta completa, " + ;
+                   "use Ninguno y marque los que regresan."
+         :lParentFont := .F.
+         :oFont := oFont
+         :nClrText := RGB( 90, 90, 90 )
+         :Create()
+      END
+
+      WITH OBJECT oTree := TTreeView():New( oForm )
+         :SetBounds( nMargen, 80, nAncho - 2 * nMargen, nAlto - 80 - 120 )
+         FOR EACH hArt IN aArt
+            :AddItem( PadR( hArt[ "codigo" ], 14 ) + " " + PadR( Left( hArt[ "nombre" ], 44 ), 44 ) + ;
+                      Str( hArt[ "cantidad" ], 9, 2 ) + " pz " + ;
+                      Transform( hArt[ "importe" ], "999,999.99" ),,,, .T. )
+         NEXT
+         :lCheckBoxes := .T.
+         :lParentFont := .F.
+         :oFont := oFontLista
+         :Create()
+      END
+
+      WITH OBJECT oLbTotal := TLabel():New( oForm )
+         :SetBounds( nMargen, nAlto - 110, nAncho - 2 * nMargen, 28 )
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+      oLbTotal:cText := SIA_TextoArticulosSel( oTree, aArt )
+      oTree:OnlButtonUp := {|| oLbTotal:cText := SIA_TextoArticulosSel( oTree, aArt ) }
+      oTree:OnKeyUp     := {|| oLbTotal:cText := SIA_TextoArticulosSel( oTree, aArt ) }
+
+      WITH OBJECT oPanel := TPanel():New( oForm )
+         :SetBounds( 0, nAlto - 64, nAncho, 64 )
+         :nAlign := alBOTTOM
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nMargen, 12, 120, 40 )
+         :cText := "Todos"
+         :lParentFont := .F.
+         :oFont := oFont
+         :OnClick := {|| AEval( oTree:aItems, {| o | o:lChecked := .T. } ), oTree:Refresh(), ;
+                         oLbTotal:cText := SIA_TextoArticulosSel( oTree, aArt ) }
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nMargen + 130, 12, 120, 40 )
+         :cText := "Ninguno"
+         :lParentFont := .F.
+         :oFont := oFont
+         :OnClick := {|| AEval( oTree:aItems, {| o | o:lChecked := .F. } ), oTree:Refresh(), ;
+                         oLbTotal:cText := SIA_TextoArticulosSel( oTree, aArt ) }
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nAncho - nMargen - 180, 12, 180, 40 )
+         :cText := "Continuar"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :nModalResult := mrOK
+         :lDefault := .T.
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nAncho - nMargen - 180 - 16 - 140, 12, 140, 40 )
+         :cText := "Regresar"
+         :lParentFont := .F.
+         :oFont := oFont
+         :nModalResult := mrCANCEL
+         :lCancel := .T.
+         :Create()
+      END
+
+      oForm:ShowModal()
+      lOk  := ( oForm:nModalResult == mrOK )
+      aSel := {}
+      IF lOk
+         FOR nI := 1 TO Min( Len( oTree:aItems ), Len( aArt ) )
+            IF oTree:aItems[ nI ]:lChecked
+               AAdd( aSel, aArt[ nI ] )
+            ENDIF
+         NEXT
+      ENDIF
+      oForm:End()
+
+      IF ! lOk
+         RETURN NIL
+      ENDIF
+      IF Len( aSel ) > 0
+         EXIT
+      ENDIF
+      AvisoGrande( "Marque al menos un artículo.", "Artículos que se devuelven" )
+   ENDDO
+
+   // Cuantas piezas de cada articulo marcado (solo si tiene mas de una).
+   FOR EACH hArt IN aSel
+      IF hArt[ "cantidad" ] > 1
+         nCant := SIA_PedirCantidadNC( hArt )
+         IF nCant <= 0
+            RETURN NIL
+         ENDIF
+         IF nCant < hArt[ "cantidad" ]
+            SIA_AjustarCantidadNC( hArt, nCant )
+         ENDIF
+      ENDIF
+   NEXT
+
+RETURN aSel
+
+//------------------------------------------------------------------------------
+// Texto del total marcado en la lista de articulos.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_TextoArticulosSel( oTree, aArt )
+   LOCAL nI, nSel := 0, nTotal := 0
+
+   FOR nI := 1 TO Min( Len( oTree:aItems ), Len( aArt ) )
+      IF oTree:aItems[ nI ]:lChecked
+         nSel++
+         nTotal += aArt[ nI ][ "importe" ]
+      ENDIF
+   NEXT
+
+RETURN "Marcados: " + hb_NToS( nSel ) + " de " + hb_NToS( Len( aArt ) ) + ;
+       "     Total marcado: $ " + AllTrim( Transform( Round( nTotal, 2 ), "999,999,999.99" ) )
+
+//------------------------------------------------------------------------------
+// Piezas que se devuelven de un articulo (1 a las vendidas). 0 = Regresar.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_PedirCantidadNC( hArt )
+
+   LOCAL oForm, oPanel, oEdCant, oFont, oFontB, oFontNum, lOk, nCant
+   LOCAL nAncho := 620, nAlto := 260, nMargen := 24
+
+   DO WHILE .T.
+      oFont    := TFont():Create( "Segoe UI", 11, 0, 400 )
+      oFontB   := TFont():Create( "Segoe UI", 11, 0, 700 )
+      oFontNum := TFont():Create( "Segoe UI", 18, 0, 700 )
+
+      WITH OBJECT oForm := TForm():New( Application:oMainForm )
+         :SetClientSize( nAncho, nAlto )
+         :cText     := "Piezas que se devuelven"
+         :lCentered := .T.
+         :Create()
+      END
+
+      WITH OBJECT oEdCant := TEdit():New( oForm )
+         :SetBounds( nMargen, 110, 200, 42 )
+         :lParentFont := .F.
+         :oFont := oFontNum
+         :Value := AllTrim( Str( hArt[ "cantidad" ], 12, 2 ) )
+         :Create()
+      END
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, 18, nAncho - 2 * nMargen, 50 )
+         :cText := hArt[ "codigo" ] + "  " + Left( hArt[ "nombre" ], 60 )
+         :lParentFont := .F.
+         :oFont := oFontB
+         :Create()
+      END
+
+      WITH OBJECT TLabel():New( oForm )
+         :SetBounds( nMargen, 76, nAncho - 2 * nMargen, 26 )
+         :cText := "En el folio: " + AllTrim( Str( hArt[ "cantidad" ], 12, 2 ) ) + " piezas. " + ;
+                   "¿Cuántas se devuelven?"
+         :lParentFont := .F.
+         :oFont := oFont
+         :Create()
+      END
+
+      WITH OBJECT oPanel := TPanel():New( oForm )
+         :SetBounds( 0, nAlto - 64, nAncho, 64 )
+         :nAlign := alBOTTOM
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nAncho - nMargen - 160, 12, 160, 40 )
+         :cText := "Aceptar"
+         :lParentFont := .F.
+         :oFont := oFontB
+         :nModalResult := mrOK
+         :lDefault := .T.
+         :Create()
+      END
+
+      WITH OBJECT TButton():New( oPanel )
+         :SetBounds( nAncho - nMargen - 160 - 16 - 140, 12, 140, 40 )
+         :cText := "Regresar"
+         :lParentFont := .F.
+         :oFont := oFont
+         :nModalResult := mrCANCEL
+         :lCancel := .T.
+         :Create()
+      END
+
+      oForm:ShowModal()
+      lOk   := ( oForm:nModalResult == mrOK )
+      nCant := Val( StrTran( AllTrim( hb_ValToStr( oEdCant:Value ) ), ",", "" ) )
+      oForm:End()
+
+      IF ! lOk
+         RETURN 0
+      ENDIF
+      IF nCant > 0 .AND. nCant <= hArt[ "cantidad" ]
+         EXIT
+      ENDIF
+      AvisoGrande( "La cantidad debe ser mayor que 0 y no mayor que " + ;
+                   AllTrim( Str( hArt[ "cantidad" ], 12, 2 ) ) + ".", "Piezas que se devuelven" )
+   ENDDO
+
+RETURN nCant
+
+//------------------------------------------------------------------------------
+// Devuelve solo nCant piezas: cantidad e importes del folio en proporcion.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_AjustarCantidadNC( hArt, nCant )
+   LOCAL nFactor := nCant / hArt[ "cantidad" ], cCampo
+
+   FOR EACH cCampo IN { "descto", "impor_iva", "iva_import", "subtotal", "importe", "isr" }
+      hArt[ cCampo ] := Round( hArt[ cCampo ] * nFactor, 2 )
+   NEXT
+   hArt[ "cantidad" ] := nCant
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// NC con varios conceptos y renglon(es) de DEVOLUCION: .T. = cambiar ese renglon
+// por los articulos del folio (los demas conceptos se quedan); .F. = sumar los
+// articulos sin quitar nada. Enter = cambiar.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_PreguntaDevolucionNC( cConceptos, cDev, nTotDev, nFolioSIA, nTotalFolio, cTitulo )
+   LOCAL cTexto
+
+   cTexto := "La nota de crédito tiene estos conceptos: " + cConceptos + "." + CRLF + CRLF + ;
+             "¿Cambiar el renglón de devolución (" + cDev + ") por los artículos del folio " + ;
+             hb_NToS( nFolioSIA ) + " (" + AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ) + ")?" + CRLF + ;
+             "Los demás conceptos se quedan igual."
+   IF Abs( Round( nTotDev - nTotalFolio, 2 ) ) > 0.01
+      cTexto += CRLF + CRLF + "OJO: la devolución era de " + AllTrim( Transform( nTotDev, "999,999,999.99" ) ) + ;
+                " y el folio suma " + AllTrim( Transform( nTotalFolio, "999,999,999.99" ) ) + ": el total de la nota cambia."
+   ENDIF
+
+RETURN PreguntaGrande( cTexto, cTitulo, "Cambiar devolución", "Sumar sin quitar" )
+
+//------------------------------------------------------------------------------
+// Columna autonumerica de facturas_detalle ("" si no se encuentra).
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_ColAutoDetalle()
+   LOCAL xCol := AppData:oMySQLMain:QueryValue( ;
+      "SELECT COLUMN_NAME FROM information_schema.COLUMNS " + ;
+      "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='facturas_detalle' " + ;
+      "AND LOWER(EXTRA) LIKE '%auto_increment%' LIMIT 1" )
+RETURN IIF( HB_ISCHAR( xCol ), AllTrim( xCol ), "" )
 
 //------------------------------------------------------------------------------
 // Caja y folio de SIA para importar sus articulos a la nota de credito cFolioNC.
