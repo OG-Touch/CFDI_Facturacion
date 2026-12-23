@@ -299,7 +299,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   el exe, revisar `cacert.pem` y la cuenta de correo de esa base; límites 8 MB por archivo (Correo Orégano) y 20 MB (SMTP).
 - **Cancelar/Reactivar folio interno** (d635645): ventana grande, Enter = No. Por decidir: bloquearlo en facturas con UUID
   (marca C sin cancelar ante el SAT ni tocar CxC).
-- **Cobranza PPD por vendedor** (07bbecc). Sigue: Antigüedad de saldos y reportes CxC fijos en la clave del vendedor.
+- **Cobranza PPD por vendedor** (07bbecc) y **Antigüedad de saldos** (f98ff79, combo fijo; ya filtraba por el vendedor del cargo).
+  Reportes CxC: decidir A (PIN al abrir CxC) o B (CxC sin vendedores).
 - **MOEL NC con artículos de SIA sumaba dos veces la devolución** (2026-12-22): con "Conservar y agregar" quedaban el
   concepto de Documentos relacionados y los artículos. Ahora la pregunta muestra los dos importes y ofrece "Quitar
   concepto"; Reemplazar también pregunta (ebec20b). Falta: la contadora corrige su NC (Importar → mismo folio →
@@ -421,7 +422,8 @@ Paso 24 (913f866), ModAutorizaciones.prg (ca82f61, 5feb259, 6571c8a), Remisiones
 Etapa 2 escrita 2026-12-11: paso 30 tabla usuarios_cfdi (dbe12ca); PIN y roles en AutorizarOperacion (39adace);
   pantalla Usuarios y PIN en Empresas > Cuentas por cobrar (3dd7913); Remisiones PIN al abrir/grabar, vendedor ve lo suyo,
   capturado_por, cambio de vendedor a bitácora (e7de0cf); Facturas SIA igual (8303e0a).
-  NO dar de alta usuarios en MOEL hasta probar en copia. Cobranza PPD ya filtra por vendedor (07bbecc, `FiltroVendedorSesion`); faltan Antigüedad de saldos y reportes CxC.
+  NO dar de alta usuarios en MOEL hasta probar en copia. Cobranza PPD (07bbecc) y Antigüedad de saldos (f98ff79) ya filtran por vendedor. Reportes CxC: el menú de CxC no pide PIN;
+  propuesta B (CxC solo administración/contadoras), espera decisión del usuario.
 Falta: probar en copia AVISO / BLOQUEO / APAGADO y la Etapa 2 completa (usuarios, PIN, roles, filtros).
 
 ## 0b. Abono de 289,738.93 de CARLOS GUTEMBERG MORENO (MOEC900220Q87) — contadora
