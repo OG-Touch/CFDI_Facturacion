@@ -615,6 +615,59 @@ STATIC FUNCTION EstructuraPasos()
             "PRIMARY KEY ( id ), " + ;
             "UNIQUE KEY uk_empresa_usuario ( id_empresa, usuario ) " + ;
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" } } } )
+
+   // Saldo a favor del cliente (anticipos y pagos de mas). Tabla propia para no
+   // mezclarlo con mov_clientes_detalle: el saldo del cliente se calcula con los
+   // CARGOS y el REP con los abonos del pago; el excedente no entra en ninguno.
+   // origen: PAGO_EXCEDENTE (diferencia de Registrar pago) o ANTICIPO.
+   // estatus: ACTIVO (con disponible), APLICADO (disponible 0) o CANCELADO.
+   // Cada aplicacion a una factura queda en cxc_saldo_favor_aplicacion con el
+   // abono que genero en mov_clientes_detalle (id_abono).
+   AAdd( aPasos, { 31, "CxC: saldo a favor del cliente y sus aplicaciones", { ;
+      { "", "CREATE TABLE IF NOT EXISTS cxc_saldo_favor ( " + ;
+            "id_saldo INT UNSIGNED NOT NULL AUTO_INCREMENT, " + ;
+            "id_empresa VARCHAR(5) NOT NULL, " + ;
+            "id_cliente VARCHAR(20) NOT NULL, " + ;
+            "rfc_cliente VARCHAR(20) NULL, " + ;
+            "nombre_cliente VARCHAR(250) NULL, " + ;
+            "fecha DATE NOT NULL, " + ;
+            "origen VARCHAR(20) NOT NULL, " + ;
+            "id_pago INT NULL, " + ;
+            "forma_pago VARCHAR(5) NULL, " + ;
+            "referencia VARCHAR(100) NULL, " + ;
+            "importe DECIMAL(15,2) NOT NULL DEFAULT 0, " + ;
+            "disponible DECIMAL(15,2) NOT NULL DEFAULT 0, " + ;
+            "estatus VARCHAR(12) NOT NULL DEFAULT 'ACTIVO', " + ;
+            "uuid_anticipo VARCHAR(40) NULL, " + ;
+            "folio_anticipo VARCHAR(20) NULL, " + ;
+            "observacion VARCHAR(250) NULL, " + ;
+            "capturado_por VARCHAR(30) NULL, " + ;
+            "fecha_alta DATETIME NULL, " + ;
+            "cancelado_por VARCHAR(30) NULL, " + ;
+            "fecha_cancelacion DATETIME NULL, " + ;
+            "motivo_cancelacion VARCHAR(250) NULL, " + ;
+            "PRIMARY KEY ( id_saldo ), " + ;
+            "KEY idx_cliente ( id_empresa, id_cliente, estatus ), " + ;
+            "KEY idx_pago ( id_empresa, id_pago ) " + ;
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" }, ;
+      { "", "CREATE TABLE IF NOT EXISTS cxc_saldo_favor_aplicacion ( " + ;
+            "id_aplicacion INT UNSIGNED NOT NULL AUTO_INCREMENT, " + ;
+            "id_empresa VARCHAR(5) NOT NULL, " + ;
+            "id_saldo INT UNSIGNED NOT NULL, " + ;
+            "id_fila_cargo INT NOT NULL, " + ;
+            "folio_documento VARCHAR(20) NULL, " + ;
+            "importe DECIMAL(15,2) NOT NULL DEFAULT 0, " + ;
+            "fecha DATE NOT NULL, " + ;
+            "id_abono INT NULL, " + ;
+            "uuid_nc VARCHAR(40) NULL, " + ;
+            "folio_nc VARCHAR(20) NULL, " + ;
+            "estatus VARCHAR(12) NOT NULL DEFAULT 'ACTIVO', " + ;
+            "aplicado_por VARCHAR(30) NULL, " + ;
+            "fecha_alta DATETIME NULL, " + ;
+            "PRIMARY KEY ( id_aplicacion ), " + ;
+            "KEY idx_saldo ( id_empresa, id_saldo ), " + ;
+            "KEY idx_cargo ( id_empresa, id_fila_cargo ) " + ;
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" } } } )
    RETURN aPasos
 
 //------------------------------------------------------------------------------
