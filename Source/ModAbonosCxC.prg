@@ -41,6 +41,9 @@ CLASS TFormAbonosCxC FROM TForm
    // .T.: el importe recibido se formo sumando lo marcado con la barra o
    // capturado en Aplicar, sin capturarlo antes (2026-12-14).
    DATA lRecibidoSuma     INIT .F.
+   // Excedente del deposito que queda como saldo a favor del cliente
+   // (cxc_saldo_favor). Lo fija ValidarAbono; 0 = el pago se aplica completo.
+   DATA nSaldoFavor       INIT 0
 
    COMPONENT oFontBrw AS TFont
 
@@ -820,6 +823,28 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
    nAplicado   := Round( nAplicado, 2 )
    nDiferencia := Round( nRecibido - nAplicado, 2 )
 
+   // Recibido mayor que lo aplicado: con la tabla de saldo a favor (paso 31) se
+   // ofrece dejar la diferencia como saldo a favor del cliente; sin ella, como
+   // antes (hay que aplicar todo).
+   ::nSaldoFavor := 0
+   IF nDiferencia >= 0.01 .AND. SaldoFavorDisponibleBD()
+      IF ! ConfirmarAccion( "Falta aplicar " + AllTrim( Transform( nDiferencia, "999,999,999.99" ) ), ;
+                            { { "Recibido", nRecibido }, ;
+                              { "Aplicado a documentos", nAplicado }, ;
+                              { "Diferencia", nDiferencia, .T. }, ;
+                              "", ;
+                              "La diferencia puede quedar como SALDO A FAVOR del cliente en Cuentas por " + ;
+                              "Cobrar, para aplicarla después a otra factura.", ;
+                              "No entra en el complemento de pago (REP): el REP ampara solo lo aplicado a facturas.", ;
+                              "", ;
+                              { "Si fue un error de captura, elija Regresar y corrija el importe recibido.", NIL, "A" } }, ;
+                            "Dejar como saldo a favor", "Regresar", .T. )
+         RETURN .F.
+      ENDIF
+      ::nSaldoFavor := nDiferencia
+      RETURN .T.
+   ENDIF
+
    IF nDiferencia >= 0.01
       InfoGrande( "Falta aplicar " + AllTrim( Transform( nDiferencia, "999,999,999.99" ) ) + ;
                " del importe recibido." + CRLF + CRLF + ;
@@ -901,9 +926,10 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
 
    nRecibido  := Round( nRecibido, 2 )
    nAplicado := Round( nAplicado, 2 )
-   nDiferencia := nRecibido - nAplicado
+   nDiferencia := Round( nRecibido - nAplicado, 2 )
 
-   IF Abs( nDiferencia ) >= 0.01
+   // La diferencia solo puede ser el saldo a favor que se acepto en ValidarAbono.
+   IF Abs( nDiferencia - ::nSaldoFavor ) >= 0.01
       InfoGrande( "El importe recibido debe quedar aplicado completamente." )
       RETURN .F.
    ENDIF
@@ -947,7 +973,7 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
          ::oNE_RFC:Value, ;
          ::oLB_NombreCliente:cText, ;
          ::oED_FechaPago:Value, ;
-         nRecibido, ;
+         nAplicado, ;   // sin el saldo a favor: el pago es lo aplicado (abonos y REP)
          ::oED_FormaDePago:Value, ;
          ::oED_CondicionPago:Value, ;
          "PENDIENTE" )
@@ -1214,6 +1240,37 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
       // 9. Todo correcto
       // ---------------------------------------------------------
 
+      // ---------------------------------------------------------
+      // 9a. Excedente del deposito: saldo a favor del cliente. No
+      // entra en el pago (importe_pago = aplicado) ni en el REP.
+      // ---------------------------------------------------------
+      IF ::nSaldoFavor > 0
+         cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+            "INSERT INTO cxc_saldo_favor " + ;
+            "( id_empresa, id_cliente, rfc_cliente, nombre_cliente, fecha, origen, " + ;
+            "id_pago, forma_pago, referencia, importe, disponible, estatus, " + ;
+            "observacion, capturado_por, fecha_alta ) " + ;
+            "VALUES ( ?, ?, ?, ?, ?, 'PAGO_EXCEDENTE', ?, ?, ?, ?, ?, 'ACTIVO', ?, ?, NOW() )", ;
+            AppData:cIDCompany, ;
+            ::oNE_ClaveCliente:Value, ;
+            ::oNE_RFC:Value, ;
+            Left( AllTrim( ::oLB_NombreCliente:cText ), 250 ), ;
+            ::oED_FechaPago:Value, ;
+            nIdPago, ;
+            ::oED_FormaDePago:Value, ;
+            IIF( HB_ISCHAR( ::oED_CondicionPago:Value ), Left( AllTrim( ::oED_CondicionPago:Value ), 100 ), "" ), ;
+            ::nSaldoFavor, ;
+            ::nSaldoFavor, ;
+            "Excedente del pago CxC " + HB_NToS( nIdPago ), ;
+            Abo_UsuarioActual() )
+
+         IF ! AppData:oMySQLMain:Execute( cSQL )
+            cPasoError := "No fue posible registrar el saldo a favor del cliente." + ;
+                          CRLF + AppData:oMySQLMain:cLastError
+            BREAK
+         ENDIF
+      ENDIF
+
       IF ! ::ActualizarMaestroCxC()
 
          cPasoError := ;
@@ -1252,7 +1309,13 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
          AAdd( ::aResHecho, { Abo_TextoDocumento( aRegistro ), aRegistro[ 11 ] } )
       ENDIF
    NEXT
-   AAdd( ::aResHecho, { "Abono aplicado", nRecibido, .T. } )
+   IF ::nSaldoFavor > 0
+      AAdd( ::aResHecho, { "Aplicado a documentos", nAplicado } )
+      AAdd( ::aResHecho, { "Saldo a favor del cliente", ::nSaldoFavor } )
+      AAdd( ::aResHecho, { "Total recibido", nRecibido, .T. } )
+   ELSE
+      AAdd( ::aResHecho, { "Abono aplicado", nRecibido, .T. } )
+   ENDIF
    ::aResPendiente := {}
 
    ::nIdPagoGrabado := nIdPago
@@ -1534,7 +1597,12 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
          ENDIF
       ENDIF
    NEXT
-   AAdd( aLineas, { "Total del abono", nRecibido, .T. } )
+   IF ::nSaldoFavor > 0
+      AAdd( aLineas, { "Saldo a favor del cliente", ::nSaldoFavor } )
+      AAdd( aLineas, { "Total recibido", nRecibido, .T. } )
+   ELSE
+      AAdd( aLineas, { "Total del abono", nRecibido, .T. } )
+   ENDIF
    IF lSuma
       AAdd( aLineas, "" )
       AAdd( aLineas, "El importe recibido es la suma de los documentos marcados. " + ;
@@ -1588,6 +1656,37 @@ METHOD SumarRecibido() CLASS TFormAbonosCxC
    ::CalcularAplicado()
 
 RETURN Nil
+
+//------------------------------------------------------------------------------
+// .T. si la base ya tiene la tabla de saldo a favor (paso 31 de ModEstructuraBD).
+// Se revisa una vez por sesion; sin la tabla, Registrar pago sigue como antes.
+//------------------------------------------------------------------------------
+FUNCTION SaldoFavorDisponibleBD()
+
+   STATIC s_lHay := NIL
+   LOCAL xCuenta
+
+   IF s_lHay == NIL .OR. ! s_lHay
+      xCuenta := AppData:oMySQLMain:QueryValue( ;
+         "SELECT COUNT(*) FROM information_schema.tables " + ;
+         "WHERE table_schema = DATABASE() AND table_name = 'cxc_saldo_favor'" )
+      s_lHay := ( Val( hb_ValToStr( xCuenta ) ) > 0 )
+   ENDIF
+
+RETURN s_lHay
+
+//------------------------------------------------------------------------------
+// Usuario que registra: el del PIN de Facturas si lo hay; si no, el de Windows.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Abo_UsuarioActual()
+
+   LOCAL hUsu := UsuarioSesion( "FACTURAS" )
+
+   IF HB_ISHASH( hUsu ) .AND. ! Empty( hb_HGetDef( hUsu, "usuario", "" ) )
+      RETURN Left( AllTrim( hUsu[ "usuario" ] ), 30 )
+   ENDIF
+
+RETURN Left( GetEnv( "USERNAME" ), 30 )
 
 //------------------------------------------------------------------------------
 // Suma de la columna Aplicar, en centavos.
