@@ -1122,6 +1122,7 @@ RETURN NIL
 //------------------------------------------------------------------------------
 METHOD BtnAplicarCancelacionClick( oSender ) CLASS TFormDetallePagoCxC
    LOCAL cMotivo
+   LOCAL cError := ""
 
    // Licencia de CxC primero, antes de cualquier otra pantalla.
    IF ! CxCOperacionPermitida()
@@ -1162,11 +1163,12 @@ METHOD BtnAplicarCancelacionClick( oSender ) CLASS TFormDetallePagoCxC
    IF ! CancelarPagoCxC( ;
       ::nIdPago, ;
       ::oED_MotivoCancelacion:Value, ;
-      .F. )
+      .F., .F., @cError )
 
       AvisoGrande( ;
          "No fue posible cancelar el pago." + ;
          CRLF + CRLF + ;
+         IIF( Empty( cError ), "", cError + CRLF + CRLF ) + ;
          "La operación fue revertida y no quedaron cambios parciales." )
 
       RETURN NIL

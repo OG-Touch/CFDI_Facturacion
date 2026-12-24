@@ -1229,6 +1229,18 @@ FUNCTION CancelarPagoCxC( nIdPago, cMotivo, lCancelacionFiscal, lSinTimbrar, cEr
    NEXT
 
    // =========================================================================
+   // 3c. SALDO A FAVOR que dejo este pago (excedente del deposito): se cancela
+   //     con el pago. Si ya se aplico a facturas, la cancelacion administrativa
+   //     no procede (primero se cancela la aplicacion).
+   // =========================================================================
+   IF ! CxC_CancelarSaldoFavorPago( nIdPago, cMotivo, lCancelacionFiscal, @cError )
+
+      AppData:oMySQLMain:RollBackTrans()
+      RETURN .F.
+
+   ENDIF
+
+   // =========================================================================
    // 4. RECONSTRUIR MAESTRO
    // =========================================================================
    IF ! ActualizarMaestroCxC( cIdCliente )
@@ -5451,3 +5463,63 @@ FUNCTION AbonoPagosPreviosCxC( cUUID, nImporte, nParcialidad, dFecha, cFolios, c
    CxCRefrescarPantallaAbierta()
 
    RETURN .T.
+
+//------------------------------------------------------------------------------
+// Saldo a favor (cxc_saldo_favor) que dejo el pago nIdPago, dentro de la
+// transaccion de CancelarPagoCxC. Sin la tabla (paso 31) no hace nada.
+//   - Sin aplicar (disponible = importe): pasa a CANCELADO con el motivo.
+//   - Ya aplicado en parte o completo: la cancelacion administrativa regresa
+//     .F. con cError; la fiscal (el REP ya se cancelo ante el SAT) no se
+//     detiene: cancela lo disponible y deja la nota para revisarlo.
+//------------------------------------------------------------------------------
+STATIC FUNCTION CxC_CancelarSaldoFavorPago( nIdPago, cMotivo, lCancelacionFiscal, cError )
+
+   LOCAL xCuenta, aSaldos, hSaldo, nImporte, nDisponible, cNota
+
+   xCuenta := AppData:oMySQLMain:QueryValue( ;
+      "SELECT COUNT(*) FROM information_schema.tables " + ;
+      "WHERE table_schema = DATABASE() AND table_name = 'cxc_saldo_favor'" )
+   IF Val( hb_ValToStr( xCuenta ) ) == 0
+      RETURN .T.
+   ENDIF
+
+   aSaldos := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_saldo, importe, disponible FROM cxc_saldo_favor " + ;
+      "WHERE id_empresa = ? AND id_pago = ? AND estatus <> 'CANCELADO' FOR UPDATE", ;
+      AppData:cIdCompany, nIdPago ) )
+   IF ! HB_ISARRAY( aSaldos )
+      cError := "No fue posible revisar el saldo a favor del pago " + hb_NToS( nIdPago ) + "."
+      RETURN .F.
+   ENDIF
+
+   FOR EACH hSaldo IN aSaldos
+
+      nImporte    := Val( hb_ValToStr( hSaldo[ "importe" ] ) )
+      nDisponible := Val( hb_ValToStr( hSaldo[ "disponible" ] ) )
+      cNota       := Left( hb_ValToStr( cMotivo ), 250 )
+
+      IF Round( nImporte - nDisponible, 2 ) >= 0.01
+         IF ! lCancelacionFiscal
+            cError := "El pago dejó un saldo a favor de " + AllTrim( Transform( nImporte, "999,999,999.99" ) ) + ;
+                      " y ya se aplicaron " + AllTrim( Transform( nImporte - nDisponible, "999,999,999.99" ) ) + ;
+                      " a otras facturas." + CRLF + ;
+                      "Primero cancele esas aplicaciones del saldo a favor y después el pago."
+            RETURN .F.
+         ENDIF
+         cNota := Left( "YA TENIA APLICACIONES (REVISAR). " + cNota, 250 )
+      ENDIF
+
+      IF ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+            "UPDATE cxc_saldo_favor SET estatus = 'CANCELADO', disponible = 0, " + ;
+            "cancelado_por = ?, fecha_cancelacion = NOW(), motivo_cancelacion = ? " + ;
+            "WHERE id_empresa = ? AND id_saldo = ?", ;
+            Left( GetEnv( "USERNAME" ), 30 ), cNota, ;
+            AppData:cIdCompany, hSaldo[ "id_saldo" ] ) )
+         cError := "No fue posible cancelar el saldo a favor del pago " + hb_NToS( nIdPago ) + "." + ;
+                   CRLF + AppData:oMySQLMain:cLastError
+         RETURN .F.
+      ENDIF
+
+   NEXT
+
+RETURN .T.
