@@ -44,6 +44,11 @@ CLASS TFormAbonosCxC FROM TForm
    // Excedente del deposito que queda como saldo a favor del cliente
    // (cxc_saldo_favor). Lo fija ValidarAbono; 0 = el pago se aplica completo.
    DATA nSaldoFavor       INIT 0
+   // Aplicar un saldo a favor (cxc_saldo_favor.id_saldo): fecha, forma de pago
+   // y referencia son las del deposito original y el importe recibido es lo
+   // disponible; lo que no se aplique sigue disponible. 0 = pago normal.
+   DATA nIdSaldoFavor     INIT 0
+   DATA nSaldoFavorDisp   INIT 0
 
    COMPONENT oFontBrw AS TFont
 
@@ -124,6 +129,7 @@ CLASS TFormAbonosCxC FROM TForm
    METHOD ConfirmarAbono( lGenerar )
    METHOD ModoSuma()
    METHOD SumarRecibido()
+   METHOD CargarSaldoFavor()
 
 ENDCLASS
 
@@ -156,6 +162,11 @@ METHOD FormInitialize( oSender ) CLASS TFormAbonosCxC
       ::oNE_RFC:Value := ::oParent:oSQLMaestro:rfc_cliente
    ENDIF
    ::oED_FechaPago:Value := Date()
+
+   // Aplicar saldo a favor: datos del deposito original, sin cambiarlos.
+   IF ::nIdSaldoFavor > 0
+      ::CargarSaldoFavor()
+   ENDIF
 
    // ------------------------------------------------------------
    // Consulta de documentos pendientes.
@@ -319,7 +330,8 @@ METHOD FormShow( oSender ) CLASS TFormAbonosCxC
    // Con la ventana ya visible, refrescar el browse para que muestre
    // los renglones del TMemDataSet sin esperar a que se presione una tecla.
    // Licencia de CxC: sin licencia vigente no se graban abonos.
-   ::oBtnGrabarAbono:lEnabled := CxCOperacionPermitida( .F. )
+   ::oBtnGrabarAbono:lEnabled := CxCOperacionPermitida( .F. ) .AND. ;
+                                 ( ::nIdSaldoFavor == 0 .OR. ::nSaldoFavorDisp >= 0.01 )
 
    IF ::oMemDetalleAbonos:lOpen .AND. ::oMemDetalleAbonos:RecCount() > 0
       ::oMemDetalleAbonos:GoTop()
@@ -337,7 +349,9 @@ METHOD FormShow( oSender ) CLASS TFormAbonosCxC
 
    // Cuantos documentos se cargaron (sirve para distinguir en la PC del
    // cliente un problema de datos de un problema de pintado).
-   ::cText := "Abonos de clientes a Facturas (" + ;
+   ::cText := IIF( ::nIdSaldoFavor > 0, ;
+                   "Aplicar saldo a favor de " + AllTrim( Transform( ::nSaldoFavorDisp, "999,999,999.99" ) ) + " (", ;
+                   "Abonos de clientes a Facturas (" ) + ;
               hb_NToS( IIF( ::oMemDetalleAbonos:lOpen, ::oMemDetalleAbonos:RecCount(), 0 ) ) + ;
               " documentos)"
 
@@ -346,7 +360,11 @@ METHOD FormShow( oSender ) CLASS TFormAbonosCxC
    ::oBrwDetallePagos:SetFocus()
    ::oBrwDetallePagos:Refresh()
    ::oBrwDetallePagos:Redraw()
-   ::oED_FechaPago:SetFocus()
+   IF ::nIdSaldoFavor == 0
+      ::oED_FechaPago:SetFocus()
+   ELSE
+      ::CalcularAplicado()   // recibido = disponible del saldo a favor
+   ENDIF
 
    IF ::oMemDetalleAbonos:RecCount() == 0
       InfoGrande( "El cliente " + AllTrim( ::oNE_ClaveCliente:Value ) + ;
@@ -823,6 +841,19 @@ METHOD ValidarAbono() CLASS TFormAbonosCxC
    nAplicado   := Round( nAplicado, 2 )
    nDiferencia := Round( nRecibido - nAplicado, 2 )
 
+   // Aplicar saldo a favor: lo que no se aplique sigue disponible.
+   IF ::nIdSaldoFavor > 0
+      ::nSaldoFavor := 0
+      IF nDiferencia <= -0.01
+         InfoGrande( "Lo aplicado excede el saldo a favor disponible por " + ;
+                  AllTrim( Transform( -nDiferencia, "999,999,999.99" ) ) + "." + CRLF + CRLF + ;
+                  "Disponible: " + AllTrim( Transform( nRecibido, "999,999,999.99" ) ) + CRLF + ;
+                  "Aplicado: " + AllTrim( Transform( nAplicado, "999,999,999.99" ) ), "Aplicar saldo a favor" )
+         RETURN .F.
+      ENDIF
+      RETURN .T.
+   ENDIF
+
    // Recibido mayor que lo aplicado: con la tabla de saldo a favor (paso 31) se
    // ofrece dejar la diferencia como saldo a favor del cliente; sin ella, como
    // antes (hay que aplicar todo).
@@ -885,7 +916,10 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
 
    LOCAL cSQL
    LOCAL cSQLQuery
-   LOCAL cFolio
+   LOCAL cFolio := ""
+   LOCAL aSaldo
+   LOCAL nDispSaldo
+   LOCAL nIdAbono
    LOCAL cClaveMovimiento
    LOCAL cConcepto
    LOCAL cNuevoEstatus
@@ -929,7 +963,8 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
    nDiferencia := Round( nRecibido - nAplicado, 2 )
 
    // La diferencia solo puede ser el saldo a favor que se acepto en ValidarAbono.
-   IF Abs( nDiferencia - ::nSaldoFavor ) >= 0.01
+   // Con saldo a favor la diferencia sigue disponible (no puede ser negativa).
+   IF IIF( ::nIdSaldoFavor > 0, nDiferencia <= -0.01, Abs( nDiferencia - ::nSaldoFavor ) >= 0.01 )
       InfoGrande( "El importe recibido debe quedar aplicado completamente." )
       RETURN .F.
    ENDIF
@@ -959,6 +994,29 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
    AppData:oMySQLMain:BeginTrans()
 
    BEGIN SEQUENCE
+
+      // ---------------------------------------------------------
+      // 0. Saldo a favor que se aplica: bloquearlo y revisar que
+      //    siga activo y alcance (otro usuario lo pudo aplicar).
+      // ---------------------------------------------------------
+      IF ::nIdSaldoFavor > 0
+         aSaldo := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+            "SELECT disponible, estatus FROM cxc_saldo_favor " + ;
+            "WHERE id_empresa = ? AND id_saldo = ? AND id_cliente = ? FOR UPDATE", ;
+            AppData:cIDCompany, ::nIdSaldoFavor, ::oNE_ClaveCliente:Value ) )
+         IF ! HB_ISARRAY( aSaldo ) .OR. Len( aSaldo ) != 1 .OR. ;
+            !( AllTrim( hb_ValToStr( aSaldo[ 1 ][ "estatus" ] ) ) == "ACTIVO" )
+            cPasoError := "El saldo a favor " + HB_NToS( ::nIdSaldoFavor ) + " ya no está activo."
+            BREAK
+         ENDIF
+         nDispSaldo := Round( Val( hb_ValToStr( aSaldo[ 1 ][ "disponible" ] ) ), 2 )
+         IF Round( nAplicado - nDispSaldo, 2 ) >= 0.01
+            cPasoError := "El saldo a favor disponible ahora es " + ;
+                          AllTrim( Transform( nDispSaldo, "999,999,999.99" ) ) + ;
+                          " (otro usuario lo pudo aplicar). Cierre y vuelva a abrir."
+            BREAK
+         ENDIF
+      ENDIF
 
       // ---------------------------------------------------------
       // 1. Registrar cabecera del pago
@@ -1170,6 +1228,35 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
             ENDIF
 
             // ----------------------------------------------------
+            // 6b. Saldo a favor: la aplicacion a este documento,
+            //     con el abono que se acaba de insertar.
+            // ----------------------------------------------------
+            IF ::nIdSaldoFavor > 0
+
+               nIdAbono := AppData:oMySQLMain:QueryValue( "SELECT LAST_INSERT_ID()" )
+
+               cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+                  "INSERT INTO cxc_saldo_favor_aplicacion " + ;
+                  "( id_empresa, id_saldo, id_fila_cargo, folio_documento, importe, " + ;
+                  "fecha, id_abono, estatus, aplicado_por, fecha_alta ) " + ;
+                  "VALUES ( ?, ?, ?, ?, ?, CURDATE(), ?, 'ACTIVO', ?, NOW() )", ;
+                  AppData:cIDCompany, ;
+                  ::nIdSaldoFavor, ;
+                  hCargo[ "id_fila" ], ;
+                  hCargo[ "folio_factura" ], ;
+                  nAplicar, ;
+                  nIdAbono, ;
+                  Abo_UsuarioActual() )
+
+               IF ! AppData:oMySQLMain:Execute( cSQL )
+                  cPasoError := "No fue posible registrar la aplicación del saldo a favor a " + ;
+                                cFolio + "." + CRLF + AppData:oMySQLMain:cLastError
+                  BREAK
+               ENDIF
+
+            ENDIF
+
+            // ----------------------------------------------------
             // 7. Actualizar el CARGO original
             // ----------------------------------------------------
             cSQL := AppData:oMySQLMain:BuildSQLSt( ;
@@ -1239,6 +1326,26 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
       // ---------------------------------------------------------
       // 9. Todo correcto
       // ---------------------------------------------------------
+
+      // ---------------------------------------------------------
+      // 8b. Saldo a favor aplicado: restar lo aplicado. estatus va
+      //     primero porque MariaDB usa el valor ya cambiado en las
+      //     asignaciones siguientes.
+      // ---------------------------------------------------------
+      IF ::nIdSaldoFavor > 0
+         cSQL := AppData:oMySQLMain:BuildSQLSt( ;
+            "UPDATE cxc_saldo_favor SET " + ;
+            "estatus = IF( ROUND( disponible - ?, 2 ) < 0.01, 'APLICADO', 'ACTIVO' ), " + ;
+            "disponible = ROUND( disponible - ?, 2 ) " + ;
+            "WHERE id_empresa = ? AND id_saldo = ? AND estatus = 'ACTIVO' " + ;
+            "AND ROUND( disponible - ?, 2 ) > -0.01", ;
+            nAplicado, nAplicado, AppData:cIDCompany, ::nIdSaldoFavor, nAplicado )
+         IF ! AppData:oMySQLMain:Execute( cSQL ) .OR. AppData:oMySQLMain:nAffectedRows != 1
+            cPasoError := "No fue posible descontar lo aplicado del saldo a favor." + ;
+                          CRLF + AppData:oMySQLMain:cLastError
+            BREAK
+         ENDIF
+      ENDIF
 
       // ---------------------------------------------------------
       // 9a. Excedente del deposito: saldo a favor del cliente. No
@@ -1313,6 +1420,9 @@ METHOD AplicarAbono() CLASS TFormAbonosCxC
       AAdd( ::aResHecho, { "Aplicado a documentos", nAplicado } )
       AAdd( ::aResHecho, { "Saldo a favor del cliente", ::nSaldoFavor } )
       AAdd( ::aResHecho, { "Total recibido", nRecibido, .T. } )
+   ELSEIF ::nIdSaldoFavor > 0
+      AAdd( ::aResHecho, { "Aplicado del saldo a favor", nAplicado, .T. } )
+      AAdd( ::aResHecho, { "Saldo a favor que sigue disponible", Round( nRecibido - nAplicado, 2 ) } )
    ELSE
       AAdd( ::aResHecho, { "Abono aplicado", nRecibido, .T. } )
    ENDIF
@@ -1565,7 +1675,7 @@ RETURN Nil
 METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
 
    LOCAL aLineas, aRegistro, nRecibido, xPPD, cTitulo
-   LOCAL lSuma, nOpcion
+   LOCAL lSuma, nOpcion, nAplicadoSF
 
    nRecibido      := Round( ::oED_ImporteRecibido:Value, 2 )
    lSuma          := ::lRecibidoSuma .AND. nRecibido == Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
@@ -1600,6 +1710,13 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
    IF ::nSaldoFavor > 0
       AAdd( aLineas, { "Saldo a favor del cliente", ::nSaldoFavor } )
       AAdd( aLineas, { "Total recibido", nRecibido, .T. } )
+   ELSEIF ::nIdSaldoFavor > 0
+      nAplicadoSF := Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
+      AAdd( aLineas, { "Total aplicado del saldo a favor", nAplicadoSF, .T. } )
+      AAdd( aLineas, { "Sigue disponible", Round( nRecibido - nAplicadoSF, 2 ) } )
+      AAdd( aLineas, "" )
+      AAdd( aLineas, "El pago se registra con la fecha, forma de pago y referencia del depósito " + ;
+                     "original; su complemento (REP) se genera como el de cualquier pago." )
    ELSE
       AAdd( aLineas, { "Total del abono", nRecibido, .T. } )
    ENDIF
@@ -1611,6 +1728,9 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
 
    lGenerar := .F.
    cTitulo  := "Aplicar abono de " + AllTrim( Transform( nRecibido, "999,999,999.99" ) )
+   IF ::nIdSaldoFavor > 0
+      cTitulo := "Aplicar saldo a favor: " + AllTrim( Transform( nAplicadoSF, "999,999,999.99" ) )
+   ENDIF
 
    IF ::lDesdeSIA .AND. ::nFacturasPPD > 0
       AAdd( aLineas, "" )
@@ -1656,6 +1776,76 @@ METHOD SumarRecibido() CLASS TFormAbonosCxC
    ::CalcularAplicado()
 
 RETURN Nil
+
+//------------------------------------------------------------------------------
+// Aplicar saldo a favor: lee el saldo ::nIdSaldoFavor y pone los datos del
+// deposito original (fecha, forma de pago, referencia) y lo disponible como
+// importe recibido, sin poder cambiarlos. Si no se puede aplicar, avisa y deja
+// ::nSaldoFavorDisp en 0 (FormShow deshabilita Grabar).
+//------------------------------------------------------------------------------
+METHOD CargarSaldoFavor() CLASS TFormAbonosCxC
+
+   LOCAL aSaldo, hSaldo, xFecha, xNombre
+
+   ::nSaldoFavorDisp := 0
+
+   aSaldo := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_cliente, fecha, forma_pago, referencia, disponible, estatus " + ;
+      "FROM cxc_saldo_favor WHERE id_empresa = ? AND id_saldo = ?", ;
+      AppData:cIDCompany, ::nIdSaldoFavor ) )
+
+   IF ! HB_ISARRAY( aSaldo ) .OR. Len( aSaldo ) != 1
+      AvisoGrande( "No se encontró el saldo a favor " + HB_NToS( ::nIdSaldoFavor ) + ".", ;
+                   "Aplicar saldo a favor" )
+      RETURN .F.
+   ENDIF
+   hSaldo := aSaldo[ 1 ]
+
+   IF !( AllTrim( hb_ValToStr( hSaldo[ "id_cliente" ] ) ) == AllTrim( hb_ValToStr( ::oNE_ClaveCliente:Value ) ) )
+      AvisoGrande( "El saldo a favor " + HB_NToS( ::nIdSaldoFavor ) + " es de otro cliente.", ;
+                   "Aplicar saldo a favor" )
+      RETURN .F.
+   ENDIF
+
+   IF !( AllTrim( hb_ValToStr( hSaldo[ "estatus" ] ) ) == "ACTIVO" ) .OR. ;
+      Round( Val( hb_ValToStr( hSaldo[ "disponible" ] ) ), 2 ) < 0.01
+      AvisoGrande( "El saldo a favor " + HB_NToS( ::nIdSaldoFavor ) + " ya no tiene importe disponible.", ;
+                   "Aplicar saldo a favor" )
+      RETURN .F.
+   ENDIF
+
+   ::nSaldoFavorDisp := Round( Val( hb_ValToStr( hSaldo[ "disponible" ] ) ), 2 )
+
+   xFecha := hSaldo[ "fecha" ]
+   IF HB_ISDATETIME( xFecha ) .AND. ! HB_ISDATE( xFecha )
+      xFecha := hb_TToD( xFecha )
+   ELSEIF HB_ISCHAR( xFecha )
+      xFecha := hb_SToD( StrTran( Left( xFecha, 10 ), "-", "" ) )
+   ENDIF
+   IF HB_ISDATE( xFecha ) .AND. ! Empty( xFecha )
+      ::oED_FechaPago:Value := xFecha
+   ENDIF
+
+   IF HB_ISCHAR( hSaldo[ "forma_pago" ] )
+      ::oED_FormaDePago:Value := AllTrim( hSaldo[ "forma_pago" ] )
+      xNombre := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT nombre_pago FROM cat_formaspago WHERE id_formaspago = ?", ;
+         AllTrim( hSaldo[ "forma_pago" ] ) ) )
+      IF HB_ISCHAR( xNombre )
+         ::oNE_FormaDePago:Value := xNombre
+      ENDIF
+   ENDIF
+
+   ::oED_CondicionPago:Value := IIF( HB_ISCHAR( hSaldo[ "referencia" ] ), AllTrim( hSaldo[ "referencia" ] ), "" )
+   ::oED_ImporteRecibido:Value := ::nSaldoFavorDisp
+
+   // El REP ampara el deposito original: estos datos no se cambian aqui.
+   ::oED_FechaPago:lEnabled       := .F.
+   ::oED_FormaDePago:lEnabled     := .F.
+   ::oED_CondicionPago:lEnabled   := .F.
+   ::oED_ImporteRecibido:lEnabled := .F.
+
+RETURN .T.
 
 //------------------------------------------------------------------------------
 // .T. si la base ya tiene la tabla de saldo a favor (paso 31 de ModEstructuraBD).
