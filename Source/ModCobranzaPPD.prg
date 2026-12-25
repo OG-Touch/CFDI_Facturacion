@@ -61,6 +61,11 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
 
    DATA oBtnAntiguedad                // boton creado en codigo (no esta en el .xfm)
    DATA oPM_PPD                       // menu de clic derecho, creado en codigo
+   // Botones creados en codigo: Saldo a favor (verde con el importe si el
+   // cliente de la factura tiene saldo disponible) y Mas opciones (oPM_PPD).
+   DATA oBtnSaldoFavor
+   DATA oBtnMasOpciones
+   DATA cCliSaldoFavor INIT NIL       // cliente de la ultima consulta (NIL = volver a consultar)
    DATA oSIA                          // formulario de facturación SIA que lo contiene
    DATA oFontBrw
    DATA cFiltro   INIT "CON_SALDO"    // filtro activo (FiltrosPPD())
@@ -87,7 +92,9 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD ResaltarTarjeta()
    METHOD BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect )
    METHOD HayFactura()
-   METHOD BtnRegistrarPagoClick()
+   METHOD BtnRegistrarPagoClick( nIdSaldoFavor )
+   METHOD AplicarSaldoFavor()
+   METHOD ColorSaldoFavor()
    METHOD BtnGenerarComplementoClick()
    METHOD BtnSustitutoClick()
    METHOD BtnTimbrarComplementoClick()
@@ -97,7 +104,7 @@ CLASS TCobranzaPPD FROM TFormEmbebidoOG
    METHOD Dataset()
    METHOD AbrirAntiguedad()
    METHOD VerCliente( hCli )
-   METHOD MenuPPD( nX, nY )
+   METHOD MenuPPD( nX, nY, oControl )
    METHOD LiquidarSinComplemento()
    METHOD RevertirLiquidacion()
    METHOD CrearPanelPagos()
@@ -175,6 +182,43 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :Create()
    END
 
+   // Saldo a favor y Mas opciones: visibles, para no depender del clic derecho.
+   WITH OBJECT ::oBtnSaldoFavor := TGlassBtn():New( ::oBV_Botones )
+      :SetBounds( 841, 1, 115, 44 )
+      :cText := e"Saldo\ra favor"
+      :lMultiLine := .T.
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 8
+      :nAlignMarginTop := 1
+      :nAlignMarginBottom := 1
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nClrPane := 0x48848A
+      :nClrText := clBlack
+      :nClrInnerBorder := 0x48848A
+      :nClrShine := 0xD8E8E9
+      :OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::AplicarSaldoFavor(), NIL ) }
+      :Create()
+   END
+
+   WITH OBJECT ::oBtnMasOpciones := TGlassBtn():New( ::oBV_Botones )
+      :SetBounds( 964, 1, 115, 44 )
+      :cText := e"Más\ropciones..."
+      :lMultiLine := .T.
+      :nAlign := alLEFT
+      :nAlignMarginLeft := 8
+      :nAlignMarginTop := 1
+      :nAlignMarginBottom := 1
+      :lParentFont := .F.
+      :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
+      :nClrPane := 0x48848A
+      :nClrText := clBlack
+      :nClrInnerBorder := 0x48848A
+      :nClrShine := 0xD8E8E9
+      :OnClick := {|| ::MenuPPD( 0, ::oBtnMasOpciones:nHeight, ::oBtnMasOpciones ) }
+      :Create()
+   END
+
    ::oBrwPPD:OnDrawCell := {| oSender, oCol, nIndex, xValue, cValue, nImage, nClrText, nClrPane, nState, hDC, aRect | ;
                            ::BrwPPDDrawCell( oSender, oCol, nIndex, xValue, cValue, @nImage, @nClrText, @nClrPane, nState, hDC, aRect ) }
 
@@ -185,9 +229,12 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :AddItem( "Liquidar sin complemento de pago..." )
       :AddSeparator()
       :AddItem( "Revertir liquidación sin complemento..." )
+      :AddSeparator()
+      :AddItem( "Aplicar saldo a favor del cliente..." )
    END
    ::oPM_PPD:aItems[ 1 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::LiquidarSinComplemento(), NIL ) }
    ::oPM_PPD:aItems[ 3 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::RevertirLiquidacion(), NIL ) }
+   ::oPM_PPD:aItems[ 5 ]:OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::AplicarSaldoFavor(), NIL ) }
    ::oBrwPPD:OnContextMenu := {| oSender, nX, nY | ::MenuPPD( nX, nY ) }
 
    // Pagos de la factura seleccionada, abajo de la lista (sin ir a CxC).
@@ -648,9 +695,14 @@ RETURN .T.
 // Complemento de Pago de SIA. Al aplicar el abono, Abonos ofrece generar y
 // timbrar el complemento; con Sí se timbra con el timbrado normal de SIA.
 //------------------------------------------------------------------------------
-METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
+METHOD BtnRegistrarPagoClick( nIdSaldoFavor ) CLASS TCobranzaPPD
 
    LOCAL cFolioNuevo := "", lTimbrar := .F., aResHecho := {}, aResPend := {}
+
+   // nIdSaldoFavor (AplicarSaldoFavor): Abonos en modo aplicar saldo a favor.
+   IF ! HB_ISNUMERIC( nIdSaldoFavor )
+      nIdSaldoFavor := 0
+   ENDIF
 
    // Licencia de CxC primero, antes de cualquier otra pantalla.
    IF ! CxCOperacionPermitida()
@@ -666,6 +718,10 @@ METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
       :cNombreCliente := AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) )
       :cRFCCliente    := AllTrim( hb_ValToStr( ::oSQLPPD:rfc_cliente ) )
       :lDesdeSIA      := .T.
+      IF nIdSaldoFavor > 0
+         :nIdSaldoFavor := nIdSaldoFavor
+         :cFolioInicial := AllTrim( hb_ValToStr( ::oSQLPPD:folio_factura ) )
+      ENDIF
       :New( ::oSIA )
       :ShowModal()
       cFolioNuevo := :cFolioComplemento
@@ -675,6 +731,10 @@ METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
       :Close()
       :End()
    END WITH
+
+   // El pago pudo dejar o usar saldo a favor: el boton se vuelve a consultar.
+   ::cCliSaldoFavor := NIL
+   ::ColorSaldoFavor()
 
    ::oSIA:SetFocus( .T. )
 
@@ -688,6 +748,150 @@ METHOD BtnRegistrarPagoClick() CLASS TCobranzaPPD
    IF HB_ISCHAR( cFolioNuevo ) .AND. ! Empty( cFolioNuevo )
       ResultadoAbonoCxC( aResHecho, aResPend, cFolioNuevo )
    ENDIF
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// APLICAR SALDO A FAVOR (clic derecho en Cobranza PPD).
+// Saldos a favor activos del cliente de la factura, del mas antiguo al mas
+// nuevo; con varios se recorren con "Ver siguiente". El elegido se aplica en
+// Abonos (modo saldo a favor): pago PENDIENTE con la fecha, forma de pago y
+// referencia del deposito original; el REP se genera como cualquier pago.
+//------------------------------------------------------------------------------
+METHOD AplicarSaldoFavor() CLASS TCobranzaPPD
+
+   LOCAL cCliente, aSaldos, hSaldo, aLineas, nI, nOpcion, nIdElegido := 0
+   LOCAL xFecha, cTitulo
+
+   SesionBDLatin1()   // tras una reconexion automatica la sesion ya no es latin1
+
+   IF ! CxCOperacionPermitida()
+      RETURN Nil
+   ENDIF
+
+   IF ! ::HayFactura()
+      RETURN Nil
+   ENDIF
+
+   IF ! SaldoFavorDisponibleBD()
+      AvisoGrande( "Esta base todavía no tiene la tabla de saldo a favor." + CRLF + CRLF + ;
+                   "Cierre el sistema y vuelva a entrar para que se actualice la estructura.", ;
+                   "Aplicar saldo a favor" )
+      RETURN Nil
+   ENDIF
+
+   cCliente := AllTrim( hb_ValToStr( ::oSQLPPD:id_cliente ) )
+
+   aSaldos := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT id_saldo, fecha, origen, id_pago, forma_pago, referencia, importe, disponible " + ;
+      "FROM cxc_saldo_favor " + ;
+      "WHERE id_empresa = ? AND id_cliente = ? AND estatus = 'ACTIVO' AND disponible >= 0.01 " + ;
+      "ORDER BY fecha, id_saldo", ;
+      AppData:cIdCompany, cCliente ) )
+
+   IF ! HB_ISARRAY( aSaldos )
+      AvisoGrande( "No fue posible consultar el saldo a favor del cliente.", "Aplicar saldo a favor" )
+      RETURN Nil
+   ENDIF
+
+   IF Len( aSaldos ) == 0
+      InfoGrande( "El cliente " + cCliente + " " + AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) ) + ;
+                  " no tiene saldo a favor disponible.", "Aplicar saldo a favor" )
+      RETURN Nil
+   ENDIF
+
+   nI := 1
+   DO WHILE nIdElegido == 0
+
+      hSaldo := aSaldos[ nI ]
+      xFecha := hSaldo[ "fecha" ]
+      IF ! HB_ISDATE( xFecha )
+         xFecha := Left( hb_ValToStr( xFecha ), 10 )
+      ENDIF
+
+      aLineas := { { "Cliente", cCliente + " " + AllTrim( hb_ValToStr( ::oSQLPPD:nom_cliente ) ), "V" }, ;
+                   "", ;
+                   { "Fecha del depósito", xFecha, "V" }, ;
+                   { "Forma de pago", IIF( HB_ISCHAR( hSaldo[ "forma_pago" ] ), AllTrim( hSaldo[ "forma_pago" ] ), "" ) } }
+      IF HB_ISCHAR( hSaldo[ "referencia" ] ) .AND. ! Empty( hSaldo[ "referencia" ] )
+         AAdd( aLineas, { "Referencia", AllTrim( hSaldo[ "referencia" ] ) } )
+      ENDIF
+      IF ! Empty( hSaldo[ "id_pago" ] )
+         AAdd( aLineas, { "Excedente del pago CxC No.", AllTrim( hb_ValToStr( hSaldo[ "id_pago" ] ) ) } )
+      ENDIF
+      AAdd( aLineas, { "Importe original", Val( hb_ValToStr( hSaldo[ "importe" ] ) ) } )
+      AAdd( aLineas, { "Disponible", Val( hb_ValToStr( hSaldo[ "disponible" ] ) ), .T. } )
+      AAdd( aLineas, "" )
+      AAdd( aLineas, "Se abre Registrar pago con estos datos del depósito para elegir a qué facturas " + ;
+                     "aplicarlo. Lo que no se aplique sigue disponible." )
+
+      cTitulo := "Saldo a favor" + IIF( Len( aSaldos ) > 1, " (" + hb_NToS( nI ) + " de " + hb_NToS( Len( aSaldos ) ) + ")", "" )
+
+      IF Len( aSaldos ) == 1
+         nOpcion := IIF( ConfirmarAccion( cTitulo, aLineas, "Aplicar este saldo", "Regresar" ), 1, 0 )
+      ELSE
+         nOpcion := ElegirAccion( cTitulo, aLineas, "Aplicar este saldo", "Ver siguiente", "Regresar" )
+      ENDIF
+
+      DO CASE
+      CASE nOpcion == 1
+         nIdElegido := Val( hb_ValToStr( hSaldo[ "id_saldo" ] ) )
+      CASE nOpcion == 2
+         nI := IIF( nI >= Len( aSaldos ), 1, nI + 1 )
+      OTHERWISE
+         RETURN Nil
+      ENDCASE
+
+   ENDDO
+
+   ::BtnRegistrarPagoClick( nIdElegido )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Boton Saldo a favor: verde con el importe disponible si el cliente de la
+// factura seleccionada tiene saldo a favor activo; si no, normal. Solo consulta
+// cuando cambia el cliente (::cCliSaldoFavor := NIL obliga a consultar).
+//------------------------------------------------------------------------------
+METHOD ColorSaldoFavor() CLASS TCobranzaPPD
+
+   LOCAL cCliente := "", xTotal, nTotal := 0
+
+   IF ::oBtnSaldoFavor == NIL
+      RETURN Nil
+   ENDIF
+
+   IF ::oSQLPPD:lOpen .AND. ::oSQLPPD:RecCount() > 0 .AND. ! ::oSQLPPD:Eof()
+      cCliente := AllTrim( hb_ValToStr( ::oSQLPPD:id_cliente ) )
+   ENDIF
+
+   IF HB_ISCHAR( ::cCliSaldoFavor ) .AND. ::cCliSaldoFavor == cCliente
+      RETURN Nil
+   ENDIF
+   ::cCliSaldoFavor := cCliente
+
+   IF ! Empty( cCliente ) .AND. SaldoFavorDisponibleBD()
+      xTotal := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT COALESCE( SUM( disponible ), 0 ) FROM cxc_saldo_favor " + ;
+         "WHERE id_empresa = ? AND id_cliente = ? AND estatus = 'ACTIVO' AND disponible >= 0.01", ;
+         AppData:cIdCompany, cCliente ) )
+      nTotal := Round( Val( hb_ValToStr( xTotal ) ), 2 )
+   ENDIF
+
+   WITH OBJECT ::oBtnSaldoFavor
+      IF nTotal >= 0.01
+         :cText           := "Saldo a favor" + Chr( 13 ) + AllTrim( Transform( nTotal, "999,999,999.99" ) )
+         :nClrPane        := 0x3CB43C
+         :nClrInnerBorder := 0x3CB43C
+         :nClrShine       := 0xD8F5D8
+      ELSE
+         :cText           := "Saldo" + Chr( 13 ) + "a favor"
+         :nClrPane        := 0x48848A
+         :nClrInnerBorder := 0x48848A
+         :nClrShine       := 0xD8E8E9
+      ENDIF
+      :Refresh()
+   END WITH
 
 RETURN Nil
 
@@ -1274,6 +1478,8 @@ METHOD CargarPagos() CLASS TCobranzaPPD
 
    ::oMemPagos:Zap()
 
+   ::ColorSaldoFavor()
+
    IF ! ::oSQLPPD:lOpen .OR. ::oSQLPPD:RecCount() == 0 .OR. ::oSQLPPD:Eof()
       ::oLB_Pagos:cText := "Pagos de la factura"
       ::oBrwPagos:Refresh( .T. )
@@ -1766,10 +1972,18 @@ RETURN "'" + StrTran( cTexto, "'", "''" ) + "'"
 //------------------------------------------------------------------------------
 // Menu de clic derecho de la lista de facturas PPD.
 //------------------------------------------------------------------------------
-METHOD MenuPPD( nX, nY ) CLASS TCobranzaPPD
+METHOD MenuPPD( nX, nY, oControl ) CLASS TCobranzaPPD
 
+   // oControl: el boton Mas opciones (el menu sale debajo de el); sin el, el
+   // clic derecho sobre la lista.
    IF ::oSQLPPD:lOpen .AND. ::oSQLPPD:RecCount() > 0 .AND. ! ::oSQLPPD:Eof()
-      ::oBrwPPD:ShowPopupMenu( ::oPM_PPD, nX, nY )
+      IF oControl == NIL
+         ::oBrwPPD:ShowPopupMenu( ::oPM_PPD, nX, nY )
+      ELSE
+         oControl:ShowPopupMenu( ::oPM_PPD, nX, nY )
+      ENDIF
+   ELSEIF oControl != NIL
+      AvisoGrande( "Seleccione una factura.", "Cobranza PPD" )
    ENDIF
 
 RETURN Nil
