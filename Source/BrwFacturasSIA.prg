@@ -1724,6 +1724,9 @@ METHOD TabCtrlChange( oSender, nIndex, nFromTab ) CLASS TFormFacturaSIA
    IF !::oToolBar:lEnabled
       ::oToolBar:lEnabled := .T.
    ENDIF
+   IF nIndex == 1
+      ::oTimerCount:Enable()   // regreso a la lista: se dejo la captura
+   ENDIF
 
 RETURN NIL
 
@@ -3327,6 +3330,15 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    LOCAL nImporte,nImporteConDescto
 
    ::oTimerCount:Stop()
+
+   // Durante la captura de una factura o NC no se toca la lista: el timer la
+   // cerraba y abria (otra estacion grabo una) o releia el renglon con el
+   // AddNew pendiente, y el Update de GrabarVentasDeSIA escribia sobre el
+   // primer renglon del periodo (24-dic-2026: NC B00048125 sobre B00047913).
+   // Se vuelve a encender al grabar o cancelar la captura.
+   IF ::oFolderPage2:lEnabled .OR. ::oSQLHistorico:lOnAppend() .OR. ::oSQLHistorico:lOnEdit()
+      RETURN NIL
+   ENDIF
 
    IF ! PingSesionBD()
       RETURN NIL
@@ -9506,6 +9518,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
       ::oBrwFacturasMod:GoBottom()
    ENDIF
    ::oGB_Aceptar:Cargo:= ""
+   ::oTimerCount:Enable()   // termino la captura: el panel vuelve a actualizarse
 
 RETURN NIL
 
@@ -9527,6 +9540,7 @@ METHOD GB_CancelarClick( oSender ) CLASS TFormFacturaSIA
    ::cType_Customer := "PFoPM"
    ::oBrwFacturasMod:SetFocus(.T.)
    ::oBrwFacturasMod:GoRight()
+   ::oTimerCount:Enable()   // termino la captura: el panel vuelve a actualizarse
 
 RETURN NIL
 
@@ -10046,6 +10060,12 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD BrwFacturasModChange( oSender, lRowChanged ) CLASS TFormFacturaSIA
+
+   // En captura (Nuevo hace AddNew y la lista cambia de renglon) el timer
+   // queda apagado; ver TimerCountTimer.
+   IF ::oFolderPage2:lEnabled
+      RETURN Nil
+   ENDIF
 
    IF ::oBrwFacturasMod:oDataSet:RecCount() == 1 .OR. lRowChanged
       ::oTimerCount:Enable()
