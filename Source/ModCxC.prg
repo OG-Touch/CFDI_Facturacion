@@ -269,7 +269,7 @@ CLASS TFormModCxC FROM TForm
    METHOD ActualizarIndicadoresCxC()
    METHOD ActualizarAntiguedadCxC()
    METHOD AplicarFiltroAntiguedad( cFiltro )
-   METHOD CargarMaestroCxC( cBuscar, lActualizarResumen )
+   METHOD CargarMaestroCxC( cBuscar, lActualizarResumen, lSinMensajes )
    METHOD LB_CarteraVencidaClick( oSender )
    METHOD LB_CarteraVigenteClick( oSender )
    METHOD LB_ClientesAtrasadosClick( oSender )
@@ -536,7 +536,7 @@ METHOD FormShow( oSender ) CLASS TFormModCxC
 RETURN Nil
 
 //------------------------------------------------------------------------------
-METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
+METHOD CargarMaestroCxC( cBuscar, lActualizarResumen, lSinMensajes ) CLASS TFormModCxC
 
    LOCAL cSQLQuery
    LOCAL cFolio := "", cEstatus
@@ -547,6 +547,10 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
 
    DEFAULT cBuscar TO ""
    DEFAULT lActualizarResumen TO .T.
+   // lSinMensajes: recarga en segundo plano (RecargarTrasOperacion, al timbrar o
+   // cancelar desde otra pantalla): sin los avisos de "Buscar folio/cliente",
+   // que salian a media operacion (25-dic-2026, NC B00048125).
+   DEFAULT lSinMensajes TO .F.
 
    cTextoBuscar := StrTran( AllTrim( cBuscar ), "'", "''" )
 
@@ -732,7 +736,7 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
       ::CargarDetalleCxC()
 
       // Folio buscado sin saldo: no esta en el detalle (solo documentos con saldo).
-      IF ! Empty( cFolio ) .AND. ! CxC_FolioCoincide( ::oSQLDetalle:folio_factura, cFolio )
+      IF ! lSinMensajes .AND. ! Empty( cFolio ) .AND. ! CxC_FolioCoincide( ::oSQLDetalle:folio_factura, cFolio )
          cEstatus := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
             "SELECT COALESCE(estatus,'') FROM mov_clientes_detalle " + ;
             "WHERE id_empresa=? AND tipo_movimiento='CARGO' AND folio_factura REGEXP ? " + ;
@@ -752,7 +756,9 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
       ENDIF
 
       // No mostrar mensaje cuando el filtro no tiene resultados.
-      IF ! Empty( cFolio )
+      IF lSinMensajes
+         // recarga en segundo plano: sin avisos
+      ELSEIF ! Empty( cFolio )
 
          InfoGrande( "No hay ninguna factura o remisión con el folio " + cFolio + ;
                   " en Cuentas por Cobrar." + CRLF + CRLF + ;
@@ -1904,7 +1910,7 @@ METHOD RecargarTrasOperacion() CLASS TFormModCxC
    ENDIF
 
       // Recarga Maestro, Detalle e indicadores globales.
-      IF ::CargarMaestroCxC( cBuscar )
+      IF ::CargarMaestroCxC( cBuscar, .T., .T. )
 
          // Recuperar el cliente si continúa en el filtro.
          ::oSQLMaestro:GoTop()

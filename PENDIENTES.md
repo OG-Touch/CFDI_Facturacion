@@ -12,8 +12,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   **Causa corregida (98f4866):** el timer de la lista seguía encendido durante la captura (BrwFacturasModChange lo
   reencendía tras el AddNew) y podía cerrar/reabrir la lista; ahora no la toca mientras hay captura.
   Script 42: B00048124 es encabezado vacío (total 0, sin conceptos): descartar, no timbrar. Script 43 (COMMIT 25-dic): ticket
-  A-66374 quitado de B00048125. **Falta:** timbrar B00048125 (revisar saldo B00046740 ≥ 3,330.12), descartar B00048124,
-  instalar exe nuevo (timer + mensajes grandes).
+  A-66374 quitado de B00048125. **TERMINADO 25-dic:** B00048125 timbrada (B00046740 saldo 17,400.45), B00048124 descartada.
+  Al timbrar se trabó: la ventana grande quedaba atrás del Wait_On (de90b5f, ya instalado); la recarga de CxC en segundo
+  plano ya no muestra avisos de búsqueda (sin compilar). Revisar con las contadoras el 26-dic que no se trabe.
 - **Saldo a favor, Etapa 1 completa:** tablas cxc_saldo_favor / cxc_saldo_favor_aplicacion (paso 31, e048135); Registrar
   pago deja el excedente (3814452); cancelar el pago cancela su saldo (c600b1b); modo aplicar en Abonos con fecha, forma y
   referencia del depósito original (93d8c74); Cobranza PPD: clic derecho y botón verde con importe (a073bcc); cancelar un
