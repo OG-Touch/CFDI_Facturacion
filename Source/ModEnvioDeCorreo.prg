@@ -201,7 +201,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
    HB_SYMBOL_UNUSED( oSender )
    aDatos := ::oBrwDestinatarios:aArrayData
    IF ValType( aDatos ) != "A" .OR. Len( aDatos ) == 0
-      MsgStop( "No existen destinatarios para el envío.", "Enviar correo" )
+      AvisoGrande( "No existen destinatarios para el envío.", "Enviar correo" )
       RETURN NIL
    ENDIF
    FOR EACH aFila IN aDatos
@@ -219,28 +219,28 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       ENDIF
    NEXT
    IF Empty( cTo )
-      MsgStop( "Seleccione al menos un correo electrónico utilizando [X].", "Enviar correo" )
+      AvisoGrande( "Seleccione al menos un correo electrónico utilizando [X].", "Enviar correo" )
       RETURN NIL
    ENDIF
    cAsunto  := AllTrim( ::oMEM_Asunto:Value )
    cMensaje := ::oMEM_MensajeBody:Value
    IF Empty( cAsunto )
-      MsgStop( "Debe indicar el asunto del correo.", "Enviar correo" )
+      AvisoGrande( "Debe indicar el asunto del correo.", "Enviar correo" )
       ::oMEM_Asunto:SetFocus()
       RETURN NIL
    ENDIF
    IF Empty( AllTrim( cMensaje ) )
-      MsgStop( "Debe indicar el mensaje del correo.", "Enviar correo" )
+      AvisoGrande( "Debe indicar el mensaje del correo.", "Enviar correo" )
       ::oMEM_MensajeBody:SetFocus()
       RETURN NIL
    ENDIF
    cHTML := ::CrearHTMLCorreo()
    IF Empty( cHTML )
-      MsgStop( "No fue posible generar el formato HTML del correo.", "Enviar correo" )
+      AvisoGrande( "No fue posible generar el formato HTML del correo.", "Enviar correo" )
       RETURN NIL
    ENDIF
    IF ValType( ::aAdjuntos ) != "A" .OR. Len( ::aAdjuntos ) == 0
-      MsgStop( "No existen archivos adjuntos para enviar.", "Enviar correo" )
+      AvisoGrande( "No existen archivos adjuntos para enviar.", "Enviar correo" )
       RETURN NIL
    ENDIF
    FOR EACH cArchivo IN ::aAdjuntos
@@ -249,13 +249,13 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
          LOOP
       ENDIF
       IF ! File( cArchivo )
-         MsgStop( "No se encontró el archivo adjunto:" + CRLF + CRLF + cArchivo, "Enviar correo" )
+         AvisoGrande( "No se encontró el archivo adjunto:" + CRLF + CRLF + cArchivo, "Enviar correo" )
          RETURN NIL
       ENDIF
       AAdd( aAttachments, { hb_FNameNameExt( cArchivo ), cArchivo } )
    NEXT
    IF Len( aAttachments ) == 0
-      MsgStop( "No existen archivos válidos para adjuntar.", "Enviar correo" )
+      AvisoGrande( "No existen archivos válidos para adjuntar.", "Enviar correo" )
       RETURN NIL
    ENDIF
    cSQL := AppData:oMySQLMain:BuildSQLSt( ;
@@ -273,7 +273,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       IF oEmpresa:lOpen
          oEmpresa:Close()
       ENDIF
-      MsgStop( "No se encontró la configuración de correo de la empresa.", "Enviar correo" )
+      AvisoGrande( "No se encontró la configuración de correo de la empresa.", "Enviar correo" )
       RETURN NIL
    ENDIF
    oEmpresa:GoTop()
@@ -305,10 +305,10 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
    cNombreEmpresa := CorreoNombreRemitente( "" )
    IF cProveedor == "OREGANO"
       IF ::oFutureSMTP != NIL
-         MsgInfo( "Ya hay un envio en proceso.", "Enviar correo" )
+         InfoGrande( "Ya hay un envio en proceso.", "Enviar correo" )
          RETURN NIL
       ENDIF
-      IF ! MsgYesNo( "Se enviara mediante Correo Oregano." + CRLF + ;
+      IF ! PreguntaGrande( "Se enviara mediante Correo Oregano." + CRLF + ;
            "Destinatarios:" + CRLF + cTo + CRLF + ;
            "Adjuntos: " + LTrim( Str( Len( aAttachments ) ) ) + CRLF + ;
            "Desea continuar?", "Enviar correo" )
@@ -351,16 +351,16 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
    //---------------------------------------------------------------------------
    IF cProveedor == "SMTP" .OR. cProveedor == "MICROSOFT" .OR. cProveedor == "OUTLOOK"
       IF ::oFutureSMTP != NIL
-         MsgInfo( "Ya hay un envío en proceso.", "Enviar correo" )
+         InfoGrande( "Ya hay un envío en proceso.", "Enviar correo" )
          RETURN NIL
       ENDIF
       aSMTP := CorreoConfigSMTP()
       IF ! aSMTP[ 1 ]
-         MsgStop( aSMTP[ 2 ], "Enviar correo" )
+         AvisoGrande( aSMTP[ 2 ], "Enviar correo" )
          RETURN NIL
       ENDIF
       hSMTP := aSMTP[ 3 ]
-      IF ! MsgYesNo( ;
+      IF ! PreguntaGrande( ;
          "Se enviará " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + " por correo electrónico." + ;
          CRLF + CRLF + ;
          "Destinatario(s):" + CRLF + ;
@@ -400,7 +400,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       RETURN NIL
    ENDIF
    IF !( cProveedor == "GMAIL" .OR. cProveedor == "GOOGLE" )
-      MsgStop( ;
+      AvisoGrande( ;
          "La cuenta de correo configurada no utiliza Gmail OAuth." + ;
          CRLF + CRLF + ;
          "Proveedor configurado: " + ;
@@ -422,7 +422,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       ENDIF
    ENDIF
    IF Empty( cClientId ) .OR. Empty( cSecretId )
-      MsgStop( ;
+      AvisoGrande( ;
          "La configuración OAuth de Gmail está incompleta." + ;
          CRLF + CRLF + ;
          "Configure nuevamente la cuenta de correo.", ;
@@ -430,14 +430,14 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       RETURN NIL
    ENDIF
    IF Empty( cToken )
-      MsgStop( ;
+      AvisoGrande( ;
          "La cuenta de Gmail todavía no está autorizada." + ;
          CRLF + CRLF + ;
          "Utilice 'Configurar cuenta de correo' para autorizarla.", ;
          "Enviar correo" )
       RETURN NIL
    ENDIF
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "Se enviará " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + " por correo electrónico." + ;
       CRLF + CRLF + ;
       "Destinatario(s):" + CRLF + ;
@@ -479,7 +479,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
          ::oBtnEnviarCorreo:lEnabled  := .T.
          ::oBtnCancelarEnvio:lEnabled := .T.
          ProcessMessages()
-         MsgStop( ;
+         AvisoGrande( ;
             "No fue posible enviar el correo." + ;
             CRLF + CRLF + ;
             "Código: " + AllTrim( Str( :nError ) ) + ;
@@ -511,7 +511,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
    ::oLB_EstadoCorreo:cText := "Correo enviado"
       ::oLB_EstadoCorreo:nClrText := clGreen
    ProcessMessages()
-   MsgInfo( ;
+   InfoGrande( ;
       "Se envió " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + ;
       " correctamente." + ;
       CRLF + CRLF + ;
@@ -538,13 +538,13 @@ METHOD FinalizarEnvioSMTP() CLASS TFormEnvioDeCorreo
       ::cEnviadoA := ::cSMTPTo
       ::GuardarCorreosCliente( ::cSMTPTo )
       ::MarcarFacturaEnviada()
-      MsgInfo( "Se envió " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + ;
+      InfoGrande( "Se envió " + EnvioDocTexto( ::nTipoDocumento ) + " " + AllTrim( ::cFolioDocumento ) + ;
          " a:" + CRLF + ::cSMTPTo, "Correo enviado" )
       ::End()
    ELSE
       ::oLB_EstadoCorreo:cText := "Error al enviar"
       ::oLB_EstadoCorreo:nClrText := clRed
-      MsgStop( "No se pudo enviar el correo:" + CRLF + aResultado[ 2 ], ;
+      AvisoGrande( "No se pudo enviar el correo:" + CRLF + aResultado[ 2 ], ;
          "SMTP Oregano" )
    ENDIF
 RETURN NIL
@@ -598,7 +598,7 @@ METHOD MarcarFacturaEnviada() CLASS TFormEnvioDeCorreo
       RETURN .T.
    ENDIF
    IF Empty( AllTrim( ::cFolioDocumento ) )
-      MsgStop( "Correo enviado, pero falta el folio para actualizar send_email.", ;
+      AvisoGrande( "Correo enviado, pero falta el folio para actualizar send_email.", ;
                "Estatus de envio" )
       RETURN .F.
    ENDIF
@@ -609,12 +609,12 @@ METHOD MarcarFacturaEnviada() CLASS TFormEnvioDeCorreo
          AppData:cIDCompany, AllTrim( ::cFolioDocumento ) )
       lGuardado := AppData:oMySQLMain:Execute( cSQL )
    CATCH oError
-      MsgStop( "Correo enviado, pero fallo la actualizacion: " + ;
+      AvisoGrande( "Correo enviado, pero fallo la actualizacion: " + ;
                oError:Description, "Estatus de envio" )
       lGuardado := .F.
    END
    IF ! lGuardado
-      MsgStop( "Correo enviado, pero no se actualizo send_email.", "Estatus de envio" )
+      AvisoGrande( "Correo enviado, pero no se actualizo send_email.", "Estatus de envio" )
    ENDIF
 RETURN lGuardado
 
@@ -635,7 +635,7 @@ METHOD GuardarCorreosCliente( cDestinatarios ) CLASS TFormEnvioDeCorreo
    // La clave primaria tiene prioridad: no exigir RFC para actualizar.
    IF Empty( AllTrim( ::cIdCliente ) ) .AND. Empty( AllTrim( ::cRFCCliente ) )
       OreganoTrazaCorreo( "SIN IDENTIFICADOR DE CLIENTE" )
-      MsgStop( "No se identifico al cliente para guardar sus direcciones.", ;
+      AvisoGrande( "No se identifico al cliente para guardar sus direcciones.", ;
                "Guardar correo" )
       RETURN NIL
    ENDIF
@@ -709,20 +709,20 @@ METHOD GuardarCorreosCliente( cDestinatarios ) CLASS TFormEnvioDeCorreo
             OreganoTrazaCorreo( "UPDATE: " + cSQL )
             IF ! AppData:oMySQLMain:Execute( cSQL )
                OreganoTrazaCorreo( "UPDATE FALLO (Execute devolvio .F.)" )
-               MsgStop( "Correo enviado, pero fallo UPDATE cat_clientes.email para id_cliente=" + ;
+               AvisoGrande( "Correo enviado, pero fallo UPDATE cat_clientes.email para id_cliente=" + ;
                         cIdReal, "Guardar correo" )
             ELSE
                OreganoTrazaCorreo( "UPDATE Execute devolvio .T." )
             ENDIF
          ENDIF
       ELSE
-         MsgStop( "Correo enviado, pero no se encontro el registro en cat_clientes." + ;
+         AvisoGrande( "Correo enviado, pero no se encontro el registro en cat_clientes." + ;
                   CRLF + "id_cliente=" + ::cIdCliente + ;
                   CRLF + "RFC=" + ::cRFCCliente, "Guardar correo" )
       ENDIF
    CATCH oError
       OreganoTrazaCorreo( "EXCEPCION: " + oError:Description )
-      MsgStop( "Fallo el guardado de correos:" + CRLF + ;
+      AvisoGrande( "Fallo el guardado de correos:" + CRLF + ;
                oError:Description, "Guardar correo" )
       IF oCliente != NIL .AND. oCliente:lOpen
          oCliente:Close()
@@ -1322,7 +1322,7 @@ METHOD BtnGrabarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
 
    IF Empty( cCorreo )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "Indique el correo electrónico que desea agregar.", ;
          "Agregar destinatario" )
 
@@ -1336,7 +1336,7 @@ METHOD BtnGrabarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
    IF At( "@", cCorreo ) <= 1 .OR. ;
       At( ".", SubStr( cCorreo, At( "@", cCorreo ) + 2 ) ) == 0
 
-      MsgStop( ;
+      AvisoGrande( ;
          "La dirección de correo electrónico no es válida." + ;
          CRLF + CRLF + ;
          cCorreo, ;
@@ -1360,7 +1360,7 @@ METHOD BtnGrabarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
       IF Len( aFila ) >= 2 .AND. ;
          Lower( AllTrim( aFila[ 2 ] ) ) == cCorreo
 
-         MsgInfo( ;
+         InfoGrande( ;
             "El correo electrónico ya se encuentra en la lista." + ;
             CRLF + CRLF + ;
             cCorreo, ;
@@ -1427,7 +1427,7 @@ METHOD BtnEliminarCorreoClick( oSender ) CLASS TFormEnvioDeCorreo
 
    cCorreo := AllTrim( aDatos[ nPos, 2 ] )
 
-   IF ! MsgYesNo( ;
+   IF ! PreguntaGrande( ;
       "¿Desea quitar este correo de los destinatarios?" + ;
       CRLF + CRLF + ;
       cCorreo, ;
@@ -1518,7 +1518,7 @@ METHOD BtnVerXMLClick( oSender ) CLASS TFormEnvioDeCorreo
    cFileXML := AllTrim( ::cArchivoXML )
 
    IF Empty( cFileXML ) .OR. ! File( cFileXML )
-      MsgStop( "El archivo XML no existe:" + CRLF + CRLF + ;
+      AvisoGrande( "El archivo XML no existe:" + CRLF + CRLF + ;
                cFileXML, ;
                "Ver archivo XML" )
       RETURN NIL
@@ -1543,7 +1543,7 @@ METHOD BtnVerPDFClick( oSender ) CLASS TFormEnvioDeCorreo
    cFilePDF := AllTrim( ::cArchivoPDF )
 
    IF Empty( cFilePDF ) .OR. ! File( cFilePDF )
-      MsgStop( "El archivo PDF no existe:" + CRLF + CRLF + ;
+      AvisoGrande( "El archivo PDF no existe:" + CRLF + CRLF + ;
                cFilePDF, ;
                "Vista previa del PDF" )
       RETURN NIL

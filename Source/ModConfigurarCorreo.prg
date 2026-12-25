@@ -161,7 +161,7 @@ METHOD CargarConfiguracion() CLASS TFormConfigCorreo
 
    IF Len( aDatos ) == 0
 
-      MsgStop( "No se encontró la configuración de la empresa.", ;
+      AvisoGrande( "No se encontró la configuración de la empresa.", ;
                "Configurar correo" )
 
       RETURN .F.
@@ -482,7 +482,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
    HB_SYMBOL_UNUSED( oSender )
 
    IF ::oFutureSMTP != NIL
-      MsgInfo( "Espere a que termine el envio SMTP.", "Correo" )
+      InfoGrande( "Espere a que termine el envio SMTP.", "Correo" )
       RETURN Nil
    ENDIF
 
@@ -490,7 +490,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
    IF Empty( cCorreo )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "Es necesario indicar el correo de la cuenta.", ;
          "Configurar correo" )
 
@@ -513,7 +513,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
       OTHERWISE
 
-         MsgStop( ;
+         AvisoGrande( ;
             "Seleccione el proveedor de correo.", ;
             "Configurar correo" )
 
@@ -534,7 +534,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
       IF Upper( cCorreo ) != Upper( AllTrim( ::cCorreoOriginal ) )
 
-         MsgStop( ;
+         AvisoGrande( ;
             "La cuenta de Gmail fue modificada." + ;
             CRLF + CRLF + ;
             "Antes de guardar debe utilizar 'Probar conexión' " + ;
@@ -552,7 +552,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
       IF Empty( AllTrim( hb_ValToStr( ::cToken ) ) )
 
-         MsgStop( ;
+         AvisoGrande( ;
             "La cuenta de Gmail todavía no está autorizada." + ;
             CRLF + CRLF + ;
             "Utilice 'Probar conexión' para autorizarla con Google.", ;
@@ -581,7 +581,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
       IF ! AppData:oMySQLMain:Execute( cSQL )
 
-         MsgStop( ;
+         AvisoGrande( ;
             "No fue posible guardar la configuración de correo.", ;
             "Configurar correo" )
 
@@ -591,7 +591,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
       ::cCorreoOriginal := cCorreo
 
-      MsgInfo( ;
+      InfoGrande( ;
          "La configuración de Gmail fue guardada correctamente." + ;
          CRLF + CRLF + ;
          "Cuenta autorizada:" + CRLF + ;
@@ -613,10 +613,10 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
          "UPDATE cat_empresas SET user_mail=?, mail_proveedor=? WHERE id_empresa=?", ;
          cCorreo, "OREGANO", AppData:cIDCompany )
       IF ! AppData:oMySQLMain:Execute( cSQL )
-         MsgStop( "No fue posible guardar Correo Oregano.", "Correo Oregano" )
+         AvisoGrande( "No fue posible guardar Correo Oregano.", "Correo Oregano" )
          RETURN Nil
       ENDIF
-      MsgInfo( "Correo Oregano configurado.", "Correo Oregano" )
+      InfoGrande( "Correo Oregano configurado.", "Correo Oregano" )
       ::Close()
       RETURN Nil
    ENDIF
@@ -631,25 +631,25 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
    lAuth      := ::oChkSeguridad:lChecked
 
    IF Empty( cServidor ) .OR. " " $ cServidor
-      MsgStop( "Indique el servidor SMTP (por ejemplo mail.sudominio.com).", "Configurar correo" )
+      AvisoGrande( "Indique el servidor SMTP (por ejemplo mail.sudominio.com).", "Configurar correo" )
       ::oED_ServidorSMPT:SetFocus()
       RETURN Nil
    ENDIF
 
    IF nPuerto <= 0 .OR. nPuerto > 65535
-      MsgStop( "Indique el puerto SMTP (465 con SSL/TLS, 587 con STARTTLS).", "Configurar correo" )
+      AvisoGrande( "Indique el puerto SMTP (465 con SSL/TLS, 587 con STARTTLS).", "Configurar correo" )
       ::oED_Puerto:SetFocus()
       RETURN Nil
    ENDIF
 
    IF lAuth .AND. Empty( cPassword )
-      MsgStop( "Indique la contraseña de la cuenta de correo.", "Configurar correo" )
+      AvisoGrande( "Indique la contraseña de la cuenta de correo.", "Configurar correo" )
       ::oED_Password:SetFocus()
       RETURN Nil
    ENDIF
 
    IF ! ::oChkConexion:lChecked .AND. ;
-      ! MsgYesNo( "Todavía no se ha probado esta configuración." + CRLF + CRLF + ;
+      ! PreguntaGrande( "Todavía no se ha probado esta configuración." + CRLF + CRLF + ;
                   "Se recomienda usar 'Probar conexión' antes de guardar." + CRLF + CRLF + ;
                   "¿Desea guardarla de todos modos?", "Configurar correo" )
       RETURN Nil
@@ -688,7 +688,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
    IF ! AppData:oMySQLMain:Execute( cSQL )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible guardar la configuración de correo." + CRLF + CRLF + ;
          AllTrim( hb_ValToStr( AppData:oMySQLMain:cLastError ) ), ;
          "Configurar correo" )
@@ -701,7 +701,7 @@ METHOD BtnGuardarClick( oSender ) CLASS TFormConfigCorreo
 
    ::cCorreoOriginal := cCorreo
 
-   MsgInfo( ;
+   InfoGrande( ;
       "La configuración de correo fue guardada correctamente." + CRLF + CRLF + ;
       "Servidor: " + cServidor + ":" + hb_NToS( nPuerto ) + " (" + cSeguridad + ")", ;
       "Configurar correo" )
@@ -737,7 +737,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
 
    IF Empty( cCorreo )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "Es necesario indicar primero la cuenta de correo.", ;
          "Prueba de correo" )
 
@@ -761,7 +761,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          IF Empty( ::cClientId ) .OR. Empty( ::cSecretId )
             aGoogleEstado := Oregano_Google_Asegurar()
             IF ! aGoogleEstado[ 1 ]
-               MsgStop( aGoogleEstado[ 2 ], "Google OAuth" )
+               AvisoGrande( aGoogleEstado[ 2 ], "Google OAuth" )
                RETURN Nil
             ENDIF
             cSQL := AppData:oMySQLMain:BuildSQLSt( ;
@@ -780,7 +780,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          IF ValType( ::cClientId ) != "C" .OR. ;
             Empty( ::cClientId )
 
-            MsgStop( ;
+            AvisoGrande( ;
                "No se encuentra configurado el Client ID de " + ;
                "Oregano Software para Gmail.", ;
                "Configuración de Gmail" )
@@ -792,7 +792,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          IF ValType( ::cSecretId ) != "C" .OR. ;
             Empty( ::cSecretId )
 
-            MsgStop( ;
+            AvisoGrande( ;
                "No se encuentra configurado el Secret ID de " + ;
                "Oregano Software para Gmail.", ;
                "Configuración de Gmail" )
@@ -836,7 +836,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          // ------------------------------------------------------------
          IF Empty( cTokenPrueba )
 
-            IF ! MsgYesNo( ;
+            IF ! PreguntaGrande( ;
                "Es necesario autorizar el acceso a Gmail." + ;
                CRLF + CRLF + ;
                "Se iniciará el proceso de autorización de " + ;
@@ -885,7 +885,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
 
                ::oChkConexion:lChecked := .F.
 
-               MsgStop( ;
+               AvisoGrande( ;
                   "No fue posible enviar el correo de prueba." + ;
                   CRLF + CRLF + ;
                   "Error: " + LTrim( Str( :nError ) ) + ;
@@ -920,7 +920,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
 
             ::oChkConexion:lChecked := .F.
 
-            MsgStop( ;
+            AvisoGrande( ;
                "El proceso no devolvió un token válido." + ;
                CRLF + CRLF + ;
                "No se modificó la configuración de correo " + ;
@@ -959,7 +959,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
 
             ::oChkConexion:lChecked := .F.
 
-            MsgStop( ;
+            AvisoGrande( ;
                "El correo de prueba fue enviado correctamente," + ;
                CRLF + ;
                "pero no fue posible guardar la autorización." + ;
@@ -982,7 +982,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
 
          ::oChkConexion:lChecked := .T.
 
-         MsgInfo( ;
+         InfoGrande( ;
             "El correo de prueba fue enviado correctamente." + ;
             CRLF + CRLF + ;
             "La cuenta quedó autorizada para el envío " + ;
@@ -999,13 +999,13 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
       CASE ::oCbxProveedor:nIndex == 2 .OR. ::oCbxProveedor:nIndex == 3
 
          IF ::oFutureSMTP != NIL
-            MsgInfo( "Ya hay un correo de prueba en proceso.", "SMTP" )
+            InfoGrande( "Ya hay un correo de prueba en proceso.", "SMTP" )
             RETURN Nil
          ENDIF
 
          IF Empty( AllTrim( hb_ValToStr( ::oED_ServidorSMPT:Value ) ) ) .OR. ;
             Int( Val( hb_ValToStr( ::oED_Puerto:Value ) ) ) <= 0
-            MsgStop( "Indique servidor y puerto SMTP.", "SMTP" )
+            AvisoGrande( "Indique servidor y puerto SMTP.", "SMTP" )
             RETURN Nil
          ENDIF
 
@@ -1037,10 +1037,10 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          ::oBtnProbarConexion:lEnabled := .T.
          ::oChkConexion:lChecked := aResultado[ 1 ]
          IF aResultado[ 1 ]
-            MsgInfo( "Correo de prueba enviado a " + cCorreo + " por " + hSMTP[ "server" ] + "." + CRLF + CRLF + ;
+            InfoGrande( "Correo de prueba enviado a " + cCorreo + " por " + hSMTP[ "server" ] + "." + CRLF + CRLF + ;
                      "Revise la bandeja de entrada (y la de spam). Ya puede guardar la configuración.", "SMTP" )
          ELSE
-            MsgStop( "No se pudo enviar el correo de prueba:" + CRLF + CRLF + aResultado[ 2 ], "SMTP" )
+            AvisoGrande( "No se pudo enviar el correo de prueba:" + CRLF + CRLF + aResultado[ 2 ], "SMTP" )
          ENDIF
          RETURN Nil
 
@@ -1051,7 +1051,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
       CASE ::oCbxProveedor:nIndex == 4
 
          IF ::oFutureSMTP != NIL
-            MsgInfo( "Ya hay un envio en proceso.", "Correo Oregano" )
+            InfoGrande( "Ya hay un envio en proceso.", "Correo Oregano" )
             RETURN Nil
          ENDIF
 
@@ -1060,7 +1060,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
             AppData:cIDCompany )
          aEmpresa := AppData:oMySQLMain:QueryArrayHash( cSQL )
          IF Len( aEmpresa ) == 0
-            MsgStop( "No se encontro la empresa emisora.", "Correo Oregano" )
+            AvisoGrande( "No se encontro la empresa emisora.", "Correo Oregano" )
             RETURN Nil
          ENDIF
 
@@ -1068,7 +1068,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          cRFC := hb_HGetDef( hEmpresa, "nif", "" )
          cRFC := IIF( ValType( cRFC ) == "C", Upper( AllTrim( cRFC ) ), "" )
          IF Empty( cRFC )
-            MsgStop( "La empresa no tiene RFC emisor configurado.", "Correo Oregano" )
+            AvisoGrande( "La empresa no tiene RFC emisor configurado.", "Correo Oregano" )
             RETURN Nil
          ENDIF
 
@@ -1094,10 +1094,10 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
          ::oBtnProbarConexion:lEnabled := .T.
          ::oChkConexion:lChecked := aResultado[ 1 ]
          IF aResultado[ 1 ]
-            MsgInfo( "Correo de prueba enviado a " + cCorreo + " por Correo Oregano." + CRLF + CRLF + ;
+            InfoGrande( "Correo de prueba enviado a " + cCorreo + " por Correo Oregano." + CRLF + CRLF + ;
                      "Revise la bandeja de entrada (y la de spam).", "Correo Oregano" )
          ELSE
-            MsgStop( "No se pudo enviar el correo de prueba:" + CRLF + CRLF + aResultado[ 2 ], "Correo Oregano" )
+            AvisoGrande( "No se pudo enviar el correo de prueba:" + CRLF + CRLF + aResultado[ 2 ], "Correo Oregano" )
          ENDIF
          RETURN Nil
 
@@ -1106,7 +1106,7 @@ METHOD BtnProbarConexionClick( oSender ) CLASS TFormConfigCorreo
       //=======================================================================
       OTHERWISE
 
-         MsgStop( ;
+         AvisoGrande( ;
             "Seleccione primero un proveedor de correo.", ;
             "Prueba de correo" )
 
@@ -1131,9 +1131,9 @@ METHOD FinalizarPruebaSMTP() CLASS TFormConfigCorreo
    ::oFutureSMTP := NIL
 
    IF aResultado[ 1 ]
-      MsgInfo( "Correo de prueba aceptado por el servidor. Puede guardar la configuracion.", "Correo" )
+      InfoGrande( "Correo de prueba aceptado por el servidor. Puede guardar la configuracion.", "Correo" )
    ELSE
-      MsgStop( "No se pudo completar el envio:" + CRLF + aResultado[ 2 ], "Correo" )
+      AvisoGrande( "No se pudo completar el envio:" + CRLF + aResultado[ 2 ], "Correo" )
    ENDIF
 RETURN Nil
 
