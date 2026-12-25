@@ -654,7 +654,7 @@ METHOD FormInitialize( oSender ) CLASS TFormFacturaRozep
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -665,7 +665,7 @@ METHOD FormInitialize( oSender ) CLASS TFormFacturaRozep
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -841,7 +841,7 @@ METHOD AddFactura() CLASS TFormFacturaRozep
    Wait_On("Conectando..")
    IF ::oSQLEmpresas:fol_actual > ::oSQLEmpresas:fol_asignados
       Wait_Off()
-      MsgStop( "Limite de folios CFDI Asignados" )
+      AvisoGrande( "Limite de folios CFDI Asignados" )
       RETURN .F.
    ENDIF
 
@@ -1036,7 +1036,7 @@ METHOD Editar_Factura( oSender ) CLASS TFormFacturaRozep
          ::Generar_PDF(77,.T.)
       ENDIF
    ELSE
-      MsgStop( "La factura " + AllTrim( hb_ValToStr( ::oSQLHistorico:folio_factura ) ) + ;
+      AvisoGrande( "La factura " + AllTrim( hb_ValToStr( ::oSQLHistorico:folio_factura ) ) + ;
                " no se puede abrir: tipo_cfdi = '" + AllTrim( hb_ValToStr( ::oSQLHistorico:tipo_cfdi ) ) + "'." + CRLF + ;
                "Solo se reconocen Normal, Global y Pagos.", "CFDI 4.0" )
    ENDIF
@@ -1108,7 +1108,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaRozep
          :lOpen := .T.
          IF !:lOpen
             ::oTimerCount:Enable()
-            MsgStop( "ERROR: No es posible abrir archivo de artículos de la facturas", "Error de conexion.." )
+            AvisoGrande( "ERROR: No es posible abrir archivo de artículos de la facturas", "Error de conexion.." )
             RETURN .F.
          ENDIF
       ENDIF
@@ -1175,7 +1175,7 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaRozep
    ::oGB_Aceptar:Cargo:= "EditRecord"
 
    IF ::oCbxTipoComprobante:nIndex==0
-      MsgStop( "ES NECESARIO QUE SELECCIONES EL TIPO DE CFDI o COMPROBANTE..","OreganoGourmet")
+      AvisoGrande( "ES NECESARIO QUE SELECCIONES EL TIPO DE CFDI o COMPROBANTE..","OreganoGourmet")
       ::oCbxTipoComprobante:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -1199,14 +1199,14 @@ METHOD AddFacturaGlobal( oSender ) CLASS TFormFacturaRozep
   Wait_On("Conectando..")
   IF ::oSQLEmpresas:fol_actual > ::oSQLEmpresas:fol_asignados
      Wait_Off()
-     MsgStop( "Limite de folios CFDI Asignados" )
+     AvisoGrande( "Limite de folios CFDI Asignados" )
      RETURN .F.
   ENDIF
   cSQLQuery:= "SELECT id_cliente,nif FROM cat_clientes WHERE nif='XAXX010101000'"
   aID_Cliente:= AppData:oMySQLMain:QueryArray( cSQLQuery )
   IF Len( aID_Cliente )==0
      Wait_Off()
-     MsgStop( "ES NECESARIO QUE REGISTRE EL RFC GENERICO EN EL CATALOGO DE CLIENTES..","Oregano Software,CFDI")
+     AvisoGrande( "ES NECESARIO QUE REGISTRE EL RFC GENERICO EN EL CATALOGO DE CLIENTES..","Oregano Software,CFDI")
      RETURN .F.
   ENDIF
   Wait_Off()
@@ -1395,7 +1395,7 @@ METHOD EditFacturaGlobal( oSender ) CLASS TFormFacturaRozep
       :lOpen:= .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+         AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
          :cLastError, "Error de conexion.." )
          ::Close()
          RETURN NIL
@@ -1515,7 +1515,7 @@ METHOD ModFiltraFacturas( oSender ) CLASS TFormFacturaRozep
          :lOpen := .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de Facturas", "Error de conexion.." )
+            AvisoGrande( "ERROR: No es posible abrir el archivo de Facturas", "Error de conexion.." )
             ::Close()
             RETURN NIL
          ENDIF
@@ -1590,7 +1590,7 @@ METHOD GrabarDetalle() CLASS TFormFacturaRozep
       IF !:lOpen
          :lOpen := .T.
          IF !:lOpen
-            MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+            AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
             RETURN .F.
          ENDIF
       ENDIF
@@ -1781,7 +1781,7 @@ METHOD Timbrar_XML( oSender ) CLASS TFormFacturaRozep
    Wait_Off()
 
    IF !lExistePath
-      IF !MsgNoYes( "TIENE CONFIGURADO EL ENTORNO PARA GRABAR LOS XMLs EN UN EQUIPO REMOTO o DE RED.."+CRLF+;
+      IF !PreguntaGrandeNo( "TIENE CONFIGURADO EL ENTORNO PARA GRABAR LOS XMLs EN UN EQUIPO REMOTO o DE RED.."+CRLF+;
                     "VERIFIQUE QUE TIENE ACCESO A ESE EQUIPO.. EN LA SIGUIENTE VENTANA.. PUEDE VERIFICARLO"+CRLF+;
                     "SI DESEA CONTINUAR LOS XMLs SE GRABARAN EN LA CARPETA \EMPRESAS\RFC emisor (su rfc)\SAT\XML\"+CRLF+;
                     "Continuar.....", "OreganoSoftware CFDI 4.0")
@@ -1793,7 +1793,7 @@ METHOD Timbrar_XML( oSender ) CLASS TFormFacturaRozep
    lTimbrado := .F.
    IF ::oSQLHistorico:UUID == NIL .OR. Empty( ::oSQLHistorico:UUID )
       IF Empty(::oSQLHistorico:nom_cliente)
-         MsgStop("POR ALGUNA RAZON SE PERDIO EL NOMBRE DEL CLIENTE EN LA FACTURA..")
+         AvisoGrande("POR ALGUNA RAZON SE PERDIO EL NOMBRE DEL CLIENTE EN LA FACTURA..")
          RETURN .F.
       ENDIF
       // Adenda Liverpool (detallista): validar antes de mandar al PAC.
@@ -1814,7 +1814,7 @@ METHOD Timbrar_XML( oSender ) CLASS TFormFacturaRozep
             cFaltanAdenda+= "- Fecha del recibo (nota de entrega)" + CRLF
          ENDIF
          IF !Empty( cFaltanAdenda )
-            MsgStop( "La factura " + AllTrim( ::oSQLHistorico:folio_factura ) + " tiene la adenda " + ;
+            AvisoGrande( "La factura " + AllTrim( ::oSQLHistorico:folio_factura ) + " tiene la adenda " + ;
                      "Liverpool (detallista), pero faltan estos datos:" + CRLF + CRLF + ;
                      cFaltanAdenda + CRLF + ;
                      "Edite la factura y captúrelos, o cambie la adenda a Ninguna. " + ;
@@ -1823,7 +1823,7 @@ METHOD Timbrar_XML( oSender ) CLASS TFormFacturaRozep
          ENDIF
          // No hay caso valido para mandar la adenda de Liverpool a otro receptor.
          IF Upper( AllTrim( hb_ValToStr( ::oSQLHistorico:rfc_cliente ) ) ) != "DLI931201MI9"
-            MsgStop( "La factura " + AllTrim( ::oSQLHistorico:folio_factura ) + " tiene la adenda " + ;
+            AvisoGrande( "La factura " + AllTrim( ::oSQLHistorico:folio_factura ) + " tiene la adenda " + ;
                      "Liverpool (detallista), pero el receptor NO es Liverpool:" + CRLF + CRLF + ;
                      "RFC....: " + AllTrim( hb_ValToStr( ::oSQLHistorico:rfc_cliente ) ) + CRLF + ;
                      "Nombre.: " + AllTrim( hb_ValToStr( ::oSQLHistorico:nom_cliente ) ) + CRLF + CRLF + ;
@@ -1880,7 +1880,7 @@ METHOD Timbrar_XML( oSender ) CLASS TFormFacturaRozep
        ENDIF
        ::SetFocus()
    ELSE
-       MsgStop("FACTURA TIMBRADA..","OreganoSoft")
+       AvisoGrande("FACTURA TIMBRADA..","OreganoSoft")
    ENDIF
 
 RETURN NIL
@@ -1899,7 +1899,7 @@ METHOD VerArchivoXML( oSender ) CLASS TFormFacturaRozep
                AllTrim( ::oSQLHistorico:FOLIO_FACTURA ) + ".XML"
 
   IF !File( cFileXML )
-     MsgStop( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
+     AvisoGrande( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
               cFileXML + CRLF + " GENERE el PDF! y INTENTE de nuevo" )
      RETURN .F.
   ENDIF
@@ -1944,7 +1944,7 @@ METHOD SendEmail( oSender ) CLASS TFormFacturaRozep
    HB_SYMBOL_UNUSED( oSender )
 
    IF ::oBrwFacturasMod:oDataSet:RecCount() == 0
-      MsgInfo( "No hay facturas para enviar por correo.", "Enviar correo" )
+      InfoGrande( "No hay facturas para enviar por correo.", "Enviar correo" )
       RETURN NIL
    ENDIF
 
@@ -1963,7 +1963,7 @@ METHOD SendEmail( oSender ) CLASS TFormFacturaRozep
       AllTrim( ::oSQLHistorico:FOLIO_FACTURA ) + ".XML"
 
    IF !File( cFileXML )
-      MsgStop( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
+      AvisoGrande( "EL Archivo XML no existe..!" + ::oSQLEmpresas:ID_EMPRESA + CRLF + ;
                cFileXML + CRLF + " GENERE el PDF! y despues ENVIE" )
       RETURN .F.
    ENDIF
@@ -2164,7 +2164,7 @@ METHOD ConsultarEstatusCancelacion() CLASS TFormFacturaRozep
    LOCAL hRes
 
    IF ! ::oSQLHistorico:lOpen .OR. ::oSQLHistorico:RecCount() == 0 .OR. ::oSQLHistorico:Eof()
-      MsgStop( "Seleccione el CFDI que desea consultar.", "Estatus de cancelación" )
+      AvisoGrande( "Seleccione el CFDI que desea consultar.", "Estatus de cancelación" )
       RETURN NIL
    ENDIF
 
@@ -2638,7 +2638,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormFacturaRozep
 
   IF ! ConnectSesionBD()
       Wait_Off()
-      MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
+      AvisoGrande( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
   ENDIF
   IF ::oSqlDetalle:lOnAppend()
@@ -2684,7 +2684,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaRozep
    IF ::nContadoRec>30
       nResult:= MySQLPingSesionBD()
       IF nResult!=0
-         MsgAlert( "La conexión con el servidor se perdio.. se cerrará")
+         AvisoGrande( "La conexión con el servidor se perdio.. se cerrará")
          IF ValType(::oTimer)="O"
             ::Sender:End()
             ::oTimerHoraFactura:End()
@@ -2757,7 +2757,7 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaRozep
            :lOpen := .T.
            IF !:lOpen
               :Close()
-              MsgStop( "No se puede abrir DETALLES" )
+              AvisoGrande( "No se puede abrir DETALLES" )
            ENDIF
       END WITH
       MedirPaso( "Rozep: cambiar registro", "detalle" )
@@ -3046,7 +3046,7 @@ RETURN NIL
 METHOD CrearComplementoPago() CLASS TFormFacturaRozep
 
   IF ::oSQLHistorico:tipo_comprobante=="P"
-     MsgStop( "LA FACTURA SELECCIONADA, NO CORRESPONDE PARA APLICAR COMPLENTO DE PAGOS..", "CFDI 4.0")
+     AvisoGrande( "LA FACTURA SELECCIONADA, NO CORRESPONDE PARA APLICAR COMPLENTO DE PAGOS..", "CFDI 4.0")
      RETURN .F.
   ENDIF
   ::oBrwFacturasMod:cargo:= ::oSQLHistorico:folio_factura
@@ -3132,7 +3132,7 @@ METHOD EditarFechaHora() CLASS TFormFacturaRozep
 
   IF ::oSQLHistorico:UUID!=NIL
      IF !Empty(AllTrim(::oSQLHistorico:UUID))
-        MsgStop( "La Factura esta <TIMBRADA>..", "SoftAdmin" )
+        AvisoGrande( "La Factura esta <TIMBRADA>..", "SoftAdmin" )
         RETURN NIL
      ENDIF
   ENDIF
@@ -3176,7 +3176,7 @@ METHOD EditarFechaHora() CLASS TFormFacturaRozep
         // ::oBtnRefresh:Click()
         ::oSQLHistorico:RefreshCurrent()
      ELSE
-        MsgAlert("NO SE PUDO ACTUALIZAR LA FECHA y HORA.. VUELVA A INTENTARLO","Oregano-CFDI")
+        AvisoGrande("NO SE PUDO ACTUALIZAR LA FECHA y HORA.. VUELVA A INTENTARLO","Oregano-CFDI")
      ENDIF
 
   ENDIF
@@ -3229,7 +3229,7 @@ METHOD EditarDatosCliente() CLASS TFormFacturaRozep
           :cSelect:= cSQLQuery
           :lOpen := .T.
           IF !:lOpen
-             MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+             AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
              :Close()
              RETURN NIL
           ENDIF
@@ -3283,12 +3283,12 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaRozep
 
   lNuevo:= .F. // ymwepzrrzkadtyfb
   IF ::oRM_Ventas:nIndex==0
-     MsgStop( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO DE LAS <NOTAS>")
+     AvisoGrande( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO DE LAS <NOTAS>")
      ::oRM_Ventas:SetFocus(.T.)
      RETURN .F.
   ENDIF
   IF ::oCbxFormaPagoGlobal:nIndex== 0 .AND. ::oCbxFormaPagoGlobal:Cargo=="00"
-     MsgStop( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO")
+     AvisoGrande( "ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO")
      ::oCbxFormaPagoGlobal:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -3437,7 +3437,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaRozep
          :lDisplayErrors:= .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+            AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
             :cLastError, "Error de conexion.." )
             ::Close()
             RETURN NIL
@@ -3455,7 +3455,7 @@ METHOD BtnGrabarFacturaGlobalClick( oSender ) CLASS TFormFacturaRozep
          :lDisplayErrors:= .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+            AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
             :cLastError, "Error de conexion.." )
             ::Close()
             RETURN NIL
@@ -3671,7 +3671,7 @@ METHOD CalculaTotalGlobal( lGrabarTotales ) CLASS TFormFacturaRozep
    nIva := 0
    IF lGrabarTotales
       IF ::oNE_TotalGlobalSIA:Value<=0
-         MsgStop( "ES NECESARIO QUE SELECCIONE UNA **FOMA DE PAGO DE LAS NOTAS DE VENTAS** PARA ACTUALIZAR LOS TOTALES")
+         AvisoGrande( "ES NECESARIO QUE SELECCIONE UNA **FOMA DE PAGO DE LAS NOTAS DE VENTAS** PARA ACTUALIZAR LOS TOTALES")
          RETURN .F.
       ENDIF
    ENDIF
@@ -3915,7 +3915,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -3924,14 +3924,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -3940,7 +3940,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -3949,14 +3949,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -4008,7 +4008,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
                 ::oED_UsoCFDI:Refresh()
                 ::oNE_ClaveCliente:Refresh()
                 IF ::oNE_ClaveCliente:Value==NIL
-                   MsgStop("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
+                   AvisoGrande("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
@@ -4208,7 +4208,7 @@ METHOD ED_UsoCFDIExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
   oSQLUsoCFDI:nLockType:= adLockOptimistic
   oSQLUsoCFDI:Open()
   IF oSQLUsoCFDI:reccount() = 0
-     MsgStop("No existe el USO de CFDI en el catalog del SAT" )
+     AvisoGrande("No existe el USO de CFDI en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_UsoCFDI:Value:= oSQLUsoCFDI:nombre_usocfdi
@@ -4322,7 +4322,7 @@ METHOD ED_RegimenExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
               "id_regimen='"+oSender:value+"'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cRegimen==NIL
-     MsgStop("No existe el REGIMEN en el catalog del SAT" )
+     AvisoGrande("No existe el REGIMEN en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_RegimenReceptor:Value:= cRegimen
@@ -5121,7 +5121,7 @@ METHOD ED_FormaDePagoExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
               "id_formaspago='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_FormaDePago:Value:= cValor
@@ -5211,7 +5211,7 @@ METHOD ED_MetodoDePagoExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
   ELSEIF oSender:value=="PPD"
      ::oNE_MetodoDePago:Value:= "Pago en parcialidades o diferido"
   ELSE
-     MsgStop("No existe el metódo de pago en el catalog del SAT" )
+     AvisoGrande("No existe el metódo de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
 
@@ -5299,7 +5299,7 @@ METHOD ED_TipoDeImpuestoExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
   ELSEIF oSender:value=="003"
      ::oNE_TipoDeImpuesto:Value:= "IEPS"
   ELSE
-     MsgStop("No existe el tipo de impuresto en el catalog del SAT" )
+     AvisoGrande("No existe el tipo de impuresto en el catalog del SAT" )
      RETURN .F.
   ENDIF
 
@@ -5431,7 +5431,7 @@ METHOD ED_UsoCFDIPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
   oSQLUsoCFDI:nLockType:= adLockOptimistic
   oSQLUsoCFDI:Open()
   IF oSQLUsoCFDI:reccount() = 0
-     MsgStop("No existe el USO de CFDI en el catalog del SAT" )
+     AvisoGrande("No existe el USO de CFDI en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_NombreUsoPagos:Value:= oSQLUsoCFDI:nombre_usocfdi
@@ -5455,7 +5455,7 @@ METHOD ED_RegimenPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
               "id_regimen='"+oSender:value+"'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cRegimen==NIL
-     MsgStop("No existe el REGIMEN en el catalog del SAT" )
+     AvisoGrande("No existe el REGIMEN en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_NombreRegimenPagos:Value:= cRegimen
@@ -5639,7 +5639,7 @@ METHOD BtnExcelClick( oSender ) CLASS TFormFacturaRozep
   ::oED_DescripcionGlobal:lEnabled:= .F.
   ::aSales:= AClone( ::oBrwNotasDeVenta:aArrayData )
   ::oBrwNotasDeVenta:Refresh(.T.)
-  MsgAlert("DATOS IMPORTADOS")
+  AvisoGrande("DATOS IMPORTADOS")
 
 RETURN Nil
 
@@ -5672,7 +5672,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -5681,14 +5681,14 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -5697,7 +5697,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -5706,14 +5706,14 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -5764,7 +5764,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
                 ENDIF
                 ::oNE_ClaveClientePagos:Refresh()
                 IF ::oNE_ClaveClientePagos:Value==NIL
-                   MsgStop("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
+                   AvisoGrande("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
@@ -5987,7 +5987,7 @@ METHOD CbxFiltroEspecialChange( oSender, nIndex, nOldIndex ) CLASS TFormFacturaR
          :lOpen := .T.
          IF !:lOpen
             Wait_Off()
-            MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
+            AvisoGrande( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
                :cLastError, ;
                "Error de conexion.." )
             ::Close()
@@ -6049,7 +6049,7 @@ RETURN NIL
 
 METHOD BtnNotasClick( oSender ) CLASS TFormFacturaRozep
    IF ::oBrwDetalle:nLen==0
-      MsgStop("ES NECESARIO QUE TENGA UN CONCEPTO PARA MODIFICAR")
+      AvisoGrande("ES NECESARIO QUE TENGA UN CONCEPTO PARA MODIFICAR")
       RETURN .F.
    ENDIF
    WITH OBJECT TFormDescripItems():New()
@@ -6169,16 +6169,16 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaRozep
    LOCAL nn,dFechaPedido,cFolioPedido
 
    IF ::oBrwDetalle:nLen = 0
-      MsgStop( "NO HAY DETALLE DE CONCEPTO y/o PRODUCTOS" )
+      AvisoGrande( "NO HAY DETALLE DE CONCEPTO y/o PRODUCTOS" )
       RETURN .F.
    ENDIF
    IF Empty(::oED_UsoCFDI:Value)
-      MsgStop( "EL USO DEL CFDI NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL USO DEL CFDI NO DEBE DE QUEDAR VACIO" )
       ::oED_UsoCFDI:SetFocus(.T.)
       RETURN .F.
    ENDIF
    IF Empty(::oED_Regimen:Value)
-      MsgStop( "EL REGIMEN FISCAL NO DEBE DE QUEDAR VACIO" )
+      AvisoGrande( "EL REGIMEN FISCAL NO DEBE DE QUEDAR VACIO" )
       ::oED_Regimen:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -6206,7 +6206,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaRozep
       // la base y los totales recalculados del detalle ya grabado.
       IF !Empty( ::cFolioCaptura ) .AND. ;
          !PosicionarFacturaRozep( Self, ::cFolioCaptura, ::dFechaCaptura )
-         MsgStop( "No se pudo localizar la factura " + ::cFolioCaptura + " en la lista." + CRLF + ;
+         AvisoGrande( "No se pudo localizar la factura " + ::cFolioCaptura + " en la lista." + CRLF + ;
                   "No se grabó. Vuelva a dar Aceptar.", "CFDI 4.0" )
          RETURN .F.
       ENDIF
@@ -6284,7 +6284,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaRozep
          ::oSQLHistorico:nom_cliente:= ::oNE_NombreCliente:Value
       ENDIF
       IF !::oSQLHistorico:Update()
-         MsgStop( "No fue posible grabar la factura " + AllTrim( ::oSQLHistorico:folio_factura ) + "." + CRLF + ;
+         AvisoGrande( "No fue posible grabar la factura " + AllTrim( ::oSQLHistorico:folio_factura ) + "." + CRLF + ;
                   "La factura sigue abierta: revise y vuelva a dar Aceptar.", "CFDI 4.0" )
          RETURN .F.
       ENDIF
@@ -6480,7 +6480,7 @@ METHOD ED_PeriocidadExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
         ( oNextCtl == ::oED_TipoDeImpuesto )
          RETURN .T.
      ELSE
-        MsgStop("No existe el tipo de Periocidad" )
+        AvisoGrande("No existe el tipo de Periocidad" )
         RETURN .F.
      ENDIF
   ENDIF
@@ -6530,7 +6530,7 @@ METHOD ED_NumeroDeMesExit( oSender, oNextCtl ) CLASS TFormFacturaRozep
         ( oNextCtl == ::oED_TipoDeImpuesto )
          RETURN .T.
      ELSE
-        MsgStop("No existe el MES!" )
+        AvisoGrande("No existe el MES!" )
         RETURN .F.
      ENDIF
   ENDIF
@@ -6754,7 +6754,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
 
        IF oSQLPedidos:RecCount()==0
           Wait_Off()
-          MsgStop("No existe el Pedido Seleccionado"+CRLF+;
+          AvisoGrande("No existe el Pedido Seleccionado"+CRLF+;
                   "Fecha: "+ DToC(::oBrwPedidosFolios:aArrayData[nn,1])+;
                   "  Folio: "+::oBrwPedidosFolios:aArrayData[nn,2], "CFDI 4.0")
           LOOP
@@ -6901,7 +6901,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
           dFechaFactura:= ::oSQLHistorico:fecha_factura
           IF !::oSQLHistorico:Update()
              Wait_Off()
-             MsgStop( "No fue posible crear el encabezado de la factura " + cFolioFactura + "." + CRLF + ;
+             AvisoGrande( "No fue posible crear el encabezado de la factura " + cFolioFactura + "." + CRLF + ;
                       "No se importó ningún renglón.", "Importar pedidos" )
              RETURN .F.
           ENDIF
@@ -6909,7 +6909,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
           ::dFechaCaptura:= dFechaFactura
           IF !PosicionarFacturaRozep( Self, cFolioFactura, dFechaFactura )
              Wait_Off()
-             MsgStop( "Se creó el encabezado de la factura " + cFolioFactura + ;
+             AvisoGrande( "Se creó el encabezado de la factura " + cFolioFactura + ;
                       " (" + DToC( dFechaFactura ) + "), pero no se pudo localizar en la lista." + CRLF + ;
                       "No se importó ningún renglón, para no grabarlos en otra factura.", "Importar pedidos" )
              RETURN .F.
@@ -6918,7 +6918,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
       ENDIF // aqui
       IF Empty( cFolioFactura ) .OR. ValType( dFechaFactura ) != "D"
          Wait_Off()
-         MsgStop( "No se sabe a qué factura importar los renglones." + CRLF + ;
+         AvisoGrande( "No se sabe a qué factura importar los renglones." + CRLF + ;
                   "No se importó ningún renglón.", "Importar pedidos" )
          RETURN .F.
       ENDIF
@@ -6931,7 +6931,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
            :lOpen:= .T.
            IF !:lOpen
               Wait_Off()
-              MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+              AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                        :cLastError, "Error de conexion.." )
               RETURN NIL
            ENDIF
@@ -6988,7 +6988,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
         :lOpen:= .T.
         IF !:lOpen
            Wait_Off()
-           MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                     :cLastError, "Error de conexion.." )
            RETURN NIL
         ENDIF
@@ -6998,7 +6998,7 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
 
    Wait_Off()
    IF nRenFallo > 0
-      MsgStop( "No se pudieron grabar " + AllTrim( Str( nRenFallo ) ) + " renglones de los pedidos " + ;
+      AvisoGrande( "No se pudieron grabar " + AllTrim( Str( nRenFallo ) ) + " renglones de los pedidos " + ;
                "en la factura " + cFolioFactura + "." + CRLF + ;
                "Se grabaron " + AllTrim( Str( nRenOk ) ) + ". Revise el detalle antes de timbrar.", "Importar pedidos" )
    ENDIF
@@ -7168,7 +7168,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaRozep
                    "ORDER BY master.fecha_factura,master.folio_factura"
         :lOpen := .T.
         IF !:lOpen
-           MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
               :cLastError, ;
               "Error de conexion.." )
            ::Close()
@@ -7186,7 +7186,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaRozep
         :lOpen := .T.
         IF !:lOpen
            Wait_Off()
-           MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas" + hb_eol() + ;
            :cLastError, "Error de conexion.." )
            ::Close()
            RETURN NIL
@@ -7210,7 +7210,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaRozep
        :lOpen := .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir el catalogo de Items", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir el catalogo de Items", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -7374,7 +7374,7 @@ METHOD BtnFilterFacturasClick( oSender ) CLASS TFormFacturaRozep
                   :lOpen:= .T.
                   IF !:lOpen
                      Wait_Off()
-                     MsgStop( "ERROR: No es posible abrir el catalogo de Clientes", "Error de conexion.." )
+                     AvisoGrande( "ERROR: No es posible abrir el catalogo de Clientes", "Error de conexion.." )
                      ::Close()
                      RETURN NIL
                   ENDIF
