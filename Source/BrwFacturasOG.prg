@@ -3582,9 +3582,7 @@ METHOD ImportarTotalCon_ISR( oSender ) CLASS TFormFacturasOG
    END WITH
    IF ::oSQLMesas:RecCount()== 0
       Wait_Off()
-      AvisoGrande( "El folio de venta ..<NO EXISTE>.." + CRLF + ;
-               "Si está seguro de teclear bien el folio.. entonces la venta se encuentra"+CRLF+;
-               "**CANCELADA** ya sea directamente o por un traspaso entre mesas", "Oregano-Software")
+      OG_AvisoFolioNoExiste( xFolioBillete, ::oED_DateOfSales:Value )
       RETURN .F.
    ENDIF
    IF ::oSQLMesas:STA_VENTA!= "COBRADA" .AND. ::oSQLMesas:STA_VENTA!= "EFECTIVO"
@@ -12318,10 +12316,7 @@ METHOD ImportarTotalOGTouch( oSender ) CLASS TFormFacturasOG
    ::oSQLMesas:Open()
    IF ::oSQLMesas:RecCount()== 0
       Wait_Off()
-      AvisoGrande( "El folio de venta ..<NO EXISTE>.." + CRLF + ;
-               "Si está seguro de teclear bien el folio.. entonces la venta se encuentra"+CRLF+;
-               "**CANCELADA** ya sea directamente o por un traspaso entre mesas"+CRLF+;
-               ::oSQLMesas:cSelect, "Oregano-Software")
+      OG_AvisoFolioNoExiste( HB_NToS(::oED_FolioVenta:Value), ::oED_FechaVenta:Value )
       RETURN .F.
    ENDIF
    IF ::oSQLMesas:STA_VENTA!= "COBRADA" .AND. ::oSQLMesas:STA_VENTA!= "EFECTIVO"
@@ -15865,3 +15860,64 @@ RETURN NIL
 //------------------------------------------------------------------------------
 STATIC FUNCTION OG_Num( xValor )
 RETURN IIF( HB_ISNUMERIC( xValor ), xValor, 0 )
+
+//------------------------------------------------------------------------------
+// Folio de venta que no se encontro cobrado en la fecha capturada: busca el
+// mismo folio en cualquier fecha y estado (ultimas 5) y dice la causa: otra
+// fecha, no cobrado, o no existe. Sin conexion a OG Touch: el aviso de siempre.
+//------------------------------------------------------------------------------
+STATIC FUNCTION OG_AvisoFolioNoExiste( cFolio, dFecha )
+   LOCAL aFilas, hFila, cLista := "", lMismaFecha := .F., cFecha, cSta
+   LOCAL cFechaCap := IIF( HB_ISDATE( dFecha ), DToS( dFecha ), "" )
+
+   cFolio := StrTran( AllTrim( hb_ValToStr( cFolio ) ), "'", "" )
+
+   TRY
+      IF HB_ISOBJECT( AppData:oDSOreGTouch ) .AND. ! Empty( cFolio )
+         aFilas := AppData:oDSOreGTouch:QueryArrayHash( ;
+            "SELECT DATE_FORMAT(fecha_venta,'%Y%m%d') AS fecha, " + ;
+            "COALESCE(sta_cobrada,'') AS sta_cobrada, COALESCE(sta_venta,'') AS sta_venta, " + ;
+            "COALESCE(tot_venta,0) AS tot_venta FROM mesas_historico " + ;
+            "WHERE folio_venta='" + cFolio + "' ORDER BY fecha_venta DESC LIMIT 5" )
+      ENDIF
+   CATCH
+      aFilas := NIL
+   END TRY
+
+   IF ! HB_ISARRAY( aFilas )
+      AvisoGrande( "El folio de venta " + cFolio + " no se encontró cobrado en esa fecha." + CRLF + CRLF + ;
+                   "Si el folio está bien escrito, la venta está CANCELADA" + CRLF + ;
+                   "(directamente o por un traspaso entre mesas).", "Folio de venta" )
+      RETURN NIL
+   ENDIF
+
+   IF Len( aFilas ) == 0
+      AvisoGrande( "No hay ninguna venta con el folio " + cFolio + " en Oregano-Gourmet," + CRLF + ;
+                   "en ninguna fecha." + CRLF + CRLF + ;
+                   "Revise el número de folio.", "Folio de venta" )
+      RETURN NIL
+   ENDIF
+
+   FOR EACH hFila IN aFilas
+      cFecha := AllTrim( hb_ValToStr( hFila[ "fecha" ] ) )
+      cSta   := AllTrim( hb_ValToStr( hFila[ "sta_cobrada" ] ) )
+      IF Empty( cSta )
+         cSta := AllTrim( hb_ValToStr( hFila[ "sta_venta" ] ) )
+      ENDIF
+      IF cFecha == cFechaCap
+         lMismaFecha := .T.
+      ENDIF
+      cLista += "   " + DToC( SToD( cFecha ) ) + "    " + IIF( Empty( cSta ), "(sin estado)", cSta ) + ;
+                "    total " + AllTrim( Transform( Val( hb_ValToStr( hFila[ "tot_venta" ] ) ), "999,999,999.99" ) ) + CRLF
+   NEXT
+
+   AvisoGrande( "El folio de venta " + cFolio + " no está cobrado el " + ;
+                IIF( Empty( cFechaCap ), "día capturado", DToC( SToD( cFechaCap ) ) ) + "." + CRLF + CRLF + ;
+                "En Oregano-Gourmet se encontró así:" + CRLF + cLista + CRLF + ;
+                IIF( lMismaFecha, ;
+                     "La venta de ese día no está cobrada: primero ciérrela y cóbrela en Oregano-Gourmet," + CRLF + ;
+                     "o está cancelada (directamente o por un traspaso entre mesas).", ;
+                     "La venta es de otra fecha: cambie la fecha de venta y vuelva a buscar." ), ;
+                "Folio de venta" )
+
+RETURN NIL

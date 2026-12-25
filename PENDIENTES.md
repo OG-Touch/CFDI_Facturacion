@@ -82,7 +82,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Captura manual con ticket ya facturado (024cdc4, compila, 17-dic, gringoscentro):** con la contraseña de supervisor
   no liberaba el ticket (usaba folio 0 y fecha de hoy); ahora libera con el ticket leído y sigue con el total.
   Falta probar: ticket facturado + contraseña llena el total; al grabar se vuelve a marcar; contraseña mala no
-  libera; dos formas de pago preguntan una vez. Siguiente: que "NO EXISTE" diga la causa (otra fecha, no Cobrado).
+  libera; dos formas de pago preguntan una vez. "NO EXISTE" ya dice la causa (otra fecha, no cobrado, no existe), 25-dic compila; falta probar.
 - **Global por kilos: tema cerrado (16-dic).** El código queda como en 96fef0e, sin más cambios. Antes de timbrar B00009068 de
   El Mesón (venta 18430, 400.00), el contador debe revisar el IVA: si fue consumo, causa 16%.
 - **Factura vacía por lotes de kilos** (25bddfc): con ventas solo de débito creaba también la de crédito vacía (y al revés).
