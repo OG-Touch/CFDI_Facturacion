@@ -1,7 +1,23 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-23. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-25. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
+
+## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
+- **NC B00048125 grabada sobre la B00047913 timbrada (24-dic 14:36).** El renglón de facturas_historico de la B00047913
+  (I, 2,351.50, FEZA761123F30, UUID 542ed121-...) quedó con folio, fecha, cliente y totales de la NC; conservó uuid, sellos
+  y xml_pac. Timbrar la NC decía "FACTURA TIMBRADA..". Scripts 37-40 (solo lectura) y 41 (recuperación, COMMIT 25-dic)
+  en Scripts/Auditoria_CxC (7528cfe). B00047913 ya aparece timbrada; su folio_venta/clave_caja se perdieron (NULL).
+  **Candado** (852f324): GrabarVentasDeSIA y GB_AceptarClick no graban el encabezado si el registro trae UUID.
+  **Falta:** timbrar la B00048125 (revisar cliente, total 3,330.12 y relación con B00046740) y encontrar qué movió el
+  registro entre el AddNew de AddFactura y el Update de GrabarVentasDeSIA.
+- **Saldo a favor, Etapa 1 completa:** tablas cxc_saldo_favor / cxc_saldo_favor_aplicacion (paso 31, e048135); Registrar
+  pago deja el excedente (3814452); cancelar el pago cancela su saldo (c600b1b); modo aplicar en Abonos con fecha, forma y
+  referencia del depósito original (93d8c74); Cobranza PPD: clic derecho y botón verde con importe (a073bcc); cancelar un
+  pago hecho con saldo regresa lo aplicado (2218f03). **Faltan pruebas**: primera vez con "Solo registrar el abono".
+- **Botones visibles:** Cobranza PPD "Saldo a favor" y "Más opciones..." (a073bcc); Facturas SIA, barra con texto debajo de
+  las fechas con los 10 botones de ícono y "Más opciones..." (852f324). Faltan pruebas (que quepan en el monitor de MOEL).
+- **Manual:** Partes 2 y 3 actualizadas 25-dic (saldo a favor, Más opciones) en Entregables_MOEL.
 
 ## 0e. MOEL 2026-12-11 — contadora (GML): Agregar a CxC, REP sin xml_pac, error al abrir Facturas
 - **Error al abrir Facturas SIA** (BASE/1004 NIL:NVALUE en FormInitialize 769): el Wait_Off del PIN quitaba la barra
