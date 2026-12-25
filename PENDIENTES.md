@@ -9,8 +9,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   y xml_pac. Timbrar la NC decía "FACTURA TIMBRADA..". Scripts 37-40 (solo lectura) y 41 (recuperación, COMMIT 25-dic)
   en Scripts/Auditoria_CxC (7528cfe). B00047913 ya aparece timbrada; su folio_venta/clave_caja se perdieron (NULL).
   **Candado** (852f324): GrabarVentasDeSIA y GB_AceptarClick no graban el encabezado si el registro trae UUID.
-  **Falta:** timbrar la B00048125 (revisar cliente, total 3,330.12 y relación con B00046740) y encontrar qué movió el
-  registro entre el AddNew de AddFactura y el Update de GrabarVentasDeSIA.
+  **Causa corregida (98f4866):** el timer de la lista seguía encendido durante la captura (BrwFacturasModChange lo
+  reencendía tras el AddNew) y podía cerrar/reabrir la lista; ahora no la toca mientras hay captura.
+  **Falta:** instalar el exe en MOEL y timbrar la B00048125 (revisar cliente, total 3,330.12 y relación con B00046740).
 - **Saldo a favor, Etapa 1 completa:** tablas cxc_saldo_favor / cxc_saldo_favor_aplicacion (paso 31, e048135); Registrar
   pago deja el excedente (3814452); cancelar el pago cancela su saldo (c600b1b); modo aplicar en Abonos con fecha, forma y
   referencia del depósito original (93d8c74); Cobranza PPD: clic derecho y botón verde con importe (a073bcc); cancelar un
