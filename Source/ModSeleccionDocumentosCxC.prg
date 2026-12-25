@@ -76,7 +76,7 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
 
    IF Empty( AllTrim( ::cCVE_Cliente ) )
 
-      MsgStop( "NO SE HA DEFINIDO EL CLIENTE.", ;
+      AvisoGrande( "NO SE HA DEFINIDO EL CLIENTE.", ;
                "Documentos pendientes" )
 
       RETURN .F.
@@ -85,7 +85,7 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
 
    IF cOrigen != "FACTURA" .AND. cOrigen != "REMISION"
 
-      MsgStop( "ORIGEN DE DOCUMENTO NO VALIDO.", ;
+      AvisoGrande( "ORIGEN DE DOCUMENTO NO VALIDO.", ;
                "Documentos pendientes" )
 
       RETURN .F.
@@ -221,7 +221,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormSeleccionDocumentosCxC
    NEXT
 
    IF Empty( ::aSeleccionados )
-      MsgStop( "SELECCIONE AL MENOS UN DOCUMENTO.", "Documentos CxC" )
+      AvisoGrande( "SELECCIONE AL MENOS UN DOCUMENTO.", "Documentos CxC" )
       ::oBrwFiltro:SetFocus()
       RETURN .F.
    ENDIF

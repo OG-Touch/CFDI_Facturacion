@@ -83,7 +83,7 @@ METHOD BtnFiltrarFechasClick( oSender ) CLASS TFormMovimientosCxC
   IF ! Empty( dDesde ) .AND. ! Empty( dHasta )
 
      IF dDesde > dHasta
-        MsgStop( "La fecha Desde no puede ser mayor que la fecha Hasta.", ;
+        AvisoGrande( "La fecha Desde no puede ser mayor que la fecha Hasta.", ;
                  "Movimientos de CxC" )
         ::oED_Desde:SetFocus()
         RETURN NIL
@@ -214,7 +214,7 @@ METHOD CargarMovimientosCxC( dDesde, dHasta ) CLASS TFormMovimientosCxC
 
          Wait_Off()
 
-         MsgStop( ;
+         AvisoGrande( ;
             "ERROR: No es posible abrir archivo de movimientos de CxC", ;
             "Error de conexion.." )
 
@@ -245,7 +245,7 @@ METHOD BtnVerPagosClick( oSender ) CLASS TFormMovimientosCxC
   ENDIF
 
   IF ::oSQLMovtos:tipo_movimiento <> "ABONO"
-     MsgInfo( "El movimiento seleccionado no corresponde a un pago.", ;
+     InfoGrande( "El movimiento seleccionado no corresponde a un pago.", ;
               "Movimientos de CxC" )
      RETURN NIL
   ENDIF
@@ -253,7 +253,7 @@ METHOD BtnVerPagosClick( oSender ) CLASS TFormMovimientosCxC
   nIdPago:= ::oSQLMovtos:id_pago
 
   IF nIdPago == NIL .OR. nIdPago <= 0
-     MsgStop( "El movimiento no tiene asociado un ID de pago.", ;
+     AvisoGrande( "El movimiento no tiene asociado un ID de pago.", ;
               "Movimientos de CxC" )
      RETURN NIL
   ENDIF
@@ -280,12 +280,12 @@ METHOD BtnVerRelacionCxCClick( oSender ) CLASS TFormMovimientosCxC
    LOCAL oForm
 
    IF ::oSQLMovtos:Eof() .OR. ::oSQLMovtos:Bof()
-      MsgInfo( "No hay un movimiento seleccionado." )
+      InfoGrande( "No hay un movimiento seleccionado." )
       RETURN NIL
    ENDIF
 
    IF Upper( AllTrim( ::oSQLMovtos:tipo_movimiento ) ) != "CARGO"
-      MsgInfo( "Seleccione un CARGO de factura o remisión." )
+      InfoGrande( "Seleccione un CARGO de factura o remisión." )
       RETURN NIL
    ENDIF
 

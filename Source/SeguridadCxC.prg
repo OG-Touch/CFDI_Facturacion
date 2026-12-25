@@ -60,7 +60,7 @@ FUNCTION CxCValidarAcceso()
       RETURN .F.
    ENDIF
    IF ! CxCComprobarPassword( cClave )
-      MsgStop( "Contraseña incorrecta", "Cuentas por Cobrar" )
+      AvisoGrande( "Contraseña incorrecta", "Cuentas por Cobrar" )
       RETURN .F.
    ENDIF
 RETURN .T.
@@ -82,15 +82,15 @@ FUNCTION CxCCambiarPassword()
       RETURN .F.
    ENDIF
    IF ! CxCComprobarPassword( cActual )
-      MsgStop( "La contraseña actual no es correcta", "CxC" )
+      AvisoGrande( "La contraseña actual no es correcta", "CxC" )
       RETURN .F.
    ENDIF
    IF Len( cNueva ) < 8
-      MsgStop( "La nueva contraseña debe tener al menos 8 caracteres", "CxC" )
+      AvisoGrande( "La nueva contraseña debe tener al menos 8 caracteres", "CxC" )
       RETURN .F.
    ENDIF
    IF cNueva != cConfirmar
-      MsgStop( "Las contraseñas no coinciden", "CxC" )
+      AvisoGrande( "Las contraseñas no coinciden", "CxC" )
       RETURN .F.
    ENDIF
    cSQL := "INSERT INTO seguridad_cxc (rfc_empresa,password_salt,password_hash) " + ;
@@ -101,10 +101,10 @@ FUNCTION CxCCambiarPassword()
            "password_hash=VALUES(password_hash),fecha_modificacion=NOW()"
    AppData:oMySQLMain:Execute( cSQL )
    IF ! CxCComprobarPassword( cNueva )
-      MsgStop( "No se pudo guardar la contraseña", "CxC" )
+      AvisoGrande( "No se pudo guardar la contraseña", "CxC" )
       RETURN .F.
    ENDIF
-   MsgInfo( "Contraseña de CxC actualizada", "CxC" )
+   InfoGrande( "Contraseña de CxC actualizada", "CxC" )
 RETURN .T.
 
 /* RegisterHotKey entrega WM_HOTKEY al formulario incluso si WebView2 tiene foco. */
