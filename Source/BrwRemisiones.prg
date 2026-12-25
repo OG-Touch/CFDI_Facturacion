@@ -1031,6 +1031,9 @@ METHOD TabCtrlChange( oSender, nIndex, nFromTab ) CLASS TFormRemisiones
       ::oToolBar:lEnabled:= .T.
   ENDIF
   ::oBrwFacturas:Refresh()
+  IF nIndex == 1
+     ::oTimerCount:Enable()   // regreso a la lista: se dejo la captura
+  ENDIF
 
 RETURN Nil
 
@@ -1156,6 +1159,11 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD BrwFacturasChange( oSender, lBookMarkChanged ) CLASS TFormRemisiones
+
+   // En captura el timer queda apagado; ver TimerCountTimer.
+   IF ::oFolderPage2:lEnabled
+      RETURN Nil
+   ENDIF
 
    IF ::oBrwFacturas:nLen== 1 .OR. lBookMarkChanged
       ::oTimerCount:Enable()
@@ -2700,6 +2708,14 @@ METHOD TimerCountTimer( oSender ) CLASS TFormRemisiones
    HB_SYMBOL_UNUSED( oSender )
 
    ::oTimerCount:Stop()
+
+   // Durante la captura (Nuevo/Editar) no se toca la lista: con el AddNew
+   // pendiente el timer releia el renglon y el detalle. Mismo caso que la NC
+   // B00048125 grabada sobre B00047913 en Facturas SIA (24-dic-2026).
+   // Se vuelve a encender al grabar, cancelar o regresar a la lista.
+   IF ::oFolderPage2:lEnabled .OR. ::oSQLFacturas:lOnAppend() .OR. ::oSQLFacturas:lOnEdit()
+      RETURN NIL
+   ENDIF
 
    // -------------------------------------------------------------------------
    // Aplicar NC inicia siempre deshabilitado.
