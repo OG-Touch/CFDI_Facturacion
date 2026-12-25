@@ -208,7 +208,7 @@ METHOD FormInitialize( oSender ) CLASS TFormPedidos
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -229,7 +229,7 @@ METHOD FormInitialize( oSender ) CLASS TFormPedidos
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir el archivo de Pedidos"+ HB_EOL() + ;
+          AvisoGrande( "ERROR: No es posible abrir el archivo de Pedidos"+ HB_EOL() + ;
                    :cLastError, ;
                    "Error de conexion.." )
           ::Close()
@@ -247,7 +247,7 @@ METHOD FormInitialize( oSender ) CLASS TFormPedidos
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir el catalogo de clientes", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -259,7 +259,7 @@ METHOD FormInitialize( oSender ) CLASS TFormPedidos
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir el catalogo de Items", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir el catalogo de Items", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -335,7 +335,7 @@ METHOD AgregarPedido( oSender ) CLASS TFormPedidos
        IF !:lOpen
           :lOpen:= .T.
           IF !:lOpen
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -378,42 +378,42 @@ METHOD EditClienteExit( oSender, oNextCtl ) CLASS TFormPedidos
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         RETURN .F.
                     ENDIF
                  ENDIF
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 RETURN .F.
              ENDIF
        CASE nLenRFC == 12
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         RETURN .F.
                     ENDIF
                  ENDIF
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 RETURN .F.
              ENDIF
         OTHER
-          MsgStop( "R.F.C. MAL FORMADO POR FAVOR VERIFIQUE.." )
+          AvisoGrande( "R.F.C. MAL FORMADO POR FAVOR VERIFIQUE.." )
           RETURN .F.
      ENDCASE
      cSQLQuery:= "SELECT id_cliente," + ;          // 1
@@ -481,7 +481,7 @@ METHOD EditClienteExit( oSender, oNextCtl ) CLASS TFormPedidos
      ::oMEM_DatosCliente:Value:= aClientes[1,3]
      ::cPrecioCliente:= aClientes[1,12]
   ELSE
-     MsgStop( "EL R.F.C. NO SE ENCUENTRA EN EL CATALOGO DE CLIENTES.."+ HB_EOL() + ;
+     AvisoGrande( "EL R.F.C. NO SE ENCUENTRA EN EL CATALOGO DE CLIENTES.."+ HB_EOL() + ;
               "POR FAVOR VERIFIQUE..", "RFC NO ENCONTRADO" )
      RETURN .F.
   ENDIF
@@ -570,7 +570,7 @@ METHOD PrnFormato_DOS( hVars ) CLASS TFormPedidos
 /*-----------------------------------------------------------------------------------------------*/
   LOCAL nTotal,lTotal,cString,nLinea,nFila,cNameDir,cFileTemp
 
-  IF !MsgNoYes("IMPRIMIR PEDIDO EN IMPRESORA DE MATRIZ DE PUNTO", "CFDI 4.0")
+  IF !PreguntaGrandeNo("IMPRIMIR PEDIDO EN IMPRESORA DE MATRIZ DE PUNTO", "CFDI 4.0")
      RETURN .F.
   ENDIF
 
@@ -580,7 +580,7 @@ METHOD PrnFormato_DOS( hVars ) CLASS TFormPedidos
         MAKEDIR( cNameDir )
      ENDIF
   RECOVER
-     MsgStop( "HA OCURRIDO UN ERROR, AL CREAR LA CARPETA TEMPORAL.."+ CRLF +;
+     AvisoGrande( "HA OCURRIDO UN ERROR, AL CREAR LA CARPETA TEMPORAL.."+ CRLF +;
               "DE IMPRESION..VUELVA A INTENTARLO", "Error de Escritura en Disco" )
      RETURN .F.
   END SEQUENCE
@@ -592,7 +592,7 @@ METHOD PrnFormato_DOS( hVars ) CLASS TFormPedidos
        :Close()
        :lOpen:= .T.
        IF !:lOpen
-          MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+          AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                    :cLastError, "Error de conexion.." )
           RETURN NIL
        ENDIF
@@ -711,7 +711,7 @@ METHOD PrnFormatoMatrix(oSender) CLASS TFormPedidos
 /*-----------------------------------------------------------------------------------------------*/
   LOCAL oFR
 
-  IF !MsgNoYes("IMPRIMIR PEDIDO EN IMPRESORA DE MATRIZ DE PUNTO", "CFDI 4.0")
+  IF !PreguntaGrandeNo("IMPRIMIR PEDIDO EN IMPRESORA DE MATRIZ DE PUNTO", "CFDI 4.0")
      RETURN .F.
   ENDIF
   Wait_On( "Imprimiendo pedido..")
@@ -723,7 +723,7 @@ METHOD PrnFormatoMatrix(oSender) CLASS TFormPedidos
        :Close()
        :lOpen:= .T.
        IF !:lOpen
-          MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+          AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                    :cLastError, "Error de conexion.." )
           RETURN NIL
        ENDIF
@@ -850,7 +850,7 @@ METHOD EditarPedido( oSender ) CLASS TFormPedidos
        IF !:lOpen
           :lOpen:= .T.
           IF !:lOpen
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -1322,7 +1322,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormPedidos
          lSinUnidad:=.T.
       ENDIF
       IF lSinUnidad
-         MsgStop( "El artículo,producto o servicio no tiene unidad del SAT","CFDI 4.0")
+         AvisoGrande( "El artículo,producto o servicio no tiene unidad del SAT","CFDI 4.0")
          RETURN .F.
       ENDIF
       cSQLQuery:= "SELECT nombre_unidad,descrip_unidad FROM cat_unidades_sat WHERE "+;
@@ -1346,7 +1346,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormPedidos
          oNextCtl == ::oED_UnidadSat .OR. ;
          oNextCtl == ::oED_Unidad .OR. ;
          oNextCtl == ::oED_NombreItem
-         MsgStop( "ES NECESARIO CAPTURAR UN CODIGO DE CONCEPTO... ONEXIT")
+         AvisoGrande( "ES NECESARIO CAPTURAR UN CODIGO DE CONCEPTO... ONEXIT")
          RETURN .F.
      ENDIF
   ENDIF
@@ -1425,7 +1425,7 @@ METHOD ED_UnidadSatExit( oSender, oNextCtl ) CLASS TFormPedidos
                  "WHERE id_unidad='"+AllTrim(oSender:value)+"'"
      cUnidad:= AppData:oMySQLMain:QueryValue(cSQLQuery)
      IF cUnidad=NIL
-        MsgStop( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
+        AvisoGrande( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
         RETURN .F.
      ENDIF
   ENDIF
@@ -1462,37 +1462,37 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormPedidos
   Wait_On("Aperturando tablas del sistema..", "Oregano, Software")
   IF EMPTY( ::oED_IdItem:value )
      Wait_Off()
-     MsgStop( "Es necesario que capture la Clave del Artículo..." )
+     AvisoGrande( "Es necesario que capture la Clave del Artículo..." )
      ::oED_IdItem:SetFocus()
      RETURN NIL
   ENDIF
   IF Empty(::oED_UnidadSat:Value)
      Wait_Off()
-     MsgStop( "Es necesario que capture la Unidad según el Catalogo del SAT..." )
+     AvisoGrande( "Es necesario que capture la Unidad según el Catalogo del SAT..." )
      ::oED_UnidadSat:SetFocus()
      RETURN NIL
   ENDIF
   IF Empty(::oED_NombreItem:Value)
      Wait_Off()
-     MsgStop( "Es necesario que capture el nombre o descripción del Concepto..." )
+     AvisoGrande( "Es necesario que capture el nombre o descripción del Concepto..." )
      ::oED_NombreItem:SetFocus()
      RETURN NIL
   ENDIF
   IF ::oED_CostoItem:Value=0
      Wait_Off()
-     MsgStop( "El precio del Concepto es <CERO>,por favor verifique..." )
+     AvisoGrande( "El precio del Concepto es <CERO>,por favor verifique..." )
      ::oED_CostoItem:SetFocus()
      RETURN NIL
   ENDIF
   IF ::oED_CantidadItem:Value=0
      Wait_Off()
-     MsgStop( "El campo <Cantidad> del Concepto es <CERO>,por favor verifique..." )
+     AvisoGrande( "El campo <Cantidad> del Concepto es <CERO>,por favor verifique..." )
      ::oED_CantidadItem:SetFocus()
      RETURN NIL
   ENDIF
   IF ::oCbxTipoIvaPartida:nIndex=0
      Wait_Off()
-     MsgStop( "Es necesario que capture el Tipo de Iva para el concepto..." )
+     AvisoGrande( "Es necesario que capture el Tipo de Iva para el concepto..." )
      ::oED_NombreItem:SetFocus()
      RETURN NIL
   ENDIF
@@ -1504,7 +1504,7 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormPedidos
   aItem:= AppData:oMySQLMain:QueryArray(cSQLQuery)
   IF ( aItem == NIL ) .OR. ( Len( aItem ) = 0 )
      Wait_Off()
-     MsgAlert("Artículo NO existe en la tabla... por favor verifique")
+     AvisoGrande("Artículo NO existe en la tabla... por favor verifique")
      RETURN .F.
   ENDIF
   IF !Empty( AllTrim(::oNE_ClaveCliente:Value) )
@@ -1647,7 +1647,7 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormPedidos
               :lOpen:= .T.
               IF !:lOpen
                  Wait_Off()
-                 MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+                 AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                           :cLastError, "Error de conexion.." )
                  RETURN NIL
               ENDIF
@@ -1731,7 +1731,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormPedidos
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
   IF ! ConnectSesionBD()
       Wait_Off()
-      MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
+      AvisoGrande( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
   ENDIF
   IF ::oSqlDetalle:lOnAppend()
@@ -1799,7 +1799,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormPedidos
                    " ORDER BY master.fecha_pedido,master.folio_pedido"
         :lOpen := .T.
         IF !:lOpen
-           MsgStop( "ERROR: No es posible abrir el archivo de Pedidos" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de Pedidos" + hb_eol() + ;
               :cLastError, ;
               "Error de conexion.." )
            ::Close()
@@ -1813,7 +1813,7 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormPedidos
         :lOpen := .T.
         IF !:lOpen
            Wait_Off()
-           MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos" + hb_eol() + ;
            :cLastError, "Error de conexion.." )
            ::Close()
            RETURN NIL
@@ -1836,7 +1836,7 @@ METHOD TimerPedidosTimer( oSender ) CLASS TFormPedidos
           IF !:lOpen
              :lOpen:= .T.
              IF !:lOpen
-                MsgStop( "ERROR: No es posible abrir archivo de Pedidos", "Error de conexion.." )
+                AvisoGrande( "ERROR: No es posible abrir archivo de Pedidos", "Error de conexion.." )
                 RETURN .F.
              ENDIF
           ENDIF

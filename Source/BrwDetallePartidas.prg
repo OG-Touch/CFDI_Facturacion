@@ -207,7 +207,7 @@ METHOD FormShow( oSender ) CLASS TFormItemsDetalle
           :lOpen:= .T.
           IF !:lOpen
              Wait_Off()
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -225,7 +225,7 @@ METHOD FormShow( oSender ) CLASS TFormItemsDetalle
           :lOpen:= .T.
           IF !:lOpen
              Wait_Off()
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -250,31 +250,31 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormItemsDetalle
 
   IF EMPTY( ::oED_IdItem:value )
      Wait_Off()
-     MsgStop( "Es necesario que capture la Clave del Artículo..." )
+     AvisoGrande( "Es necesario que capture la Clave del Artículo..." )
      ::oED_IdItem:SetFocus()
      RETURN NIL
   ENDIF
   IF Empty(::oED_UnidadSat:Value)
      Wait_Off()
-     MsgStop( "Es necesario que capture la Unidad según el Catalogo del SAT..." )
+     AvisoGrande( "Es necesario que capture la Unidad según el Catalogo del SAT..." )
      ::oED_UnidadSat:SetFocus()
      RETURN NIL
   ENDIF
   IF Empty(::oED_NombreItem:Value)
      Wait_Off()
-     MsgStop( "Es necesario que capture el nombre o descripción del Concepto..." )
+     AvisoGrande( "Es necesario que capture el nombre o descripción del Concepto..." )
      ::oED_NombreItem:SetFocus()
      RETURN NIL
   ENDIF
   IF ::oED_CostoItem:Value=0
      Wait_Off()
-     MsgStop( "El precio del Concepto es <CERO>,por favor verifique..." )
+     AvisoGrande( "El precio del Concepto es <CERO>,por favor verifique..." )
      ::oED_CostoItem:SetFocus()
      RETURN NIL
   ENDIF
   IF ::oED_CantidadItem:Value=0
      Wait_Off()
-     MsgStop( "El campo <Cantidad> del Concepto es <CERO>,por favor verifique..." )
+     AvisoGrande( "El campo <Cantidad> del Concepto es <CERO>,por favor verifique..." )
      ::oED_CantidadItem:SetFocus()
      RETURN NIL
   ENDIF
@@ -455,7 +455,7 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormItemsDetalle
   IF ! HB_ISCHAR( ::xFolioActual ) .OR. Empty( ::xFolioActual )
      oSQLEmpresas:End()
      Wait_Off()
-     MsgStop( "No se pudo determinar el folio del documento; la partida no se grabo." )
+     AvisoGrande( "No se pudo determinar el folio del documento; la partida no se grabo." )
      RETURN NIL
   ENDIF
   ::oSQLDetalle:AddNew()
@@ -530,7 +530,7 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormItemsDetalle
           :lOpen:= .T.
           IF !:lOpen
              Wait_Off()
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -554,7 +554,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormItemsDetalle
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
   IF ! ConnectSesionBD()
       Wait_Off()
-      MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
+      AvisoGrande( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
   ENDIF
   IF ::oSqlDetalle:lOnAppend()
@@ -598,11 +598,11 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormItemsDetalle
             RETURN .T.
          ENDIF
          IF AppData:oDbfDSItems:unidad_sat==NIL .OR. Empty(AppData:oDbfDSItems:unidad_sat)
-            MsgStop("EL Concepto o artículo no tiene <unidad> SAT")
+            AvisoGrande("EL Concepto o artículo no tiene <unidad> SAT")
             RETURN .F.
          ENDIF
          IF AppData:oDbfDSItems:clave_sat==NIL .OR. Empty(AppData:oDbfDSItems:clave_sat)
-            MsgStop("EL Concepto o artículo no tiene <clave> SAT")
+            AvisoGrande("EL Concepto o artículo no tiene <clave> SAT")
             RETURN .F.
          ENDIF
          IF AppData:oDbfDSItems:FieldExist("DESCRIPCIO")
@@ -685,7 +685,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormItemsDetalle
          oNextCtl == ::oED_UnidadSat .OR. ;
          oNextCtl == ::oED_Unidad .OR. ;
          oNextCtl == ::oED_NombreItem
-         MsgStop( "ES NECESARIO CAPTURAR UN CODIGO DE CONCEPTO..." )
+         AvisoGrande( "ES NECESARIO CAPTURAR UN CODIGO DE CONCEPTO..." )
          RETURN .F.
      ENDIF
   ENDIF
@@ -931,7 +931,7 @@ METHOD ED_UnidadSatExit( oSender, oNextCtl ) CLASS TFormItemsDetalle
                  "WHERE id_unidad='"+AllTrim(oSender:value)+"'"
      cUnidad:= AppData:oMySQLMain:QueryValue(cSQLQuery)
      IF cUnidad=NIL
-        MsgStop( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
+        AvisoGrande( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
         RETURN .F.
      ENDIF
   ENDIF
@@ -1207,7 +1207,7 @@ METHOD ED_ISRpartidaExit( oSender, oNextCtl ) CLASS TFormItemsDetalle
   nRetenISR:= 0
   /*
   IF ::oED_IvaConcepto:Value==0 .AND. oSender:value > 0
-     MsgStop( "Para calcular el ISR es necesario desglosar el IVA", "OreganoGourmet")
+     AvisoGrande( "Para calcular el ISR es necesario desglosar el IVA", "OreganoGourmet")
      ::oED_IvaConcepto:SetFocus()
      RETURN .T.
   ENDIF
@@ -1257,7 +1257,7 @@ RETURN Nil
 METHOD FormClose( oSender, lClose ) CLASS TFormItemsDetalle
 
   IF !::oBtnSalir:Cargo
-     MsgStop( "Para cerrar la ventana y actualizar los datos es necesario precionar el botón <Salir>")
+     AvisoGrande( "Para cerrar la ventana y actualizar los datos es necesario precionar el botón <Salir>")
   ENDIF
 
 RETURN Nil
@@ -1270,13 +1270,13 @@ METHOD GrabarNotaCredito() CLASS TFormItemsDetalle
    LOCAL lGrabado := .F.
 
    IF Empty( AllTrim( ::cIdItemNC ) )
-      MsgStop( "NO SE SELECCIONÓ EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
+      AvisoGrande( "NO SE SELECCIONÓ EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
 
    IF ::nImporteNC <= 0
-      MsgStop( "EL IMPORTE DE LA NOTA DE CRÉDITO DEBE SER MAYOR A CERO.", ;
+      AvisoGrande( "EL IMPORTE DE LA NOTA DE CRÉDITO DEBE SER MAYOR A CERO.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
@@ -1295,19 +1295,19 @@ METHOD GrabarNotaCredito() CLASS TFormItemsDetalle
    END
 
    IF ::oSQLItems:RecCount() == 0
-      MsgStop( "NO EXISTE EL CONCEPTO " + AllTrim( ::cIdItemNC ) + ;
+      AvisoGrande( "NO EXISTE EL CONCEPTO " + AllTrim( ::cIdItemNC ) + ;
                " EN EL CATÁLOGO DE ARTÍCULOS.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
 
    IF Empty( ::oSQLItems:unidad_sat )
-      MsgStop( "EL CONCEPTO NO TIENE UNIDAD SAT.", "Nota de Crédito" )
+      AvisoGrande( "EL CONCEPTO NO TIENE UNIDAD SAT.", "Nota de Crédito" )
       RETURN .F.
    ENDIF
 
    IF Empty( ::oSQLItems:clave_sat )
-      MsgStop( "EL CONCEPTO NO TIENE CLAVE SAT.", "Nota de Crédito" )
+      AvisoGrande( "EL CONCEPTO NO TIENE CLAVE SAT.", "Nota de Crédito" )
       RETURN .F.
    ENDIF
 

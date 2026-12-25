@@ -251,14 +251,14 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    // Validar documento relacionado.
    // -----------------------------------------------------------------
    IF Empty( AllTrim( ::oED_FolioFacDR:Value ) )
-      MsgStop( "DEBE INDICAR EL FOLIO DE LA FACTURA RELACIONADA.", ;
+      AvisoGrande( "DEBE INDICAR EL FOLIO DE LA FACTURA RELACIONADA.", ;
                "Documentos relacionados" )
       ::oED_FolioFacDR:SetFocus( .T. )
       RETURN .F.
    ENDIF
 
    IF ! ::lRemisionNC .AND. Empty( AllTrim( ::oNE_DoctoRel:Value ) )
-      MsgStop( "LA FACTURA RELACIONADA NO TIENE UUID.", ;
+      AvisoGrande( "LA FACTURA RELACIONADA NO TIENE UUID.", ;
                "Documentos relacionados" )
       ::oED_FolioFacDR:SetFocus( .T. )
       RETURN .F.
@@ -272,7 +272,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    IF ! ::lRemisionNC
 
       IF Empty( cTipoRelacion )
-         MsgStop( "FALTA EL TIPO DE RELACIÓN CFDI." + CRLF + CRLF + ;
+         AvisoGrande( "FALTA EL TIPO DE RELACIÓN CFDI." + CRLF + CRLF + ;
                   "Capture la clave (01 nota de crédito, 03 devolución, " + ;
                   "04 sustitución...) o búsquela con la lupa.", ;
                   "Documentos relacionados" )
@@ -283,7 +283,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
       IF AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
             "SELECT nombre_relacion FROM cat_tiporelacion_sat WHERE id_relacion=?", ;
             cTipoRelacion ) ) == NIL
-         MsgStop( "EL TIPO DE RELACIÓN " + cTipoRelacion + " NO EXISTE EN EL CATÁLOGO DEL SAT." + CRLF + ;
+         AvisoGrande( "EL TIPO DE RELACIÓN " + cTipoRelacion + " NO EXISTE EN EL CATÁLOGO DEL SAT." + CRLF + ;
                   "Búsquelo con la lupa.", ;
                   "Documentos relacionados" )
          ::oED_TipoRelacionDR:SetFocus( .T. )
@@ -294,7 +294,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
       // XML de SW arma un solo nodo CfdiRelacionados con el tipo del primero.
       IF ::lConConcepto .AND. ! Empty( ::TipoRelacionActual() ) .AND. ;
          !( ::TipoRelacionActual() == cTipoRelacion )
-         MsgStop( "LOS DOCUMENTOS DE ESTA NOTA DE CRÉDITO TIENEN TIPO DE RELACIÓN " + ;
+         AvisoGrande( "LOS DOCUMENTOS DE ESTA NOTA DE CRÉDITO TIENEN TIPO DE RELACIÓN " + ;
                   ::TipoRelacionActual() + "." + CRLF + ;
                   "Todos deben llevar el mismo tipo.", ;
                   "Documentos relacionados" )
@@ -352,7 +352,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
 
    // Remisión: solo existe en CxC, siempre requiere su cargo.
    IF ::lRemisionNC .AND. ::nIdFilaCxC <= 0
-      MsgStop( "NO SE ENCONTRÓ EL CARGO DE CUENTAS POR COBRAR " + ;
+      AvisoGrande( "NO SE ENCONTRÓ EL CARGO DE CUENTAS POR COBRAR " + ;
                "CORRESPONDIENTE A LA REMISIÓN.", ;
                "Nota de Crédito" )
       RETURN .F.
@@ -365,7 +365,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    ::cNombreItemNC := AllTrim( ::oED_NombreItem:Value )
 
    IF Empty( ::cIdItemNC )
-      MsgStop( "DEBE INDICAR EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
+      AvisoGrande( "DEBE INDICAR EL CONCEPTO DE LA NOTA DE CRÉDITO.", ;
                "Nota de Crédito" )
       ::oED_IdItem:SetFocus( .T. )
       RETURN .F.
@@ -380,7 +380,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    nAplicar := ::oNE_AplicarCxC:Value
 
    IF nAplicar <= 0
-      MsgStop( "EL IMPORTE DE LA NOTA DE CRÉDITO DEBE SER MAYOR A CERO.", ;
+      AvisoGrande( "EL IMPORTE DE LA NOTA DE CRÉDITO DEBE SER MAYOR A CERO.", ;
                "Nota de Crédito" )
       ::oNE_AplicarCxC:SetFocus( .T. )
       RETURN .F.
@@ -417,7 +417,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    ENDIF
 
    IF ( ::nIdFilaCxC > 0 .OR. nTope > 0 ) .AND. Round( nPrevio + nAplicar, 2 ) > Round( nTope, 2 )
-      MsgStop( "EL IMPORTE DE LA NOTA DE CRÉDITO NO PUEDE SER MAYOR " + cTope + "." + ;
+      AvisoGrande( "EL IMPORTE DE LA NOTA DE CRÉDITO NO PUEDE SER MAYOR " + cTope + "." + ;
                IIF( nPrevio > 0, CRLF + CRLF + ;
                     "Ya aplicado a esta factura en esta NC: " + AllTrim( Transform( nPrevio, "999,999,999.99" ) ) + CRLF + ;
                     "Disponible: " + AllTrim( Transform( Max( nTope - nPrevio, 0 ), "999,999,999.99" ) ), "" ), ;
@@ -446,7 +446,7 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    // Crear documento relacionado.
    // -----------------------------------------------------------------
    IF ! ::oSQLDoctosDR:AddNew()
-      MsgStop( "NO FUE POSIBLE AGREGAR EL DOCUMENTO RELACIONADO.", ;
+      AvisoGrande( "NO FUE POSIBLE AGREGAR EL DOCUMENTO RELACIONADO.", ;
                "Nota de Crédito" )
       RETURN .F.
    ENDIF
@@ -695,7 +695,7 @@ METHOD BtnBorrarDRClick( oSender ) CLASS TFormDetalleDR
       cConcepto := DR_Txt( ::oSQLDoctosDR:FieldGet( ::oSQLDoctosDR:FieldPos( "nom_item_nc" ) ) )
    ENDIF
    nImporte := ::oSQLDoctosDR:importe_aplicado_cxc
-   IF ! MsgYesNo( "¿Quitar la factura " + DR_Txt( ::oSQLDoctosDR:folio_interno ) + ;
+   IF ! PreguntaGrande( "¿Quitar la factura " + DR_Txt( ::oSQLDoctosDR:folio_interno ) + ;
                   IIF( Empty( cConcepto ), "", " con el concepto " + cConcepto ) + ;
                   IIF( HB_ISNUMERIC( nImporte ) .AND. nImporte > 0, ;
                        " por " + AllTrim( Transform( nImporte, "999,999,999.99" ) ), "" ) + "?", ;
@@ -782,7 +782,7 @@ METHOD ED_FolioFacDRBtnClick( oSender, Value ) CLASS TFormDetalleDR
    oSQLTabla:Open()
 
    IF ! oSQLTabla:lOpen .OR. oSQLTabla:RecCount() == 0
-      MsgInfo( "No hay facturas timbradas" + ;
+      InfoGrande( "No hay facturas timbradas" + ;
                IIF( Empty( ::cIdCliente ), "", " de este cliente" ) + ".", ;
                "Documentos relacionados" )
       ::oED_FolioFacDR:SetFocus( .T. )
@@ -919,7 +919,7 @@ METHOD BuscarFactura( cFolio ) CLASS TFormDetalleDR
    aDoc := AppData:oMySQLMain:QueryArrayHash( cSQL )
 
    IF Empty( aDoc )
-      MsgStop( "NO EXISTE LA FACTURA " + cFolio + " TIMBRADA Y VIGENTE" + ;
+      AvisoGrande( "NO EXISTE LA FACTURA " + cFolio + " TIMBRADA Y VIGENTE" + ;
                IIF( Empty( ::cIdCliente ), "", " DE ESTE CLIENTE" ) + "." + CRLF + ;
                "POR FAVOR VERIFIQUE EL FOLIO.", ;
                "Documentos relacionados" )
@@ -954,7 +954,7 @@ METHOD BuscarFactura( cFolio ) CLASS TFormDetalleDR
          ::oNE_SaldoCxC:Value := aCargo[1]["saldo_documento"]
       ELSEIF !( ::cAvisoSinCxC == cFolio )
          ::cAvisoSinCxC := cFolio
-         MsgInfo( "Esta nota de crédito no afectará Cuentas por Cobrar." + CRLF + CRLF + ;
+         InfoGrande( "Esta nota de crédito no afectará Cuentas por Cobrar." + CRLF + CRLF + ;
                   "La factura " + cFolio + " no tiene saldo pendiente en CxC " + ;
                   "(es PUE, ya está liquidada o no tiene cargo).", ;
                   "Nota de Crédito" )
@@ -1067,7 +1067,7 @@ METHOD ED_TipoRelacionDRExit( oSender, oNextCtl ) CLASS TFormDetalleDR
               "id_relacion='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe el tipo de relación en el catalogo del SAT" )
+     AvisoGrande("No existe el tipo de relación en el catalogo del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_TipoRelacionDR:Value:= cValor
@@ -1282,7 +1282,7 @@ METHOD SeleccionarDocumentoCxC() CLASS TFormDetalleDR
 
    IF Empty( DR_Txt( ::cIdCliente ) )
 
-      MsgStop( "NO SE HA DEFINIDO EL CLIENTE PARA BUSCAR SUS DOCUMENTOS.", ;
+      AvisoGrande( "NO SE HA DEFINIDO EL CLIENTE PARA BUSCAR SUS DOCUMENTOS.", ;
                "Nota de Crédito" )
 
       RETURN .F.
@@ -1328,7 +1328,7 @@ METHOD SeleccionarDocumentoCxC() CLASS TFormDetalleDR
 
    IF !::CargarDocumentoCxC( nIdFilaCxC )
 
-      MsgStop( "NO FUE POSIBLE CARGAR EL DOCUMENTO SELECCIONADO.", ;
+      AvisoGrande( "NO FUE POSIBLE CARGAR EL DOCUMENTO SELECCIONADO.", ;
                "Nota de Crédito" )
 
       ::oED_FolioFacDR:SetFocus( .T. )
@@ -1459,7 +1459,7 @@ METHOD FormCloseDR( oSender, lClose ) CLASS TFormDetalleDR
       ::oSQLDoctosDR:Cancel()
    ENDIF
 
-   IF MsgYesNo( "Hizo cambios en los documentos relacionados." + CRLF + CRLF + ;
+   IF PreguntaGrande( "Hizo cambios en los documentos relacionados." + CRLF + CRLF + ;
                 "¿Guardarlos? (No = descartar los cambios)", "Documentos relacionados" )
       IF ::oSQLDoctosDR:RecCount() > 0 .OR. ! ::lConConcepto
          AppData:oMemDSPagos := ::oSQLDoctosDR:Clone()

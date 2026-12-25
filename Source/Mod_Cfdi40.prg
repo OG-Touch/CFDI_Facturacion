@@ -50,7 +50,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
           RETURN .F.
        ENDIF
   END WITH
@@ -323,7 +323,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   IF !OXML_Guardar( hPtr, cXMLSellado, 0 )
      OXML_Destruir( hPtr )
      Wait_Off()
-     MsgStop( "No fue posible generar el XML CFDI.", "Oregano XML" )
+     AvisoGrande( "No fue posible generar el XML CFDI.", "Oregano XML" )
      RETURN .F.
   ENDIF
   OXML_Destruir( hPtr )
@@ -332,7 +332,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   cStampedXml := HB_MemoRead( cXMLSellado )
   IF Empty( cStampedXml )
      Wait_Off()
-     MsgStop( "No fue posible leer el XML generado.", "SW Sapiens" )
+     AvisoGrande( "No fue posible leer el XML generado.", "SW Sapiens" )
      RETURN .F.
   ENDIF
 
@@ -342,7 +342,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
      At( '<cfdi:Emisor Rfc="' + cRFCEmisor + '"', cStampedXml ) == 0 .OR. ;
      At( 'Nombre="_PRUEBA_"', cStampedXml ) > 0
      Wait_Off()
-     MsgStop( "El XML no corresponde al emisor configurado o contiene datos de demostracion.", ;
+     AvisoGrande( "El XML no corresponde al emisor configurado o contiene datos de demostracion.", ;
               "Oregano XML" )
      RETURN .F.
   ENDIF
@@ -371,7 +371,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
 
   IF Empty( cToken )
      Wait_Off()
-     MsgStop( "La empresa no tiene configurado el token de SW-Sapiens." + ;
+     AvisoGrande( "La empresa no tiene configurado el token de SW-Sapiens." + ;
               CRLF + "Registre el token en cat_empresas.sw_token." + ;
               CRLF + "RFC: " + cRFCEmisor, "Timbrado SW-Sapiens" )
      RETURN .F.
@@ -379,7 +379,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
 
   IF !( cTokenRFC == cRFCEmisor )
      Wait_Off()
-     MsgStop( "El RFC de cat_empresas no coincide con el emisor del XML." + ;
+     AvisoGrande( "El RFC de cat_empresas no coincide con el emisor del XML." + ;
               CRLF + "RFC emisor: " + cRFCEmisor, "Timbrado SW-Sapiens" )
      RETURN .F.
   ENDIF
@@ -421,7 +421,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
                           hb_NToS( oClient:nTimeout ) + " segundos)."
         oClient:Destroy()
         Wait_Off()
-        MsgStop( cErrorTimbrado + CRLF + CRLF + ;
+        AvisoGrande( cErrorTimbrado + CRLF + CRLF + ;
                  "Es posible que SW SI haya timbrado esta factura." + CRLF + ;
                  "NO la vuelva a timbrar: primero busquela por folio en el portal de SW." + CRLF + CRLF + ;
                  "Respuesta: " + cFileRespuesta + CRLF + ;
@@ -444,7 +444,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
      !HB_ISHASH( hRespuestaSW )
      oClient:Destroy()
      Wait_Off()
-     MsgStop( "No se pudo interpretar la respuesta JSON de SW.", "SW Sapiens" )
+     AvisoGrande( "No se pudo interpretar la respuesta JSON de SW.", "SW Sapiens" )
      RETURN .F.
   ENDIF
 
@@ -452,7 +452,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   IF !HB_ISHASH( hDatosSW )
      oClient:Destroy()
      Wait_Off()
-     MsgStop( "La respuesta de SW no contiene los datos fiscales.", "SW Sapiens" )
+     AvisoGrande( "La respuesta de SW no contiene los datos fiscales.", "SW Sapiens" )
      RETURN .F.
   ENDIF
 
@@ -464,7 +464,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   IF !OreganoGuardarBinario( cFileXML, cResponse )
      oClient:Destroy()
      Wait_Off()
-     MsgStop( "SW timbro el CFDI, pero no se pudo guardar el XML: " + ;
+     AvisoGrande( "SW timbro el CFDI, pero no se pudo guardar el XML: " + ;
               cFileXML + CRLF + "NO vuelva a emitir esta factura.", "SW Sapiens" )
      RETURN .F.
   ENDIF
@@ -488,7 +488,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   IF Empty( cUUID ) .OR. AT( cUUID, cResponse ) == 0 .OR. ;
      RTrim( HB_HGetDef( hDatosSW, "cfdi", "" ) ) != cResponse
      Wait_Off()
-     MsgStop( "El XML timbrado no coincide con los datos de SW." + CRLF + ;
+     AvisoGrande( "El XML timbrado no coincide con los datos de SW." + CRLF + ;
               "NO vuelva a emitir esta factura: " + cFileXML, "SW Sapiens" )
      RETURN .F.
   ENDIF
@@ -497,7 +497,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
      Empty( cSelloCFDI ) .OR. Empty( cSelloSAT ) .OR. ;
      Empty( cCertCFDI ) .OR. Empty( cCertSAT ) .OR. Empty( cCadenaSAT )
      Wait_Off()
-     MsgStop( "El CFDI fue emitido pero faltan datos para registrarlo." + CRLF + ;
+     AvisoGrande( "El CFDI fue emitido pero faltan datos para registrarlo." + CRLF + ;
               "XML: " + cFileXML + CRLF + "NO vuelva a emitir esta factura.", "SW Sapiens" )
      RETURN .F.
   ENDIF
@@ -527,7 +527,7 @@ FUNCTION SW_Sapiens_Cfdi40( Self AS CLASS TFormFacturaSIA, lPruebas )
   lSQLOK := AppData:oMySQLMain:Execute( cString )
   IF HB_ISLOGICAL( lSQLOK ) .AND. !lSQLOK
      Wait_Off()
-     MsgStop( "SW timbro el CFDI, pero fallo el registro en MariaDB." + CRLF + ;
+     AvisoGrande( "SW timbro el CFDI, pero fallo el registro en MariaDB." + CRLF + ;
               "UUID: " + cUUID + CRLF + "XML: " + cFileXML + CRLF + ;
               "NO vuelva a emitir esta factura.", "SW Sapiens" )
      RETURN .F.
@@ -1748,7 +1748,7 @@ FUNCTION Generar_QR( cFileImg, cString )
 
   IF !FILE( Application:cDirectory + "\QRCodelib.Dll")
      Wait_Off()
-     MsgStop( "No Existe la libreria para generar el QR" )
+     AvisoGrande( "No Existe la libreria para generar el QR" )
      Return(NIl)
   EndIF
 
@@ -2038,7 +2038,7 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
      IF !HB_ISCHAR( cUUIDSust )
         cUUIDSust:= ""
         Wait_Off()
-        MsgStop( "No fue posible revisar si el complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + ;
+        AvisoGrande( "No fue posible revisar si el complemento " + AllTrim( ::oSQLHistorico:folio_factura ) + ;
                  " sustituye a otro." + CRLF + "No se timbró; intente de nuevo.", "REP sustituto" )
         RETURN .F.
      ENDIF
@@ -2058,7 +2058,7 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
   cAhora:= AppData:oMySQLMain:QueryValue( "SELECT DATE_FORMAT( NOW(), '%Y-%m-%d %H:%i:%s' )" )
   IF !HB_ISCHAR( cAhora ) .OR. Len( cAhora ) < 19
      Wait_Off()
-     MsgStop( "No fue posible leer la fecha y hora del servidor." + CRLF + ;
+     AvisoGrande( "No fue posible leer la fecha y hora del servidor." + CRLF + ;
               "No se timbró la factura.", "Fecha de emisión" )
      RETURN .F.
   ENDIF
@@ -2083,14 +2083,14 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
      nCargos:= Val( hb_ValToStr( nCargos ) )
   ENDIF
   IF nCargos > 0
-     MsgStop( "La fecha de emisión (" + DToC( dVieja ) + " " + cHora + ") tiene más de 70 horas," + CRLF + ;
+     AvisoGrande( "La fecha de emisión (" + DToC( dVieja ) + " " + cHora + ") tiene más de 70 horas," + CRLF + ;
               "pero la factura " + AllTrim( cFolio ) + " ya tiene un cargo en Cuentas por Cobrar." + CRLF + CRLF + ;
               "No se cambió la fecha y no se timbró. Revise el cargo antes de continuar.", ;
               "Fecha de emisión" )
      RETURN .F.
   ENDIF
 
-  IF !MsgYesNo( "La fecha de emisión es " + DToC( dVieja ) + " " + cHora + ;
+  IF !PreguntaGrande( "La fecha de emisión es " + DToC( dVieja ) + " " + cHora + ;
                 " (" + hb_NToS( Int( nMinutos / 60 ) ) + " horas)." + CRLF + ;
                 "El SAT no acepta más de 72 horas." + CRLF + CRLF + ;
                 "¿Actualizar la fecha de emisión a ahora (" + ;
@@ -2103,7 +2103,7 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
   cHoraNueva:= Right( cAhora, 8 )
 
   IF !AppData:oMySQLMain:BeginTrans()
-     MsgStop( "No fue posible iniciar la transacción. No se timbró la factura.", "Fecha de emisión" )
+     AvisoGrande( "No fue posible iniciar la transacción. No se timbró la factura.", "Fecha de emisión" )
      RETURN .F.
   ENDIF
   lOK:= .T.
@@ -2130,7 +2130,7 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
 
   IF !lOK
      AppData:oMySQLMain:RollBackTrans()
-     MsgStop( "No fue posible actualizar la fecha de emisión de la factura " + AllTrim( cFolio ) + "." + CRLF + ;
+     AvisoGrande( "No fue posible actualizar la fecha de emisión de la factura " + AllTrim( cFolio ) + "." + CRLF + ;
               "No se hizo ningún cambio y no se timbró.", "Fecha de emisión" )
      RETURN .F.
   ENDIF
@@ -2139,7 +2139,7 @@ FUNCTION FechaEmisionAlDia( Self, cUUIDSust )
   // Solo el registro actual: el browse puede filtrar un rango que no incluye hoy.
   ::oSQLHistorico:RefreshCurrent()
   IF ::oSQLHistorico:fecha_factura != dNueva .OR. AllTrim( hb_ValToStr( ::oSQLHistorico:hora_factura ) ) != cHoraNueva
-     MsgStop( "La fecha de emisión de la factura " + AllTrim( cFolio ) + " ya se actualizó a " + ;
+     AvisoGrande( "La fecha de emisión de la factura " + AllTrim( cFolio ) + " ya se actualizó a " + ;
               DToC( dNueva ) + " " + cHoraNueva + "," + CRLF + ;
               "pero no fue posible recargarla en pantalla. No se timbró." + CRLF + CRLF + ;
               "Actualice la lista (con la fecha de hoy en la barra) y vuelva a timbrar.", "Fecha de emisión" )
@@ -2185,7 +2185,7 @@ FUNCTION GuardarXmlPac( cTabla, cFolio, cIdEmpresa, cXml, lSilencio )
 
   IF !lOK .AND. lSilencio != .T.
      Wait_Off()
-     MsgStop( "El CFDI " + AllTrim( hb_ValToStr( cFolio ) ) + " SÍ quedó timbrado y su XML está en el archivo," + CRLF + ;
+     AvisoGrande( "El CFDI " + AllTrim( hb_ValToStr( cFolio ) ) + " SÍ quedó timbrado y su XML está en el archivo," + CRLF + ;
               "pero no se pudo guardar la copia del XML en la base de datos (xml_pac)." + CRLF + CRLF + ;
               "NO vuelva a timbrarlo.", "XML en base de datos" )
   ENDIF
