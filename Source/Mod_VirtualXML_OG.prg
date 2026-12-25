@@ -169,7 +169,7 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
         cRegRec := IIF( HB_ISCHAR( cRegRec ), Left( AllTrim( cRegRec ), 3 ), "" )
         IF Empty( cRegRec )
            Wait_Off()
-           MsgStop( "La factura " + AllTrim(::oSQLHistorico:folio_factura) + " no tiene el régimen fiscal " + ;
+           AvisoGrande( "La factura " + AllTrim(::oSQLHistorico:folio_factura) + " no tiene el régimen fiscal " + ;
                     "del cliente (" + AllTrim(::oSQLHistorico:rfc_cliente) + ")." + CRLF + CRLF + ;
                     "Capture el régimen en el cliente o en la factura y vuelva a timbrar.", "Régimen fiscal del receptor" )
            RETURN .F.
@@ -267,6 +267,17 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
      // Copia del XML timbrado en la BD (bytes del PAC, verificada por largo).
      GuardarXmlPac( "facturas_historico", ::oSQLHistorico:folio_factura, AppData:cIDCompany, hb_MemoRead( cFileXML ) )
      Wait_Off()
+     // Liberar la DLL tarda unos segundos (4 s medidos en SIA): se hace antes de la
+     // ventana de resultado y con aviso; despues de ella la pantalla se veia congelada.
+     // nSellado no se libera: es el codigo de resultado (aqui 0), no un puntero.
+     // Timbrar varias tiene su propia ventana de avance: ahi sin aviso.
+     IF !TimbrarSilencioso()
+        Wait_On( "Timbrado correcto. Terminando... un momento, por favor" )
+     ENDIF
+     VXML_Free(hPtrXML)
+     IF !TimbrarSilencioso()
+        Wait_Off()
+     ENDIF
      // Resultado con la ventana grande (ModConfirmarAccion). Timbrar varias: sin
      // ventana por factura, el formulario da un resumen al final (TimbrarSilencioso).
      IF !TimbrarSilencioso()
@@ -275,8 +286,6 @@ FUNCTION VXML_CFDI_OG( Self AS CLASS TFormFacturasOG  )
      ENDIF
 
   ENDIF
-  VXML_Free(hPtrXML)
-  VXML_Free(nSellado)
   RETURN .T.
 
 /*-----------------------------------------------------------------------------------------------*/

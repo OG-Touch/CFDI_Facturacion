@@ -672,7 +672,7 @@ Falta probar en `sw-sapiens@pruebas`:
 - **Pausa antes del PDF (18-dic, 231b2ad, medida y probada en pruebas):** eran 4 s de `VXml_Free` (DLL de VirtualXML) después de
   "Timbrado exitoso", sin aviso. Ahora va antes de esa ventana con aviso naranja (SIA, Cobranza PPD; también SOS y Rozep con
   VirtualXML). En SIA la ventana pregunta "¿Quiere ver el PDF?" (Ver PDF / Cerrar); el archivo se genera siempre.
-  **Falta OG:** Mod_VirtualXML_OG.prg:278 tiene la misma pausa; junto con sus mensajes en ventana grande, después de MOEL.
+  **OG hecho (25-dic, compila):** Mod_VirtualXML_OG libera la DLL con aviso antes del resultado (sin aviso en Timbrar varias). Falta probar en pruebas.
 - **Bitácora de correo (paso 6)** (a69d8e5): cada envío (Gmail, SMTP, Correo Oregano) graba en `correo_envios`;
   paso 28 crea la tabla compatible con MariaDB 5.5. Falta: probar un envío OK y uno con error. Paso 7: Rozep y SOS ya usaban la ventana nueva; Remisiones migrada (866360e, tipo remisión, solo PDF), falta probar. ZIPs al contador migrado (c09d173, se abre en el menú de herramientas de facturación); falta probar. General, Budget y Hanasho están obsoletas, no se migran. Con esto el paso 7 queda completo.
 - **oFolderPage2 inexistente** (d1f787e, 75ed03e, 727b0e0): quitado en la ayuda de clientes y el reporte mensual
