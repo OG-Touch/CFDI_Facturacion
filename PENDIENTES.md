@@ -664,7 +664,7 @@ Falta probar en `sw-sapiens@pruebas`:
 - **Mensajes en ventana grande (18-dic):** MsgInfo → InfoGrande y MsgStop → AvisoGrande. Compilado: Cobranza PPD, Cancelación,
   Generar complemento, Detalle del pago, Registrar abono, ModCxCUtilidades (6b7e3e6), Facturas SIA (f309b10; si el texto no
   cabe en el monitor sale el mensaje normal), Remisiones, captura de remisiones y contraseña/PIN (c674f76). Preguntas Sí/No en
-  esas mismas ventanas (60782bc). Siguen: ModCxC, ver complementos, envío de correo; después OG, Rozep, SOS.
+  esas mismas ventanas (60782bc). ModCxC, tablero, Movimientos, Seguridad y Selección de documentos CxC (4dd5ed4, 401e683, f88acb9). Siguen: ver complementos y captura de complemento (sin compilar), envío y configuración de correo; después OG, Rozep, SOS.
   FyV se compila en otro exe: su proyecto necesita ModConfirmarAccion.prg (lo usan OreganoCancelar y ModCxCUtilidades).
 - **Pausa antes del PDF (18-dic, 231b2ad, medida y probada en pruebas):** eran 4 s de `VXml_Free` (DLL de VirtualXML) después de
   "Timbrado exitoso", sin aviso. Ahora va antes de esa ventana con aviso naranja (SIA, Cobranza PPD; también SOS y Rozep con

@@ -129,7 +129,7 @@ METHOD CargarRelacionCxC() CLASS TFormVerComplementoPago
    oCargo := AppData:oMySQLMain:Query( cQuery )
 
    IF oCargo == NIL
-      MsgStop( ;
+      AvisoGrande( ;
          "ERROR EN CargarRelacionCxC()" + CRLF + CRLF + ;
          "La consulta del CARGO devolvio NIL." + CRLF + ;
          "ID_FILA: " + HB_NToS( ::nIdFilaCargo ) + CRLF + CRLF + ;
@@ -145,7 +145,7 @@ METHOD CargarRelacionCxC() CLASS TFormVerComplementoPago
    ENDIF
 
    IF ! oCargo:lOpen
-      MsgStop( "No fue posible abrir la consulta del CARGO.", "Relacion CxC" )
+      AvisoGrande( "No fue posible abrir la consulta del CARGO.", "Relacion CxC" )
       oCargo:End()
       RETURN .F.
    ENDIF
@@ -156,7 +156,7 @@ METHOD CargarRelacionCxC() CLASS TFormVerComplementoPago
 
       oCargo:End()
 
-      MsgStop( ;
+      AvisoGrande( ;
          "ERROR EN CargarRelacionCxC()" + CRLF + CRLF + ;
          "No se encontro el CARGO seleccionado." + CRLF + ;
          "ID_FILA: " + HB_NToS( ::nIdFilaCargo ) + CRLF + CRLF + ;
@@ -210,7 +210,7 @@ cSQL := "SELECT D.id_fila, " + ;
    ::oSQLRelacion := AppData:oMySQLMain:Query( cQuery )
 
    IF ::oSQLRelacion == NIL
-      MsgStop( "No fue posible consultar los movimientos relacionados.", "Relacion CxC" )
+      AvisoGrande( "No fue posible consultar los movimientos relacionados.", "Relacion CxC" )
       RETURN .F.
    ENDIF
 

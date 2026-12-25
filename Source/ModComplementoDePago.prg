@@ -179,7 +179,7 @@ RETURN NIL
 METHOD BtnAddDRClick( oSender ) CLASS TFormComplementoPagos
 
    IF ::oED_PorCienIvaPagos:Value==0
-      MsgStop( "ES NECESARIO QUE PONGA UN POR CIENTO DE IVA..","CFDI 4.0" )
+      AvisoGrande( "ES NECESARIO QUE PONGA UN POR CIENTO DE IVA..","CFDI 4.0" )
       ::oED_PorCienIvaPagos:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -240,7 +240,7 @@ METHOD BtnGrabarPagosClick( oSender ) CLASS TFormComplementoPagos
   LOCAL aLastFolios,nFolio,nLen,aFolios,nLastFolio,nImporte,oSQLDoctosR
 
   IF ::oSQLDoctosDR:RecCount()=0
-     MsgStop("Es necesario que capture los Documentos Relacionados al pago", "CFDI 4.0")
+     AvisoGrande("Es necesario que capture los Documentos Relacionados al pago", "CFDI 4.0")
      RETURN .F.
   ENDIF
 
@@ -248,7 +248,7 @@ METHOD BtnGrabarPagosClick( oSender ) CLASS TFormComplementoPagos
               "id_formaspago='"+::oED_FormaDePagoPagos:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      ::oED_FormaDePagoPagos:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -425,7 +425,7 @@ METHOD BtnGrabarPagosClick( oSender ) CLASS TFormComplementoPagos
            :lOpen:= .T.
            IF !:lOpen
               Wait_Off()
-              MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+              AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                        :cLastError, "Error de conexion.." )
               RETURN NIL
            ENDIF
@@ -560,7 +560,7 @@ METHOD BtnCancelCapturaClick( oSender ) CLASS TFormComplementoPagos
   Wait_On( "Actualizando datos en el servidor... por favor espere un momento" )
   IF ! ConnectSesionBD()
       Wait_Off()
-      MsgStop( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
+      AvisoGrande( "LA CONEXION CON EL SERVIDOR SE PERDIO..(MySQL)", "SoftAdmin" )
       RETURN .F.
   ENDIF
   IF ::oSqlDetalle:lOnAppend()
@@ -634,7 +634,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormComplementoPagos
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         RETURN .F.
                     ENDIF
@@ -642,13 +642,13 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormComplementoPagos
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 RETURN .F.
              ENDIF
@@ -656,7 +656,7 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormComplementoPagos
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         RETURN .F.
                     ENDIF
@@ -664,13 +664,13 @@ METHOD ED_RfcPagosExit( oSender, oNextCtl ) CLASS TFormComplementoPagos
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 RETURN .F.
              ENDIF
@@ -827,7 +827,7 @@ METHOD ED_FolioFacturaPagosExit( oSender, oNextCtl ) CLASS TFormComplementoPagos
       oSQLPagos:nLockType:= adLockOptimistic
       oSQLPagos:Open()
       IF oSQLPagos:RecCount()=0
-         MsgStop("NO EXISTE EL FOLIO, POR FAVOR VERIFIQUE"+CRLF+cSQLQuery, "CFDI 4.0")
+         AvisoGrande("NO EXISTE EL FOLIO, POR FAVOR VERIFIQUE"+CRLF+cSQLQuery, "CFDI 4.0")
          RETURN .F.
       ENDIF
       ::oNE_ClaveClientePagos:Value:= oSQLPagos:id_cliente
@@ -1002,12 +1002,12 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormComplementoPagos
               "id_formaspago='"+::oED_FormaDePagoPagos:value+"'"
    cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
    IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      ::oED_FormaDePagoPagos:SetFocus(.T.)
      RETURN .F.
    ENDIF
    IF Empty( ::oED_FechaDePagoPagos:Value )
-      MsgStop("No puede dejar vacío la fecha del pago" )
+      AvisoGrande("No puede dejar vacío la fecha del pago" )
       ::oED_FechaDePagoPagos:SetFocus(.T.)
       RETURN .F.
    ENDIF
