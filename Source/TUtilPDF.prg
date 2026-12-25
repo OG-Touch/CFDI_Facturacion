@@ -235,7 +235,7 @@ Function SaveCode(cCodeQR,cFileBMP)
   LOCAL qrDLL,hDLL,Handle
 
   IF !FILE( Application:cDirectory + "\QRCodelib.Dll")
-     MsgStop("NO SE ENCUENTRA LA DLL PARA CODIGOS DE BARRA"+CRLF+;
+     AvisoGrande("NO SE ENCUENTRA LA DLL PARA CODIGOS DE BARRA"+CRLF+;
              Application:cDirectory + "\QRCodelib.Dll","CFDI's Oregano" )
      Return NIL
   EndIF

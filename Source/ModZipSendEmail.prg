@@ -128,7 +128,7 @@ METHOD BtnFolderClick( oSender ) CLASS TFormZip
       cFileTmp:= ::oED_PathFolder:cText + "\" + "Test.tmp"
       Handle := hb_FCreate(cFileTmp, FC_NORMAL, FO_DENYNONE + FO_READWRITE )
       IF Handle == F_ERROR
-         MsgStop( "NO ES POSIBLE ACCESAR A LA CARPETA SELECCIONADA..")
+         AvisoGrande( "NO ES POSIBLE ACCESAR A LA CARPETA SELECCIONADA..")
          RETURN .F.
       ENDIF
       FClose( Handle )
@@ -160,7 +160,7 @@ METHOD BtnProcesarClick( oSender ) CLASS TFormZip
   LOCAL cDirXML, cDirPDF, cMes_Anio, cTargetZIP, cTargetZipPDF
 
   IF ::oED_Desde:Value >= ::oED_Hasta:Value
-     MsgStop("El valor de la fecha <HASTA> tiene que se mayor que la primera fecha <DESDE>","OreganoCFDI")
+     AvisoGrande("El valor de la fecha <HASTA> tiene que se mayor que la primera fecha <DESDE>","OreganoCFDI")
      ::oED_Hasta:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -246,7 +246,7 @@ METHOD EmpacaXML() CLASS TFormZip
   oSQLFacturas:Open()
   ::oPB_XML:nMax:= oSQLFacturas:RecCount()
   IF oSQLFacturas:RecCount() == 0
-     MsgStop( "NO HAY REGISTROS.." + CRLF + cSQLQuery )
+     AvisoGrande( "NO HAY REGISTROS.." + CRLF + cSQLQuery )
   ENDIF
   nn:= 0
   oSQLFacturas:GoTop()
@@ -460,7 +460,7 @@ METHOD BtnSendEmailClick( oSender ) CLASS TFormZip
       cZipPDF := ""
    ENDIF
    IF Empty( cZipXML ) .AND. Empty( cZipPDF )
-      MsgStop( "No se encontraron los archivos ZIP." + CRLF + CRLF + ;
+      AvisoGrande( "No se encontraron los archivos ZIP." + CRLF + CRLF + ;
                "Primero genere los ZIP con Procesar.", "Enviar correo" )
       RETURN Nil
    ENDIF

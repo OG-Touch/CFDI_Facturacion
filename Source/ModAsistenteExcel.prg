@@ -116,7 +116,7 @@ METHOD BtnRunClick( oSender ) CLASS TFormImportarExcel
      RETURN .F.
   ENDIF
   cIvaRadio:= ::oRM_TipoDeIVA:aItems[::oRM_TipoDeIVA:nIndex]
-  IF !MsgNoYes( "ESTA SELECCIONANDO: "+ cIvaRadio, "Tipo de IVA")
+  IF !PreguntaGrandeNo( "ESTA SELECCIONANDO: "+ cIvaRadio, "Tipo de IVA")
      ::oRM_TipoDeIVA:SetFocus()
      RETURN .F.
   ENDIF
@@ -155,7 +155,7 @@ METHOD BtnRunClick( oSender ) CLASS TFormImportarExcel
      oSheet    := NIL
      oWorkBook := NIL
      oExcel    := NIL
-     MsgStop( "NO HAY REGLONES EN LA HOJA DE EXCEL" )
+     AvisoGrande( "NO HAY REGLONES EN LA HOJA DE EXCEL" )
      ::Close()
   ENDIF
   IF ::oSQLFacturas:lOnAppend()
@@ -267,7 +267,7 @@ METHOD BtnRunClick( oSender ) CLASS TFormImportarExcel
               :lOpen:= .T.
               IF !:lOpen
                  Wait_Off()
-                 MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+                 AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                           :cLastError, "Error de conexion.." )
                  RETURN NIL
               ENDIF

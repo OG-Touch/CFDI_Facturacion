@@ -60,7 +60,7 @@ METHOD FormInitialize( oSender ) CLASS TFormLeyendas
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo USO DE CFDI", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo USO DE CFDI", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -115,7 +115,7 @@ METHOD BtnEliminarClick( oSender ) CLASS TFormLeyendas
   IF ::oSQLLeyendas:RecCount()==0
      RETURN .F.
   ENDIF
-  IF MsgNoYes("Desea borrar la leyenda: "+CRLF+;
+  IF PreguntaGrandeNo("Desea borrar la leyenda: "+CRLF+;
               ::oSQLLeyendas:leyenda_fiscal,"Borrar Leyenda" )
      ::oSQLLeyendas:Delete()
   ENDIF

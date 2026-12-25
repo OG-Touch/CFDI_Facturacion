@@ -85,7 +85,7 @@ METHOD FormInitialize( oSender ) CLASS TFormHlpArticulos
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de Unidades", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de Unidades", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -117,7 +117,7 @@ METHOD FormShow( oSender ) CLASS TFormHlpArticulos
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de Productos y Servicios SAT", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de Productos y Servicios SAT", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -131,7 +131,7 @@ METHOD FormShow( oSender ) CLASS TFormHlpArticulos
              ::lSoloNC:= .F.
              :cSelect:= "SELECT * FROM cat_articulos ORDER BY nombre_item"
              Wait_Off()
-             MsgInfo( "No hay conceptos de nota de crédito en el catálogo." + CRLF + CRLF + ;
+             InfoGrande( "No hay conceptos de nota de crédito en el catálogo." + CRLF + CRLF + ;
                       "Se muestran todos los artículos. Para limitar esta lista, marque " + ;
                       "'Es concepto de nota de crédito' en el catálogo de artículos.", ;
                       "Conceptos de nota de crédito" )
@@ -274,7 +274,7 @@ METHOD BtnBuscarClick( oSender ) CLASS TFormHlpArticulos
           IF !:lOpen
              :lOpen:= .T.
              IF !:lOpen
-                MsgStop( "ERROR: No es posible abrir el archivo de articulos", "Error de conexion.." )
+                AvisoGrande( "ERROR: No es posible abrir el archivo de articulos", "Error de conexion.." )
              ENDIF
           ENDIF
      END WITH
@@ -292,7 +292,7 @@ METHOD BtnBuscarClick( oSender ) CLASS TFormHlpArticulos
           IF !:lOpen
              :lOpen:= .T.
              IF !:lOpen
-                MsgStop( "ERROR: No es posible abrir el archivo de Productos y Servicios SAT", "Error de conexion.." )
+                AvisoGrande( "ERROR: No es posible abrir el archivo de Productos y Servicios SAT", "Error de conexion.." )
              ENDIF
           ENDIF
      END WITH
@@ -310,7 +310,7 @@ METHOD BtnBuscarClick( oSender ) CLASS TFormHlpArticulos
           IF !:lOpen
              :lOpen:= .T.
              IF !:lOpen
-                MsgStop( "ERROR: No es posible abrir el archivo de Productos y Servicios SAT", "Error de conexion.." )
+                AvisoGrande( "ERROR: No es posible abrir el archivo de Productos y Servicios SAT", "Error de conexion.." )
              ENDIF
           ENDIF
      END WITH

@@ -100,7 +100,7 @@ METHOD New( cFile ) CLASS TImprimePDF
 
     ::pPdf := HPDF_New()
     IF !hb_isPointer( ::pPdf )
-       MsgStop( "EL Documento PDF no puede ser creado!")
+       AvisoGrande( "EL Documento PDF no puede ser creado!")
        RETURN NIL
     ENDIF
     HPDF_UseUTFEncodings( ::pPdf )
@@ -171,7 +171,7 @@ METHOD End( lPageCount ) CLASS TIMPRIMEPDF
    endif
    hb_FNameSplit( RTrim(::cFileName), @cPath, @cName, @cExt, @cDrive )
    /*
-   MsgStop( "cPath: "+cPath+CRLF+ ;
+   AvisoGrande( "cPath: "+cPath+CRLF+ ;
             "cName: "+cName+CRLF+ ;
             "cExt: " +cExt +CRLF+;
             "cDrive: "+cDrive+CRLF+;
@@ -181,7 +181,7 @@ METHOD End( lPageCount ) CLASS TIMPRIMEPDF
       cErrorMsg:= hb_HPDF_GetErrorString( HPDF_GetError( ::pPdf ) ) + CRLF + ;
                   "Verifique la ruta: "+cPath + CRLF+::cFileName + CRLF+ ;
                   "ó que el Logotipo de la empresa exista! <bitmaps\logo.jpg>"
-      MsgStop(cErrorMsg)
+      AvisoGrande(cErrorMsg)
    ENDIF
    HPDF_Free( ::pPdf )
 
@@ -360,7 +360,7 @@ METHOD DrawQR( cCodeQR,  nTop, nLeft, nBottom, nRight  )  CLASS TIMPRIMEPDF
    IF hb_isPointer(hZebra)
       IF hb_zebra_geterror( hZebra ) == 0
          IF hb_zebra_geterror( hZebra ) != 0
-            MsgStop( "ERROR ZEBRA: "+AllTrim(Str(HB_ZEBRA_ERROR_INVALIDZEBRA)) )
+            AvisoGrande( "ERROR ZEBRA: "+AllTrim(Str(HB_ZEBRA_ERROR_INVALIDZEBRA)) )
             RETURN NIL
          ENDIF
          hb_zebra_draw( hZebra, ;
@@ -368,11 +368,11 @@ METHOD DrawQR( cCodeQR,  nTop, nLeft, nBottom, nRight  )  CLASS TIMPRIMEPDF
                                    rect[ rLEFT ], rect[ rBOTTOM ], 2.25, 2.25 )
          HPDF_Page_Fill( ::Page_Active )
       ELSE
-         MsgStop( hb_zebra_geterror( hZebra ), "hb_zebra_geterror" )
+         AvisoGrande( hb_zebra_geterror( hZebra ), "hb_zebra_geterror" )
       ENDIF
       hb_zebra_destroy( hZebra )
    ELSE
-      MsgStop( "Código QR invalido", "hb_zebra_create_qrcode" )
+      AvisoGrande( "Código QR invalido", "hb_zebra_create_qrcode" )
    ENDIF
 
 RETURN NIL

@@ -74,7 +74,7 @@ METHOD GlassBtn1Click( oSender ) CLASS TFormCaculator
    LOCAL nImporteIVA,nTotalISR,cImporte,cEntero,cDecimal,nRetenIVA
 
    IF ::oRadioMenu1:nIndex==0
-      MsgStop("SELECCIONE UNA OPCION PARA CALCULAR")
+      AvisoGrande("SELECCIONE UNA OPCION PARA CALCULAR")
       ::oRadioMenu1:SetFocus(.T.)
       RETURN .F.
    ENDIF

@@ -11,7 +11,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   **Candado** (852f324): GrabarVentasDeSIA y GB_AceptarClick no graban el encabezado si el registro trae UUID.
   **Causa corregida (98f4866):** el timer de la lista seguía encendido durante la captura (BrwFacturasModChange lo
   reencendía tras el AddNew) y podía cerrar/reabrir la lista; ahora no la toca mientras hay captura.
-  **Falta:** instalar el exe en MOEL y timbrar la B00048125 (revisar cliente, total 3,330.12 y relación con B00046740).
+  Script 42: B00048124 es encabezado vacío (total 0, sin conceptos): descartar, no timbrar. Script 43 (COMMIT 25-dic): ticket
+  A-66374 quitado de B00048125. **Falta:** timbrar B00048125 (revisar saldo B00046740 ≥ 3,330.12), descartar B00048124,
+  instalar exe nuevo (timer + mensajes grandes).
 - **Saldo a favor, Etapa 1 completa:** tablas cxc_saldo_favor / cxc_saldo_favor_aplicacion (paso 31, e048135); Registrar
   pago deja el excedente (3814452); cancelar el pago cancela su saldo (c600b1b); modo aplicar en Abonos con fecha, forma y
   referencia del depósito original (93d8c74); Cobranza PPD: clic derecho y botón verde con importe (a073bcc); cancelar un
@@ -664,7 +666,7 @@ Falta probar en `sw-sapiens@pruebas`:
 - **Mensajes en ventana grande (18-dic):** MsgInfo → InfoGrande y MsgStop → AvisoGrande. Compilado: Cobranza PPD, Cancelación,
   Generar complemento, Detalle del pago, Registrar abono, ModCxCUtilidades (6b7e3e6), Facturas SIA (f309b10; si el texto no
   cabe en el monitor sale el mensaje normal), Remisiones, captura de remisiones y contraseña/PIN (c674f76). Preguntas Sí/No en
-  esas mismas ventanas (60782bc). ModCxC, tablero, Movimientos, Seguridad y Selección de documentos CxC (4dd5ed4, 401e683, f88acb9). Complementos (073a7f4), correo (b1e756e), OG (d59ee17; en Timbrar y apagar no espera Aceptar), Rozep (1a973b3), SOS (sin compilar). Quedan pantallas secundarias (pedidos, clientes, partidas, Mod_Cfdi40, etc.).
+  esas mismas ventanas (60782bc). ModCxC, tablero, Movimientos, Seguridad y Selección de documentos CxC (4dd5ed4, 401e683, f88acb9). Complementos (073a7f4), correo (b1e756e), OG (d59ee17; en Timbrar y apagar no espera Aceptar), Rozep (1a973b3), SOS (8ec9eaa), pedidos/Mod_Cfdi40/partidas/DR (54c3e95), 43 secundarios (compilado). Sin cambiar a propósito: arranque (ModAcceso, TSplash, CFDI_OREGANO, ModActualizarExe, ModPrimeraVez, ModEstructuraBD, ModAdvantageDS), librerías (Messages, ModConfirmarAccion, TOreganoXML), métodos de prueba de CxC y General/Hanasho/Budget (obsoletas). Mod_VirtualXML_OG va con su pausa.
   FyV se compila en otro exe: su proyecto necesita ModConfirmarAccion.prg (lo usan OreganoCancelar y ModCxCUtilidades).
 - **Pausa antes del PDF (18-dic, 231b2ad, medida y probada en pruebas):** eran 4 s de `VXml_Free` (DLL de VirtualXML) después de
   "Timbrado exitoso", sin aviso. Ahora va antes de esa ventana con aviso naranja (SIA, Cobranza PPD; también SOS y Rozep con

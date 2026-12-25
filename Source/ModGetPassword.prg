@@ -33,10 +33,10 @@ METHOD WMSysKeyDown( nKey, nFlags ) CLASS TFormPassword
    IF nKey == Asc( "M" )
       IF lGetKeyState( VK_CONTROL )
          // Ctrl + Alt + A
-         MsgStop( 'Ctrl + Alt + M' )
+         AvisoGrande( 'Ctrl + Alt + M' )
          IF Asc( "O" )
             // Ctrl + Alt + M + O
-            MsgStop( 'Ctrl + Alt + M + O' )
+            AvisoGrande( 'Ctrl + Alt + M + O' )
          ENDIF
       ENDIF
    ENDIF

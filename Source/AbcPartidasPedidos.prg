@@ -127,7 +127,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormPartidasPedidos
    aItem:= AppData:oMySQLMain:QueryArray(cSQLQuery)
    IF ( aItem == NIL ) .OR. ( Len( aItem ) = 0 )
       Wait_Off()
-      MsgAlert("Artículo NO existe en la tabla... por favor verifique")
+      AvisoGrande("Artículo NO existe en la tabla... por favor verifique")
       RETURN .F.
    ENDIF
    IF !Empty( AllTrim(::oNE_Cliente) )
@@ -263,7 +263,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormPartidasPedidos
               :lOpen:= .T.
               IF !:lOpen
                  Wait_Off()
-                 MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+                 AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                           :cLastError, "Error de conexion.." )
                  RETURN NIL
               ENDIF
@@ -343,7 +343,7 @@ METHOD ED_ClaveExit( oSender, oNextCtl ) CLASS TFormPartidasPedidos
   oSQLItems:Open()
 
   IF ( oSQLItems == NIL ) .OR. ( oSQLItems:RecCount() = 0 )
-     MsgAlert("Artículo: " + AllTrim(oSender:Value) + " NO existe en la tabla... por favor verifique")
+     AvisoGrande("Artículo: " + AllTrim(oSender:Value) + " NO existe en la tabla... por favor verifique")
      RETURN .F.
   ENDIF
   DO CASE
@@ -459,7 +459,7 @@ METHOD BtnNextClick( oSender ) CLASS TFormPartidasPedidos
    aItem:= AppData:oMySQLMain:QueryArray(cSQLQuery)
    IF ( aItem == NIL ) .OR. ( Len( aItem ) = 0 )
       Wait_Off()
-      MsgAlert("Artículo NO existe en la tabla... por favor verifique")
+      AvisoGrande("Artículo NO existe en la tabla... por favor verifique")
       RETURN .F.
    ENDIF
    IF !Empty( AllTrim(::oNE_Cliente) )
@@ -605,7 +605,7 @@ METHOD BtnNextClick( oSender ) CLASS TFormPartidasPedidos
               :lOpen:= .T.
               IF !:lOpen
                  Wait_Off()
-                 MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
+                 AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Pedidos"+ HB_EOL() + ;
                           :cLastError, "Error de conexion.." )
                  RETURN NIL
               ENDIF

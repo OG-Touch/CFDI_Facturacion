@@ -295,7 +295,7 @@ METHOD FormInitialize( oSender ) CLASS TFormSucursales
     IF !:lOpen
        :lOpen:= .T.
        IF !:lOpen
-          MsgStop( "ERROR: No es posible abrir el archivo de empresas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir el archivo de empresas", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -705,7 +705,7 @@ METHOD ED_UsoCFDIExit( oSender, oNextCtl ) CLASS TFormSucursales
         oSQLUsoCFDI:nLockType:= adLockOptimistic
   oSQLUsoCFDI:Open()
   IF oSQLUsoCFDI:reccount() = 0
-     MsgStop("No existe el USO de CFDI en el catalog del SAT" )
+     AvisoGrande("No existe el USO de CFDI en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_UsoCFDI:Value:= oSQLUsoCFDI:nombre_usocfdi
@@ -762,7 +762,7 @@ METHOD ED_CodPosExit( oSender, oNextCtl ) CLASS TFormSucursales
       ENDIF
       ::oED_Municipio:Value:= cMunicipio
    ELSE
-      MsgStop("El Código Postal no se encuenta registrado", "CFDI-Oregano")
+      AvisoGrande("El Código Postal no se encuenta registrado", "CFDI-Oregano")
       RETURN .F.
    ENDIF
 RETURN Nil
@@ -897,13 +897,13 @@ METHOD BtnConfigCorreoClick( oSender ) CLASS TFormSucursales
    LOCAL cId
 
    IF ::oSQLEmpresas:lOnAppend() .OR. ::oSQLEmpresas:lOnEdit()
-      MsgInfo( "Primero grabe o cancele los cambios de la empresa.", "Configurar correo" )
+      InfoGrande( "Primero grabe o cancele los cambios de la empresa.", "Configurar correo" )
       RETURN Nil
    ENDIF
 
    cId := IIF( ValType( ::oSQLEmpresas:id_empresa ) == "C", AllTrim( ::oSQLEmpresas:id_empresa ), "" )
    IF ! Empty( cId ) .AND. ! ( cId == AllTrim( AppData:cIDCompany ) )
-      MsgInfo( "La configuración de correo se aplica a la empresa activa del sistema (" + ;
+      InfoGrande( "La configuración de correo se aplica a la empresa activa del sistema (" + ;
                AllTrim( AppData:cIDCompany ) + ")." + CRLF + ;
                "Entre al sistema con la empresa " + cId + " para configurar su correo.", ;
                "Configurar correo" )

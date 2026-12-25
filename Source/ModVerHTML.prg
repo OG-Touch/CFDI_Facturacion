@@ -56,7 +56,7 @@ METHOD FormShow( oSender ) CLASS TFormPreviewCorreo
    ENDIF
 
    IF ! Empty( cError )
-      MsgStop( cError, "Vista preliminar del correo" )
+      AvisoGrande( cError, "Vista preliminar del correo" )
    ENDIF
 RETURN Nil
 

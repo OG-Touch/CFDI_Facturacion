@@ -135,7 +135,7 @@ METHOD FormInitialize( oSender ) CLASS TFormModClientes
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -151,7 +151,7 @@ METHOD FormInitialize( oSender ) CLASS TFormModClientes
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: NO ES POSIBLE ABRIR ARCHIVO DE CLIENTES", "Error de conexion.." )
+          AvisoGrande( "ERROR: NO ES POSIBLE ABRIR ARCHIVO DE CLIENTES", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -185,7 +185,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormModClientes
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery )
 
   IF cValor=NIL
-     MsgStop( "EL REGIMEN FISCAL NO ES VALIDO.. POR FAVOR VERIFIQUE","Oregano CFI")
+     AvisoGrande( "EL REGIMEN FISCAL NO ES VALIDO.. POR FAVOR VERIFIQUE","Oregano CFI")
      ::oED_Regimen:SetFocus()
      RETURN .F.
   ENDIF
@@ -195,7 +195,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormModClientes
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery )
 
   IF cValor=NIL
-     MsgStop( "EL USO DEL CFDI NO ES VALIDO.. POR FAVOR VERIFIQUE","Oregano CFI")
+     AvisoGrande( "EL USO DEL CFDI NO ES VALIDO.. POR FAVOR VERIFIQUE","Oregano CFI")
      ::oED_UsoCFDI:SetFocus()
      RETURN .F.
   ENDIF
@@ -445,7 +445,7 @@ RETURN Nil
 //------------------------------------------------------------------------------
 METHOD BtnDelCustomClick( oSender ) CLASS TFormModClientes
 
-  IF MsgNoYes("Está seguro de Eliminar/Borrar del catálogo"+CRLF+"el cliente seleccionado.."+CRLF+;
+  IF PreguntaGrandeNo("Está seguro de Eliminar/Borrar del catálogo"+CRLF+"el cliente seleccionado.."+CRLF+;
               ::oSQLClientes:NIF + "  " + ::oSQLClientes:NOMBRE_CLIENTE,"Oregano CFDI")
      ::oSQLClientes:Delete()
   ENDIF
@@ -474,7 +474,7 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormModClientes
           FOR EACH cChar IN cRFC
               IF cChar:__EnumIndex() < 5
                  IF !HB_IsChar( cChar )
-                     MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                     AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                      oSender:SetFocus()
                      RETURN .F.
                  ENDIF
@@ -482,13 +482,13 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormModClientes
           NEXT
           nMes:= SubStr( cRFC, 7, 2 )
           IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-             MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+             AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
           nDia:= SubStr( cRFC, 9, 2 )
           IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-             MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+             AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
@@ -496,7 +496,7 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormModClientes
           FOR EACH cChar IN cRFC
               IF cChar:__EnumIndex() < 4
                  IF !HB_IsChar( cChar )
-                     MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                     AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                      oSender:SetFocus()
                      RETURN .F.
                  ENDIF
@@ -504,13 +504,13 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormModClientes
           NEXT
           nMes:= SubStr( cRFC, 6, 2 )
           IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-             MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+             AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
           nDia:= SubStr( cRFC, 8, 2 )
           IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-             MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+             AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
              oSender:SetFocus()
              ::lRfcOk:= .F.
              RETURN .F.
@@ -550,7 +550,7 @@ METHOD BtnFindCustomClick( oSender ) CLASS TFormModClientes
                   :lOpen:= .T.
                   IF !:lOpen
                      Wait_Off()
-                     MsgStop( "ERROR: No es posible abrir el catalogo de Clientes", "Error de conexion.." )
+                     AvisoGrande( "ERROR: No es posible abrir el catalogo de Clientes", "Error de conexion.." )
                      ::Close()
                      RETURN NIL
                   ENDIF
@@ -576,7 +576,7 @@ METHOD BtnTodosClick( oSender ) CLASS TFormModClientes
     :lOpen:= .T.
     IF !:lOpen
        Wait_Off()
-       MsgStop( "ERROR: NO ES POSIBLE ABRIR ARCHIVO DE CLIENTES", "Error de conexion.." )
+       AvisoGrande( "ERROR: NO ES POSIBLE ABRIR ARCHIVO DE CLIENTES", "Error de conexion.." )
        ::Close()
        RETURN NIL
     ENDIF
@@ -603,7 +603,7 @@ FUNCTION nLastClientes()
   ENDIF
   IF nResult!=0
      Wait_Off()
-     MsgStop( "La conexión con el Sevidor MySQL se perdio..", "SoftAdmin" )
+     AvisoGrande( "La conexión con el Sevidor MySQL se perdio..", "SoftAdmin" )
      RETURN .F.
   ENDIF
   nRecNo:= 0
@@ -697,7 +697,7 @@ METHOD ED_VendedorExit( oSender, oNextCtl ) CLASS TFormModClientes
       cNombre:= AppData:oMySQLMain:QueryValue(cSQLQuery)
       IF cNombre==NIL .OR. Empty(cNombre)
          cNombre:= "NO EXISTE VENDEDOR EN EL CATALOGO"
-         IF !MsgYesNo(cNombre,"Oregano-SoftWare")
+         IF !PreguntaGrande(cNombre,"Oregano-SoftWare")
             RETURN .F.
          ENDIF
       ENDIF

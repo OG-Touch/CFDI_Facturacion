@@ -181,16 +181,16 @@ RETURN Nil
 METHOD ButtonSendClick( oSender ) CLASS TFormBlatNew
 
    IF Len(::oLsB_Destinatarios:aItems)=0
-      MsgStop("ES NECESARIO QUE SELECCIONE UN CORREO..")
+      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CORREO..")
       RETURN .F.
    ENDIF
    /*
    IF ::oNE_Seleccionado:Value == NIL
-      MsgStop("ES NECESARIO QUE SELECCIONE UN CORREO..")
+      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CORREO..")
       RETURN .F.
    ENDIF
    IF Empty(AllTrim(::oNE_Seleccionado:Value) )
-      MsgStop("ES NECESARIO QUE SELECCIONE UN CORREO..")
+      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CORREO..")
       RETURN .F.
    ENDIF
    */
@@ -227,7 +227,7 @@ METHOD EnviarCorreo() CLASS TFormBlatNew
             cToEmail:= ::oLsB_Destinatarios:aItems[1]
          ENDIF
       ELSE
-         MsgStop( "ES NECESARIO QUE AGREGUE UN DESTINATARIO")
+         AvisoGrande( "ES NECESARIO QUE AGREGUE UN DESTINATARIO")
          ::oED_Destinatario:SetFocus()
          HB_CDPSELECT("ES850")
          RETURN NIL
@@ -264,7 +264,7 @@ METHOD EnviarCorreo() CLASS TFormBlatNew
    TRY
       oCfg := CreateObject( "CDO.Configuration" )
    CATCH oError
-      MsgInfo( "No se puede Crear <CDO.Configuration> ;"  + ;
+      InfoGrande( "No se puede Crear <CDO.Configuration> ;"  + ;
                "Error: " + TRANSFORM(oError:GenCode, NIL) + ";" + ;
                "SubC: " + TRANSFORM(oError:SubCode, NIL) + ";" + ;
                "OSCode: " + TRANSFORM(oError:OsCode, NIL) + ";" + ;
@@ -284,7 +284,7 @@ METHOD EnviarCorreo() CLASS TFormBlatNew
    TRY
       oEmailMsg := CREATEOBJECT ( "CDO.Message" )
    CATCH oError
-      MsgInfo( "No se puede Crear <CDO.Message> ;"  + CRLF + ;
+      InfoGrande( "No se puede Crear <CDO.Message> ;"  + CRLF + ;
                "Error: " + TRANSFORM(oError:GenCode, NIL)  + ";" + CRLF + ;
                "SubC: " + TRANSFORM(oError:SubCode, NIL)   + ";" + CRLF + ;
                "OSCode: " + TRANSFORM(oError:OsCode, NIL)  + ";" + CRLF + ;
@@ -314,7 +314,7 @@ METHOD EnviarCorreo() CLASS TFormBlatNew
            lSuccess  := .F.
            ::lSending:= .F.
            Wait_Off()
-           MsgInfo("No se ha enviado el mensaje" + ";"  + CRLF+ ;
+           InfoGrande("No se ha enviado el mensaje" + ";"  + CRLF+ ;
                   ":From "   + ALLTRIM(::oED_Remitente:value) + ";" + CRLF+;
                   ":To "     + cToEmail                       + ";" + CRLF+ ;
                   ":Subject "+ AllTrim(::oED_Asunto:Value)    + ";" + CRLF + CRLF + ;
@@ -341,11 +341,11 @@ METHOD BtncUrlClick( oSender ) CLASS TFormBlatNew
    LOCAL cXMLFile,cImgOG,cImgCo,cFileHTML,xTemplate,cHTMLBody,nPortSMTP
 
    IF hb_AScan( curl_version_info()[ 8 ], "smtps",,, .T. ) == 0
-      MsgStop("Error: Requires libcurl 7.20.0 or newer, built with SSL and smtp protocol support")
+      AvisoGrande("Error: Requires libcurl 7.20.0 or newer, built with SSL and smtp protocol support")
       RETURN .F.
    ENDIF
    IF Len(::oLsB_Destinatarios:aItems)==0
-      MsgStop("ES NECESARIO QUE SELECCIONE UN CORREO..")
+      AvisoGrande("ES NECESARIO QUE SELECCIONE UN CORREO..")
       RETURN .F.
    ENDIF
    cToEmail  := ""
@@ -392,7 +392,7 @@ METHOD BtncUrlClick( oSender ) CLASS TFormBlatNew
          ::lSSL := .F.
 
       OTHERWISE
-         MsgStop("Error: Unknown provider", "CFDI Vs 4.0")
+         AvisoGrande("Error: Unknown provider", "CFDI Vs 4.0")
          HB_CDPSELECT("ES850")
          RETURN .F.
    ENDCASE
@@ -480,12 +480,12 @@ METHOD BtncUrlClick( oSender ) CLASS TFormBlatNew
 
       IF nError!=0
          ::lSending:= .F.
-         MsgStop( "ERROR! al enviar el correo"+CRLF+cError, "CFDI Vs 4.0" )
+         AvisoGrande( "ERROR! al enviar el correo"+CRLF+cError, "CFDI Vs 4.0" )
       ELSE
          ::lSending:= .T.
       ENDIF
    ELSE
-      MsgStop("Failed to init")
+      AvisoGrande("Failed to init")
    ENDIF
    Wait_Off()
    hb_gcAll()

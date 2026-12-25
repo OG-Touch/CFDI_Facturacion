@@ -97,9 +97,9 @@ METHOD FormInitialize( oSender ) CLASS TFormMenu
 
    /*
    IF ::oWebDS:Connect()
-      MsgStop("conectado")
+      AvisoGrande("conectado")
    ELSE
-      MsgStop(::oWebDS:cLastError)
+      AvisoGrande(::oWebDS:cLastError)
    ENDIF
    */
 
@@ -766,7 +766,7 @@ METHOD AbreDbfSIA() CLASS TFormMenu
    ELSE
       DBCloseAll()
       ::Close()
-      MsgStop("ES NECESARIO SELECCIONAR LA RUTA DE LOS ARCHIVOS DBF's", "CFDI 4.0")
+      AvisoGrande("ES NECESARIO SELECCIONAR LA RUTA DE LOS ARCHIVOS DBF's", "CFDI 4.0")
       RETURN .F.
    ENDIF
 
@@ -1024,7 +1024,7 @@ RETURN Nil
 METHOD TabsMenuClick( oSender, nIndex, nX, nY ) CLASS TFormMenu
 
    IF nIndex == -1
-      MsgInfo( "New tab required!" )
+      InfoGrande( "New tab required!" )
    ENDIF
    IF nIndex == 2
       ::ShowPopupMenu( ::oPopupMenuClientes,nX-80,nY+23)
@@ -1059,7 +1059,7 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD TabsMenuDblClick( oSender, nKeyFlags, nPosX, nPosY ) CLASS TFormMenu
-  MsgStop("UN CLICK ES SUFICIENTE!!")
+  AvisoGrande("UN CLICK ES SUFICIENTE!!")
 RETURN Nil
 
 #include "fastreph.ch"
@@ -1288,7 +1288,7 @@ FUNCTION RecordLock(cAlias,nSecs,lEspera)
               ENDIF
            ENDIF
         ELSE
-           MSGINFO( "No se encuentra disponible el registro.. Ocupado por otro usuario", "Aviso del Sistema")
+           InfoGrande( "No se encuentra disponible el registro.. Ocupado por otro usuario", "Aviso del Sistema")
            nTimer := SECONDS() + nSecs
         ENDIF
      ENDIF
@@ -1373,7 +1373,7 @@ METHOD OpenXml2SQL(nProceso)  CLASS TFormMenu
      aXMLs:= hb_DirScan( cPathXMLPortal, "*.XML" )
      nFiles:= Len(aXMLs)
      IF nFiles==0
-        MsgStop("No existen archivos XML en la carpeta seleccionada..")
+        AvisoGrande("No existen archivos XML en la carpeta seleccionada..")
         RETURN NIL
      ENDIF
      WaitOnMeter("Registrando facturas XMLs timbrados","XML 2 SQL",nFiles )
@@ -1381,7 +1381,7 @@ METHOD OpenXml2SQL(nProceso)  CLASS TFormMenu
      LeerArchivosXML(aXMLs,cPathXMLPortal,1)
      Wait_Off()
      ::SetFocus(.T.)
-     MsgStop("PROCESO REALIZADO!.. Se verificaron "+AllTrim(Str( Len(aXMLs) ))+ " facturas"  )
+     AvisoGrande("PROCESO REALIZADO!.. Se verificaron "+AllTrim(Str( Len(aXMLs) ))+ " facturas"  )
 ENDIF
 
 RETURN Nil
@@ -1407,7 +1407,7 @@ METHOD OpenXml2Totales(nProceso)  CLASS TFormMenu    //
      aXMLs:= hb_DirScan( cPathXMLPortal, "*.XML" )
      nFiles:= Len(aXMLs)
      IF nFiles==0
-        MsgStop("No existen archivos XML en la carpeta seleccionada..")
+        AvisoGrande("No existen archivos XML en la carpeta seleccionada..")
         RETURN NIL
      ENDIF
      WaitOnMeter("Actalizando facturas con Totales de los XMLs timbrados","XML 2 SQL",nFiles )
@@ -1415,7 +1415,7 @@ METHOD OpenXml2Totales(nProceso)  CLASS TFormMenu    //
      LeerArchivosXML(aXMLs,cPathXMLPortal,2)
      Wait_Off()
      ::SetFocus(.T.)
-     MsgStop("PROCESO REALIZADO!.. Se verificaron "+AllTrim(Str( Len(aXMLs) ))+ " facturas"  )
+     AvisoGrande("PROCESO REALIZADO!.. Se verificaron "+AllTrim(Str( Len(aXMLs) ))+ " facturas"  )
 ENDIF
 
 RETURN Nil
@@ -1465,7 +1465,7 @@ RETURN NIL
 //------------------------------------------------------------------------------
 METHOD IntegrarFacturasPPDCxC() CLASS TFormMenu
 
-   IF MsgYesNo( ;
+   IF PreguntaGrande( ;
       "DESEA REALMENTE ACTIVAR EL BOTON <NUCLEAR>!!!", ;
       "EXPLOSION" )
 

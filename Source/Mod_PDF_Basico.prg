@@ -1974,11 +1974,11 @@ METHOD XmlExists() CLASS TPDF_Basico
 
   ::hXML:= cfdi_xml_cargar( hH, ::cFileXML )
   if ! cfdi_xml_valido( ::hXML )
-     MsgStop( "ERROR! No es posible abrir el archivo XML" + CRLF + ::cFileXML )
+     AvisoGrande( "ERROR! No es posible abrir el archivo XML" + CRLF + ::cFileXML )
      RETURN .F.
   ENDIF
   if ! cfdi_xml_valido( ::hXML )
-     MsgStop( "ERROR! No es posible abrir el archivo XML" + CRLF + ::cFileXML )
+     AvisoGrande( "ERROR! No es posible abrir el archivo XML" + CRLF + ::cFileXML )
      RETURN .F.
   ENDIF
   pRoot := mxmlLoadString( NIL, hb_MemoRead( ::cFileXML ),  @type_cb() )

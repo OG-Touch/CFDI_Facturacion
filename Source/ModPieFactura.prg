@@ -90,7 +90,7 @@ METHOD BrwPieFacturaKeyDown( oSender, nKey, nFlags ) CLASS TFormPieFactura
       ::AddNewRecord()
    ENDIF
    IF nKey=46
-      IF MsgYesNo("¿Borrar?")
+      IF PreguntaGrande("¿Borrar?")
          ::oParent:oSQLPieFactura:Delete()
       ENDIF
    ENDIF
@@ -133,7 +133,7 @@ METHOD BtnBmpDelClick( oSender ) CLASS TFormPieFactura
    IF ::oParent:oSQLPieFactura:lOnAppend() .OR. ::oParent:oSQLPieFactura:lOnEdit()
       ::oParent:oSQLPieFactura:Cancel()
    ENDIF
-   IF MsgYesNo("¿Borrar?")
+   IF PreguntaGrande("¿Borrar?")
       ::oParent:oSQLPieFactura:Delete()
    ENDIF
 

@@ -42,7 +42,7 @@ METHOD FormInitialize( oSender ) CLASS TFormZoomCasos
         :lOpen := .T.
         IF !:lOpen
            Wait_Off()
-           MsgStop( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
+           AvisoGrande( "ERROR: No es posible abrir el archivo de facturas" + hb_eol() + ;
               :cLastError, ;
               "Error de conexion.." )
            ::Close()

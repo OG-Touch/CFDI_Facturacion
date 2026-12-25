@@ -65,7 +65,7 @@ METHOD ClaveExit( oSender, oNextCtl ) CLASS TFormAbcTablas
           cMensaje:= "La clave "+ oSender:value + " del regimen fiscal ya existe"
   ENDCASE
   IF cQuery == oSender:value
-     MsgAlert( cMensaje )
+     AvisoGrande( cMensaje )
      ::oClave:value:= Space(3)
      ::oClave:Refresh()
      RETURN .F.

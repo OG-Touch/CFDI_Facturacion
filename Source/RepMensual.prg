@@ -108,7 +108,7 @@ METHOD FormInitialize( oSender ) CLASS TFormRepMensual
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -1211,7 +1211,7 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormRepMensual
           FOR EACH cChar IN cRFC
               IF cChar:__EnumIndex() < 5
                  IF !HB_IsChar( cChar )
-                     MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                     AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                      oSender:SetFocus()
                      RETURN .F.
                  ENDIF
@@ -1219,13 +1219,13 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormRepMensual
           NEXT
           nMes:= SubStr( cRFC, 7, 2 )
           IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-             MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+             AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
           nDia:= SubStr( cRFC, 9, 2 )
           IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-             MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+             AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
@@ -1233,7 +1233,7 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormRepMensual
           FOR EACH cChar IN cRFC
               IF cChar:__EnumIndex() < 4
                  IF !HB_IsChar( cChar )
-                     MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                     AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                      oSender:SetFocus()
                      RETURN .F.
                  ENDIF
@@ -1241,18 +1241,18 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TFormRepMensual
           NEXT
           nMes:= SubStr( cRFC, 6, 2 )
           IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-             MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+             AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
           nDia:= SubStr( cRFC, 8, 2 )
           IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-             MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+             AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
              oSender:SetFocus()
              RETURN .F.
           ENDIF
      OTHER
-          MsgStop( "R.F.C. MAL FORMADO POR FAVOR VERIFIQUE.." )
+          AvisoGrande( "R.F.C. MAL FORMADO POR FAVOR VERIFIQUE.." )
           oSender:SetFocus()
           RETURN .F.
   ENDCASE
@@ -1324,7 +1324,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormRepMensual
            cSQLQuery+= " AND tipo_comprobante='I' AND (metodo_pago='PUE' OR metodo_pago='PPD') AND NOT (uuid IS NULL OR uuid = '')"+;
                        " ORDER BY fecha_factura,folio_factura"
         ELSE
-           MsgStop("Opción invalidad..")
+           AvisoGrande("Opción invalidad..")
            RETURN .F.
         ENDIF
      ELSEIF ::oRMTipoCFDI:nIndex==3
@@ -1334,7 +1334,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormRepMensual
            cSQLQuery+= " AND tipo_comprobante='I' AND metodo_pago='PUE' AND NOT (uuid IS NULL OR uuid = '')"+;
                        " ORDER BY fecha_factura,folio_factura"
         ELSE
-           MsgStop("Opción invalidad..")
+           AvisoGrande("Opción invalidad..")
            RETURN .F.
         ENDIF
      ELSEIF ::oRMTipoCFDI:nIndex==4
@@ -1344,7 +1344,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormRepMensual
            cSQLQuery+= " AND tipo_comprobante='I' AND metodo_pago='PPD' AND NOT (uuid IS NULL OR uuid = '')"+;
                        " ORDER BY fecha_factura,folio_factura"
         ELSE
-           MsgStop("Opción invalidad..")
+           AvisoGrande("Opción invalidad..")
            RETURN .F.
         ENDIF
      ELSEIF ::oRMTipoCFDI:nIndex==5
@@ -1354,7 +1354,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormRepMensual
            cSQLQuery+= " AND tipo_comprobante='E'  AND NOT (uuid IS NULL OR uuid = '')"+;
                        " ORDER BY fecha_factura,folio_factura"
         ELSE
-           MsgStop("Opción invalidad..")
+           AvisoGrande("Opción invalidad..")
            RETURN .F.
         ENDIF
      ELSEIF ::oRMTipoCFDI:nIndex==6
@@ -1364,7 +1364,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormRepMensual
            cSQLQuery+= " AND tipo_comprobante='P' AND NOT (uuid IS NULL OR uuid = '')"+;
                        " ORDER BY fecha_factura,folio_factura"
         ELSE
-           MsgStop("Opción invalidad..")
+           AvisoGrande("Opción invalidad..")
            RETURN .F.
         ENDIF
      ELSEIF ::oRMTipoCFDI:nIndex==7
@@ -2180,11 +2180,11 @@ METHOD ED_FechaHastaExit( oSender, oNextCtl ) CLASS TFormRepMensual
      RETURN .T.
   ENDIF
   IF oSender:value < ::oED_FechaDesde:Value
-     MsgStop("La Fecha FINAL no debe de ser MENOR a la Fecha INICIAL")
+     AvisoGrande("La Fecha FINAL no debe de ser MENOR a la Fecha INICIAL")
      RETURN .F.
   ENDIF
   IF Empty(oSender:value)
-     MsgStop("Es NECESARIO poner una Fecha Final.. aunque sea igual a la Fecha Inicial")
+     AvisoGrande("Es NECESARIO poner una Fecha Final.. aunque sea igual a la Fecha Inicial")
      RETURN .F.
   ENDIF
 

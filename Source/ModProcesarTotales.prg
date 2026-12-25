@@ -142,7 +142,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFomrProcesarTotales
   ENDDO
 
   Wait_Off()
-  MsgStop("PROCESO TERMINADO!!")
+  AvisoGrande("PROCESO TERMINADO!!")
 
 RETURN Nil
 

@@ -143,7 +143,7 @@ METHOD ED_FormaDePagoExit( oSender, oNextCtl ) CLASS TFormFacturaIA
               "id_formaspago='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_FormaDePago:Value:= cValor
@@ -195,7 +195,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaIA
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -204,13 +204,13 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaIA
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 RETURN .F.
              ENDIF
@@ -218,7 +218,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaIA
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -227,14 +227,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaIA
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -278,7 +278,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaIA
                 ::oNE_ClaveCliente:Refresh()
                 IF ::oNE_ClaveCliente:Value==NIL
                    oSQLClientes:= NIL
-                   MsgStop("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
+                   AvisoGrande("EL CLIENTE NO SE ENCUENTRA REGISTRADO!","Oregano-CFDI")
                    RETURN .F.
                 ENDIF
                 oSQLClientes:= NIL
@@ -418,7 +418,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormFacturaIA
                "id_formaspago='" + ::oED_FormaDePago:Value + "'"
    cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
    IF cValor==NIL
-      MsgStop("No existe la forma de pago en el catalog del SAT" )
+      AvisoGrande("No existe la forma de pago en el catalog del SAT" )
       RETURN .F.
    ENDIF
    Wait_On("Creando factura nueva.. un momento por favor")
@@ -495,7 +495,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormFacturaIA
    NEXT
    Wait_Off()
    IF Empty( ::oED_Folio:Value )
-      MsgStop( "NO HAY CONSECUTIVOS BRINCADOS..")
+      AvisoGrande( "NO HAY CONSECUTIVOS BRINCADOS..")
       RETURN .F.
    ENDIF
    nFolioFinal:= nSigue
@@ -680,7 +680,7 @@ METHOD BtnBuscarFolioClick( oSender ) CLASS TFormFacturaIA
      NEXT
      Wait_Off()
      IF Empty( ::oED_Folio:Value )
-        MsgStop( "NO HAY CONSECUTIVOS BRINCADOS..")
+        AvisoGrande( "NO HAY CONSECUTIVOS BRINCADOS..")
      ENDIF
   ELSEIF ::oRM_Folios:nIndex==2
      Wait_On("Buscando ultimo folio consecutivo..")
@@ -717,7 +717,7 @@ METHOD BtnBuscarFolioClick( oSender ) CLASS TFormFacturaIA
      Wait_Off()
      ::oED_Folio:Value:= nFolioFactura
   ELSE
-     MsgStop("ES NECESARIO QUE SELECCIONE COMO QUIERE GENERAR EL FOLIO..")
+     AvisoGrande("ES NECESARIO QUE SELECCIONE COMO QUIERE GENERAR EL FOLIO..")
      RETURN .F.
   ENDIF
   ::oED_FormaDePago:SetFocus(.T.)

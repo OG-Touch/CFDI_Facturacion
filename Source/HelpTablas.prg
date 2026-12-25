@@ -297,28 +297,28 @@ METHOD BtnBorrarClick( oSender ) CLASS TFormHelpTablas
   DO CASE
      CASE ::oBrwTabla:oDataSet:FieldExist("nombre_relacion")
         cMsg:= "ESTA SEGURO DE ELIMINAR LA <TIPO DE RELACIION> SELECCIONADO"
-        IF MsgYesNo(cMsg, "Oregano Software, CFDI")
+        IF PreguntaGrande(cMsg, "Oregano Software, CFDI")
            Wait_On("Eliminando del servidor..." )
            ::oBrwTabla:oDataSet:Delete()
            Wait_Off()
         ENDIF
      CASE ::oBrwTabla:oDataSet:FieldExist("nombre_formapago")
         cMsg:= "ESTA SEGURO DE ELIMINAR LA <FORMA DE PAGO> SELECCIONADA"
-        IF MsgYesNo(cMsg, "Oregano Software, CFDI")
+        IF PreguntaGrande(cMsg, "Oregano Software, CFDI")
            Wait_On("Eliminando del servidor..." )
            ::oBrwTabla:oDataSet:Delete()
            Wait_Off()
         ENDIF
      CASE ::oBrwTabla:oDataSet:FieldExist("nombre_usocfdi")
         cMsg:= "ESTA SEGURO DE ELIMINAR EL <USO DE CFDI> SELECCIONADO"
-        IF MsgYesNo(cMsg, "Oregano Software, CFDI")
+        IF PreguntaGrande(cMsg, "Oregano Software, CFDI")
            Wait_On("Eliminando del servidor..." )
            ::oBrwTabla:oDataSet:Delete()
            Wait_Off()
         ENDIF
      CASE ::oBrwTabla:oDataSet:FieldExist("nombre_regimen")
         cMsg:= "ESTA SEGURO DE ELIMINAR EL <REGIMEN FISCAL> SELECCIONADO"
-        IF MsgYesNo(cMsg, "Oregano Software, CFDI")
+        IF PreguntaGrande(cMsg, "Oregano Software, CFDI")
            Wait_On("Eliminando del servidor..." )
            ::oBrwTabla:oDataSet:Delete()
            Wait_Off()

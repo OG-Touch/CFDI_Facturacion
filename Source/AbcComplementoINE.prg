@@ -68,7 +68,7 @@ METHOD FormInitialize( oSender ) CLASS TFormINE
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir archivo de articulos", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir archivo de articulos", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -81,7 +81,7 @@ METHOD FormInitialize( oSender ) CLASS TFormINE
       :lOpen := .T.
       IF !:lOpen
          Wait_Off()
-         MsgStop( "ERROR: No es posible abrir archivo de articulos", "Error de conexion.." )
+         AvisoGrande( "ERROR: No es posible abrir archivo de articulos", "Error de conexion.." )
          ::Close()
          RETURN NIL
       ENDIF
@@ -197,7 +197,7 @@ METHOD BtnSaveProcesoClick( oSender ) CLASS TFormINE
    IF ::oCbxProceso:Value="Ordinario"
       IF ::oCbxComite:Value="Ejecutivo Nacional"
          IF Empty( AllTrim(::oED_ContaProceso:Value) )
-            MsgStop("NO TIENE VALOR EL CAMPO DE CONTABILIDAD")
+            AvisoGrande("NO TIENE VALOR EL CAMPO DE CONTABILIDAD")
             ::oED_ContaProceso:SetFocus()
             RETURN .T.
          ENDIF

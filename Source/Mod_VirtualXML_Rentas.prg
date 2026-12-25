@@ -358,7 +358,7 @@ FUNCTION VXml_Pagos_Budget( Self AS CLASS TFormFacturasBudget, nRecord )
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
           RETURN .F.
        ENDIF
   END WITH
@@ -631,7 +631,7 @@ STATIC FUNCTION CrearConceptosDePagos(Self)
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
           RETURN .F.
        ENDIF
   END WITH

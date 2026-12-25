@@ -42,7 +42,7 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
           RETURN .F.
        ENDIF
   END WITH
@@ -389,7 +389,7 @@ FUNCTION VXml_CFDI( Self AS CLASS TFormFacturaSIA, nRecord )
      //-----------------------------------------------------------------------
      IF ! lSQLSuccess
 
-        MsgStop( "El CFDI fue TIMBRADO correctamente." + CRLF + CRLF + ;
+        AvisoGrande( "El CFDI fue TIMBRADO correctamente." + CRLF + CRLF + ;
                  "Folio: " + AllTrim( ::oSQLHistorico:folio_factura ) + CRLF + ;
                  "UUID: " + AllTrim( aCFDI[7] ) + CRLF + ;
                  "Fecha: " + AllTrim( aCFDI[8] ) + CRLF + CRLF + ;
@@ -1114,7 +1114,7 @@ STATIC FUNCTION CrearConceptosDePagos(Self)
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
           RETURN .F.
        ENDIF
   END WITH
@@ -1487,7 +1487,7 @@ STATIC FUNCTION AdendaLiverpool(Self)
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de facturas", "Error de conexion.." )
           RETURN .F.
        ENDIF
   END WITH

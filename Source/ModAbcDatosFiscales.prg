@@ -293,7 +293,7 @@ METHOD ED_FormaDePagoaExit( oSender, oNextCtl ) CLASS TFormABCDatosFiscales
               "id_formaspago='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_FormaDePago:Value:= cValor
@@ -455,7 +455,7 @@ METHOD ED_TipoImpuestoExit( oSender, oNextCtl ) CLASS TFormABCDatosFiscales
   ELSEIF oSender:value=="003"
      ::oNE_TipoDeImpuesto:Value:= "IEPS"
   ELSE
-     MsgStop("No existe el tipo de impuresto en el catalog del SAT" )
+     AvisoGrande("No existe el tipo de impuresto en el catalog del SAT" )
      RETURN .F.
   ENDIF
 
@@ -573,7 +573,7 @@ METHOD ED_RegimenExit( oSender, oNextCtl ) CLASS TFormABCDatosFiscales
               "id_regimen='"+oSender:value+"'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF Empty(cRegimen)
-     MsgStop("No existe el REGIMEN en el catalog del SAT" )
+     AvisoGrande("No existe el REGIMEN en el catalog del SAT" )
      oSender:SetFocus(.T.)
      RETURN .F.
   ENDIF

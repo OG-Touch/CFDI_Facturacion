@@ -98,11 +98,11 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormPagosMixto
        ENDIF
    NEXT
    IF !lExisteOK
-      MsgStop("ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO", "Forma de Pago")
+      AvisoGrande("ES NECESARIO QUE SELECCIONE UNA FORMA DE PAGO", "Forma de Pago")
       RETURN .F.
    ENDIF
    IF nn > 1
-      MsgStop("NO PUEDE SELECCIONAR 2 FORMAS DE PAGO", "Forma de Pago")
+      AvisoGrande("NO PUEDE SELECCIONAR 2 FORMAS DE PAGO", "Forma de Pago")
       RETURN .F.
    ENDIF
 RETURN Nil

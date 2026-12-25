@@ -62,7 +62,7 @@ METHOD FormInitialize( oSender ) CLASS TFormTablaSAT
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo USO DE CFDI", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo USO DE CFDI", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -74,7 +74,7 @@ METHOD FormInitialize( oSender ) CLASS TFormTablaSAT
        :lOpen := .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo REGIMEN FISCAL", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo REGIMEN FISCAL", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -86,7 +86,7 @@ METHOD FormInitialize( oSender ) CLASS TFormTablaSAT
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de Tipo Relación con el CFDI", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de Tipo Relación con el CFDI", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF

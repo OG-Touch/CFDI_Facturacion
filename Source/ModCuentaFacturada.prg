@@ -155,13 +155,13 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormCuentaFacturada
       ENDIF
   NEXT
   IF nFacturar>0 .AND. !lMarcado
-     MsgAlert("ES NECESARIO QUE SELECCIONE o MARQUE UN REGLON PARA FACTURAR"+CRLF+;
+     AvisoGrande("ES NECESARIO QUE SELECCIONE o MARQUE UN REGLON PARA FACTURAR"+CRLF+;
               "PUEDE HACERLO CON LA <Barra Espaciadora> ó EL BOTON <Marcar/Desmarcar>",;
               "Oregano CFDI")
      RETURN .F.
   ENDIF
   IF nn > 1
-     MsgAlert("SELECCIONE SOLO UNA FORMA DE PAGO PARA FACTURAR","Oregano CFDI")
+     AvisoGrande("SELECCIONE SOLO UNA FORMA DE PAGO PARA FACTURAR","Oregano CFDI")
      RETURN .F.
   ENDIF
 

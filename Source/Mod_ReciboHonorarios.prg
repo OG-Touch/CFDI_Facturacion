@@ -305,7 +305,7 @@ METHOD ED_UnidadSatExit( oSender, oNextCtl ) CLASS TFormHonorarios
                  "WHERE id_unidad='"+AllTrim(oSender:value)+"'"
      cUnidad:= AppData:oMySQLMain:QueryValue(cSQLQuery)
      IF cUnidad=NIL
-        MsgStop( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
+        AvisoGrande( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
         RETURN .F.
      ENDIF
   ENDIF
@@ -395,7 +395,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormHonorarios
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 5
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -404,14 +404,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormHonorarios
              NEXT
              nMes:= SubStr( cRFC, 7, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 9, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -420,7 +420,7 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormHonorarios
              FOR EACH cChar IN cRFC
                  IF cChar:__EnumIndex() < 4
                     IF !HB_IsChar( cChar )
-                        MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                        AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                         oSender:SetFocus()
                         ::lRfcOk:= .F.
                         RETURN .F.
@@ -429,14 +429,14 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormHonorarios
              NEXT
              nMes:= SubStr( cRFC, 6, 2 )
              IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
              ENDIF
              nDia:= SubStr( cRFC, 8, 2 )
              IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                 oSender:SetFocus()
                 ::lRfcOk:= .F.
                 RETURN .F.
@@ -656,7 +656,7 @@ METHOD ED_MetodoDePagoExit( oSender, oNextCtl ) CLASS TFormHonorarios
   ELSEIF oSender:value=="PPD"
      ::oNE_MetodoDePago:Value:= "Pago en parcialidades o diferido"
   ELSE
-     MsgStop("No existe el metódo de pago en el catalog del SAT" )
+     AvisoGrande("No existe el metódo de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
 
@@ -728,7 +728,7 @@ METHOD ED_FormaDePagoExit( oSender, oNextCtl ) CLASS TFormHonorarios
               "id_formaspago='"+oSender:value+"'"
   cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_FormaDePago:Value:= cValor
@@ -822,7 +822,7 @@ METHOD ED_TipoDeImpuestoExit( oSender, oNextCtl ) CLASS TFormHonorarios
   ELSEIF oSender:value=="003"
      ::oNE_TipoDeImpuesto:Value:= "IEPS"
   ELSE
-     MsgStop("No existe el tipo de impuresto en el catalog del SAT" )
+     AvisoGrande("No existe el tipo de impuresto en el catalog del SAT" )
      RETURN .F.
   ENDIF
 
@@ -851,7 +851,7 @@ METHOD ED_UsoCFDIExit( oSender, oNextCtl ) CLASS TFormHonorarios
   oSQLUsoCFDI:nLockType:= adLockOptimistic
   oSQLUsoCFDI:Open()
   IF oSQLUsoCFDI:reccount() = 0
-     MsgStop("No existe el USO de CFDI en el catalog del SAT" )
+     AvisoGrande("No existe el USO de CFDI en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_UsoCFDI:Value:= oSQLUsoCFDI:nombre_usocfdi
@@ -974,7 +974,7 @@ METHOD ED_RegimenExit( oSender, oNextCtl ) CLASS TFormHonorarios
               "id_regimen='"+oSender:value+"'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery)
   IF cRegimen==NIL
-     MsgStop("No existe el REGIMEN en el catalog del SAT" )
+     AvisoGrande("No existe el REGIMEN en el catalog del SAT" )
      RETURN .F.
   ENDIF
   ::oNE_RegimenReceptor:Value:= cRegimen

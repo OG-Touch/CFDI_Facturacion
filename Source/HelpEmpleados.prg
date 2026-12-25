@@ -82,7 +82,7 @@ METHOD FormInitialize( oSender ) CLASS TFormHlpEmpleados
        :Close()
        :lOpen:= .T.
        IF !:lOpen
-          MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF

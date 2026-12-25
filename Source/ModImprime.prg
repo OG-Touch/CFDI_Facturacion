@@ -4007,7 +4007,7 @@ METHOD XmlExists() CLASS TFacturaPDF
 
   ::hXML := mxmlLoadString( NIL, cXML, @type_cb() )
   IF !hb_IsPointer( ::hXML )
-     MsgStop( "No es posible interpretar el XML:" + CRLF + ::cFileXML )
+     AvisoGrande( "No es posible interpretar el XML:" + CRLF + ::cFileXML )
      RETURN .F.
   ENDIF
 
@@ -5364,12 +5364,12 @@ STATIC FUNCTION OG_Fac_ConceptosXML( oPDF )
                               "cfdi:Conceptos", NIL, NIL, MXML_DESCEND )
   ENDIF
   IF !hb_IsPointer( hNode )
-     MsgStop( "El CFDI no contiene el nodo cfdi:Conceptos." )
+     AvisoGrande( "El CFDI no contiene el nodo cfdi:Conceptos." )
      RETURN NIL
   ENDIF
   nLenDetalle := OG_XML_Hijos( hNode )
   IF nLenDetalle == 0
-     MsgStop( "No se encontraron conceptos dentro del CFDI." )
+     AvisoGrande( "No se encontraron conceptos dentro del CFDI." )
      RETURN NIL
   ENDIF
 

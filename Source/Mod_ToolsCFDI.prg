@@ -16,7 +16,7 @@ FUNCTION Generar_QR( cFileImg, cString )
 
   IF !FILE( Application:cDirectory + "\QRCodelib.Dll")
      Wait_Off()
-     MsgStop( "No Existe la libreria para generar el QR" )
+     AvisoGrande( "No Existe la libreria para generar el QR" )
      Return(NIl)
   EndIF
 

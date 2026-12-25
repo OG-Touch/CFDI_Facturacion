@@ -142,7 +142,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormPartidas
   aItem:= AppData:oMySQLMain:QueryArray(cSQLQuery)
   IF ( aItem == NIL ) .OR. ( Len( aItem ) = 0 )
      Wait_Off()
-     MsgAlert("Artículo NO existe en la tabla... por favor verifique")
+     AvisoGrande("Artículo NO existe en la tabla... por favor verifique")
      RETURN .F.
   ENDIF
   IF !Empty( AllTrim(::oNE_Cliente) )
@@ -296,7 +296,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormPartidas
               :lOpen:= .T.
               IF !:lOpen
                  Wait_Off()
-                 MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+                 AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                           :cLastError, "Error de conexion.." )
                  RETURN NIL
               ENDIF
@@ -460,7 +460,7 @@ METHOD ED_IdItemExit( oSender, oNextCtl ) CLASS TFormPartidas
          oNextCtl == ::oED_UnidadSat .OR. ;
          oNextCtl == ::oED_Unidad .OR. ;
          oNextCtl == ::oED_NombreItem
-         MsgStop( "ES NECESARIO CAPTURAR UN CODIGO DE CONCEPTO...")
+         AvisoGrande( "ES NECESARIO CAPTURAR UN CODIGO DE CONCEPTO...")
          RETURN .F.
      ENDIF
   ENDIF
@@ -570,7 +570,7 @@ METHOD ED_UnidadSatExit( oSender, oNextCtl ) CLASS TFormPartidas
                  "WHERE id_unidad='"+AllTrim(oSender:value)+"'"
      cUnidad:= AppData:oMySQLMain:QueryValue(cSQLQuery)
      IF cUnidad=NIL
-        MsgStop( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
+        AvisoGrande( "UNIDAD NO EXISTE EN EL CATALOGO DE SAT", "No existe Unidad" )
         RETURN .F.
      ENDIF
   ENDIF

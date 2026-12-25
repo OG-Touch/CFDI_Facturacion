@@ -162,7 +162,7 @@ METHOD FormInitialize( oSender ) CLASS TFormItems
     IF !:lOpen
        :lOpen:= .T.
        IF !:lOpen
-          MsgStop( "ERROR: NO ES POSIBLE ABRIR ARCHIVO DE ARTICULOS", "Error de conexion.." )
+          AvisoGrande( "ERROR: NO ES POSIBLE ABRIR ARCHIVO DE ARTICULOS", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -428,17 +428,17 @@ METHOD BtnSaveClick( oSender ) CLASS TFormItems
   LOCAL oSQLItems,cSQLQuery
 
   IF Empty(::oED_ClaveSAT:Value)
-     MsgStop( "LA <CLAVE> DEL SAT, ES OBLIGATORIO!")
+     AvisoGrande( "LA <CLAVE> DEL SAT, ES OBLIGATORIO!")
      ::oED_ClaveSAT:SetFocus(.T.)
      RETURN .F.
   ENDIF
   IF Empty(::oED_UnidadSAT:Value)
-     MsgStop( "LA <UNIDAD> DEL SAT, ES OBLIGATORIO!")
+     AvisoGrande( "LA <UNIDAD> DEL SAT, ES OBLIGATORIO!")
      ::oED_UnidadSAT:SetFocus(.T.)
      RETURN .F.
   ENDIF
   IF Empty(::oNomItem:Value)
-     MsgStop( "EL NOMBRE O DESCRIPCION, ES OBLIGATORIO!")
+     AvisoGrande( "EL NOMBRE O DESCRIPCION, ES OBLIGATORIO!")
      ::oNomItem:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -449,7 +449,7 @@ METHOD BtnSaveClick( oSender ) CLASS TFormItems
   oSQLItems:nLockType:= adLockOptimistic
   oSQLItems:Open()
   IF ( oSQLItems == NIL ) .OR. ( oSQLItems:RecCount() = 0 )
-     MsgAlert("Producto o Servicio: " + AllTrim(::oED_ClaveSAT:Value) + " NO existe en la tabla del SAT. Por favor verifique")
+     AvisoGrande("Producto o Servicio: " + AllTrim(::oED_ClaveSAT:Value) + " NO existe en la tabla del SAT. Por favor verifique")
      ::oED_ClaveSAT:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -611,7 +611,7 @@ METHOD ED_ClaveSATExit( oSender, oNextCtl ) CLASS TFormItems
         oSQLItems:nLockType:= adLockOptimistic
   oSQLItems:Open()
   IF ( oSQLItems == NIL ) .OR. ( oSQLItems:RecCount() = 0 )
-     MsgAlert("Producto o Servicio: " + AllTrim(oSender:Value) + " NO existe en la tabla del SAT. Por favor verifique")
+     AvisoGrande("Producto o Servicio: " + AllTrim(oSender:Value) + " NO existe en la tabla del SAT. Por favor verifique")
      RETURN .F.
   ENDIF
   ::oNE_NombreSAT:Value:= oSQLItems:nombre_producto
@@ -663,7 +663,7 @@ METHOD ED_UnidadSATExit( oSender, oNextCtl ) CLASS TFormItems
     ENDIF
  ENDIF
  IF Empty(AllTrim(::oNE_NombreUnidad:Value))
-    MsgStop( "Es necesario seleccionar una <Unidad> del sat", "Atributos SAT")
+    AvisoGrande( "Es necesario seleccionar una <Unidad> del sat", "Atributos SAT")
  ENDIF
 
 RETURN Nil

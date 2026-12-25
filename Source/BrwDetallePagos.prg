@@ -158,7 +158,7 @@ METHOD FormShow( oSender ) CLASS TFormDetallePagos
           :lOpen:= .T.
           IF !:lOpen
              Wait_Off()
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -181,7 +181,7 @@ METHOD FormShow( oSender ) CLASS TFormDetallePagos
           :lOpen:= .T.
           IF !:lOpen
              Wait_Off()
-             MsgStop( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
+             AvisoGrande( "ERROR: No es posible abrir el archivo de Detalle de Facturas"+ HB_EOL() + ;
                       :cLastError, "Error de conexion.." )
              RETURN NIL
           ENDIF
@@ -540,7 +540,7 @@ METHOD ED_FolioFacturaExit( oSender, oNextCtl ) CLASS TFormDetallePagos
       oSQLPagos:Open()
 
       IF oSQLPagos:RecCount()==0
-         IF MsgYesNo( "NO EXISTE EL FOLIO DE LA FACTURA, DESEA CONTINUAR?"+CRLF+cSQLQuery, "CANCELACION" )
+         IF PreguntaGrande( "NO EXISTE EL FOLIO DE LA FACTURA, DESEA CONTINUAR?"+CRLF+cSQLQuery, "CANCELACION" )
          ELSE
             RETURN .F.
          ENDIF
@@ -606,19 +606,19 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetallePagos
    cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
 
    IF cValor==NIL
-     MsgStop("No existe la forma de pago en el catalog del SAT" )
+     AvisoGrande("No existe la forma de pago en el catalog del SAT" )
      ::oED_FormaPago:SetFocus(.T.)
      RETURN .F.
    ENDIF
 
    IF Empty( ::oDE_FechaPago:Value )
-      MsgStop("No puede dejar vacío la fecha del pago" )
+      AvisoGrande("No puede dejar vacío la fecha del pago" )
       ::oDE_FechaPago:SetFocus(.T.)
       RETURN .F.
    ENDIF
 
    IF ::oED_ImporteDocto:Value==0
-      MsgStop("No puede dejar en CEROS el total o importe del pago" )
+      AvisoGrande("No puede dejar en CEROS el total o importe del pago" )
       ::oED_ImporteDocto:SetFocus(.T.)
       RETURN .F.
    ENDIF
@@ -976,7 +976,7 @@ METHOD ED_ISRPagoExit( oSender, oNextCtl ) CLASS TFormDetallePagos
   nRetenISR:= 0
   /*
   IF ::oED_IvaPago:Value==0 .AND. oSender:value > 0
-     MsgStop( "Para calcular el ISR es necesario desglosar el IVA", "OreganoGourmet")
+     AvisoGrande( "Para calcular el ISR es necesario desglosar el IVA", "OreganoGourmet")
      ::oED_IvaPago:SetFocus()
      RETURN .T.
   ENDIF

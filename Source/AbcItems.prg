@@ -87,7 +87,7 @@ RETURN Nil
 METHOD BtnSaveEndClick( oSender ) CLASS TFormAbcItems
 
    IF Empty(AllTrim(::oED_ClaveSAT:Value))
-      MsgStop( "Es necesario poner una clave de sat", "Atributos SAT")
+      AvisoGrande( "Es necesario poner una clave de sat", "Atributos SAT")
       ::oED_ClaveSAT:SetFocus()
       RETURN .F.
    ENDIF
@@ -156,7 +156,7 @@ METHOD ED_ClaveSATExit( oSender, oNextCtl ) CLASS TFormAbcItems
   oSQLItems:Open()
 
   IF ( oSQLItems == NIL ) .OR. ( oSQLItems:RecCount() = 0 )
-     MsgAlert("Producto o Servicio: " + AllTrim(oSender:Value) + " NO existe en la tabla del SAT. Por favor verifique")
+     AvisoGrande("Producto o Servicio: " + AllTrim(oSender:Value) + " NO existe en la tabla del SAT. Por favor verifique")
      RETURN .F.
   ENDIF
   ::oNE_NombreSAT:Value:= oSQLItems:nombre_producto
@@ -181,7 +181,7 @@ METHOD ED_UnidadSATExit( oSender, oNextCtl ) CLASS TFormAbcItems
     ENDIF
  ENDIF
  IF Empty(AllTrim(::oNE_DescripUnidad:Value))
-    MsgStop( "Es necesario seleccionar una <Unidad> del sat", "Atributos SAT")
+    AvisoGrande( "Es necesario seleccionar una <Unidad> del sat", "Atributos SAT")
     RETURN .F.
  ENDIF
 

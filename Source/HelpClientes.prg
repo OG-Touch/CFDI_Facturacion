@@ -143,7 +143,7 @@ METHOD FormInitialize( oSender ) CLASS TFormHelpClientes
           :lOpen:= .T.
           IF !:lOpen
              Wait_Off()
-             MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+             AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
              ::Close()
              RETURN NIL
           ENDIF
@@ -174,7 +174,7 @@ METHOD FormShow( oSender ) CLASS TFormHelpClientes
           IF !:lOpen
              :lOpen:= .T.
              IF !:lOpen
-                MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+                AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
                 ::Close()
                 RETURN NIL
              ENDIF
@@ -200,7 +200,7 @@ METHOD FormShow( oSender ) CLASS TFormHelpClientes
              IF !:lOpen
                 :lOpen:= .T.
                 IF !:lOpen
-                   MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+                   AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
                    ::Close()
                    RETURN NIL
                 ENDIF
@@ -256,7 +256,7 @@ METHOD BtnAceptarClick( oSender ) CLASS TFormHelpClientes
          ::cID_Predial:= ::oSQLClientes:cuenta_predial
       ENDIF
       IF ::cID_Cliente==NIL .OR. Empty( ::cID_Cliente)
-         MsgStop("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
+         AvisoGrande("ES NECESARIO QUE SELECCIONE UN CLIENTE...","Oregano-CFDI")
          RETURN .F.
       ENDIF
 
@@ -287,7 +287,7 @@ METHOD BtnBuscarClick( oSender ) CLASS TFormHelpClientes
           IF !:lOpen
              :lOpen:= .T.
              IF !:lOpen
-                MsgStop( "ERROR: No es posible abrir el archivo de clientes", "Error de conexion.." )
+                AvisoGrande( "ERROR: No es posible abrir el archivo de clientes", "Error de conexion.." )
              ENDIF
           ENDIF
      END
@@ -339,14 +339,14 @@ RETURN Nil
 METHOD BtnEraseClick( oSender ) CLASS TFormHelpClientes
 
   IF ::oBrwClientes:nLen > 0
-     IF MsgYesNo("Eliminar registro", ;
+     IF PreguntaGrande("Eliminar registro", ;
         "Desea Eliminar el Cliente Seleccionado"+CRLF+;
         ::oSQLClientes:id_cliente+" "+AllTrim(::oSQLClientes:nombre_cliente) )
         BEGIN SEQUENCE
                AppData:oMySQLMain:BeginTrans()
                ::oSQLClientes:Delete()
         RECOVER
-               MsgStop( "Borrar Registros",;
+               AvisoGrande( "Borrar Registros",;
                          "Ha ocurrido un Error en el Servidor, Al borrar el Cliente.."+ CRLF +;
                          "Vuelva aplicar en unos momentos.." )
                AppData:oMySQLMain:RollBackTrans()

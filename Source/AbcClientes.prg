@@ -145,7 +145,7 @@ METHOD BtnSaveEndClick( oSender ) CLASS TAbcClientes
           FOR EACH cChar IN cRFC
               IF cChar:__EnumIndex() < 5
                  IF !HB_IsChar( cChar )
-                     MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                     AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                      ::oED_RFC:SetFocus()
                      RETURN .F.
                  ENDIF
@@ -153,13 +153,13 @@ METHOD BtnSaveEndClick( oSender ) CLASS TAbcClientes
           NEXT
           nMes:= SubStr( cRFC, 7, 2 )
           IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-             MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+             AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
              ::oED_RFC:SetFocus()
              RETURN .F.
           ENDIF
           nDia:= SubStr( cRFC, 9, 2 )
           IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-             MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+             AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
              ::oED_RFC:SetFocus()
              RETURN .F.
           ENDIF
@@ -167,7 +167,7 @@ METHOD BtnSaveEndClick( oSender ) CLASS TAbcClientes
           FOR EACH cChar IN cRFC
               IF cChar:__EnumIndex() < 4
                  IF !HB_IsChar( cChar )
-                     MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                     AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                      ::oED_RFC:SetFocus()
                      RETURN .F.
                  ENDIF
@@ -175,18 +175,18 @@ METHOD BtnSaveEndClick( oSender ) CLASS TAbcClientes
           NEXT
           nMes:= SubStr( cRFC, 6, 2 )
           IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-             MsgStop( "ER|ROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+             AvisoGrande( "ER|ROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
              ::oED_RFC:SetFocus()
              RETURN .F.
           ENDIF
           nDia:= SubStr( cRFC, 8, 2 )
           IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-             MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+             AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
              ::oED_RFC:SetFocus()
              RETURN .F.
           ENDIF
      OTHER
-       MsgStop( "R.F.C. MAL FORMADO POR FAVOR VERIFIQUE.." )
+       AvisoGrande( "R.F.C. MAL FORMADO POR FAVOR VERIFIQUE.." )
        ::oED_RFC:SetFocus()
        RETURN .F.
    ENDCASE
@@ -194,7 +194,7 @@ METHOD BtnSaveEndClick( oSender ) CLASS TAbcClientes
               "id_regimen='" + ::oED_Regimen:value + "'"
   cClave:= AppData:oMySQLMain:QueryValue( cSQLQuery )
   IF cClave=NIL
-     MsgStop( "EL REGIMEN FISCAL DEL CLIENTE NO ES VALIDO..VERIFIQUE POR FAVOR","Oregano Software" )
+     AvisoGrande( "EL REGIMEN FISCAL DEL CLIENTE NO ES VALIDO..VERIFIQUE POR FAVOR","Oregano Software" )
      ::oED_Regimen:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -240,7 +240,7 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TAbcClientes
                 FOR EACH cChar IN cRFC
                     IF cChar:__EnumIndex() < 5
                        IF !HB_IsChar( cChar )
-                           MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                           AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                            oSender:SetFocus()
                            RETURN .F.
                        ENDIF
@@ -248,13 +248,13 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TAbcClientes
                 NEXT
                 nMes:= SubStr( cRFC, 7, 2 )
                 IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                   MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
+                   AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 7, 2 ) )
                    oSender:SetFocus()
                    RETURN .F.
                 ENDIF
                 nDia:= SubStr( cRFC, 9, 2 )
                 IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                   MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
+                   AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 9, 2 ) )
                    oSender:SetFocus()
                    RETURN .F.
                 ENDIF
@@ -262,7 +262,7 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TAbcClientes
                 FOR EACH cChar IN cRFC
                     IF cChar:__EnumIndex() < 4
                        IF !HB_IsChar( cChar )
-                           MsgStop( "ERROR EN LOS CARACTERES DEL R.F.C." )
+                           AvisoGrande( "ERROR EN LOS CARACTERES DEL R.F.C." )
                            oSender:SetFocus()
                            RETURN .F.
                        ENDIF
@@ -270,13 +270,13 @@ METHOD ED_RFCExit( oSender, oNextCtl ) CLASS TAbcClientes
                 NEXT
                 nMes:= SubStr( cRFC, 6, 2 )
                 IF Val( nMes ) < 1 .OR. Val( nMes ) > 12
-                   MsgStop( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
+                   AvisoGrande( "ERROR EN EL MES DEL R.F.C. "+SubStr( cRFC, 6, 2 ) )
                    oSender:SetFocus()
                    RETURN .F.
                 ENDIF
                 nDia:= SubStr( cRFC, 8, 2 )
                 IF Val( nDia ) < 1 .OR. Val( nDia ) > 31
-                   MsgStop( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
+                   AvisoGrande( "ERROR EN EL DIA DEL R.F.C. "+ SubStr( cRFC, 8, 2 ) )
                    oSender:SetFocus()
                    ::lRfcOk:= .F.
                    RETURN .F.
@@ -494,7 +494,7 @@ METHOD BtnSaveFacturaClick( oSender ) CLASS TAbcClientes
               "id_regimen='" + ::oED_Regimen:value + "'"
   cClave:= AppData:oMySQLMain:QueryValue( cSQLQuery )
   IF cClave=NIL
-     MsgStop( "EL REGIMEN FISCAL DEL CLIENTE NO ES VALIDO..VERIFIQUE POR FAVOR","Oregano Software" )
+     AvisoGrande( "EL REGIMEN FISCAL DEL CLIENTE NO ES VALIDO..VERIFIQUE POR FAVOR","Oregano Software" )
      ::oED_Regimen:SetFocus(.T.)
      RETURN .F.
   ENDIF
@@ -592,7 +592,7 @@ METHOD ED_FormaPagoExit( oSender, oNextCtl ) CLASS TAbcClientes
                  "id_formaspago='"+oSender:value+"'"
      cValor:= AppData:oMySQLMain:QueryValue( cSQLQuery)
      IF cValor==NIL
-        MsgStop("No existe la forma de pago en el catalog del SAT" )
+        AvisoGrande("No existe la forma de pago en el catalog del SAT" )
         RETURN .F.
      ENDIF
      ::oNE_FormaDePago:Value:= cValor

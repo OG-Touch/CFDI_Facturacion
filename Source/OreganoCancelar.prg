@@ -100,7 +100,7 @@ STATIC FUNCTION CancelarConfirmar( cFolio, cUUID, cRFC, nTotal, cMotivo, cUUIDSu
    ENDCASE
 
    IF !hb_IsFunction( "CONFIRMARACCION" )
-      RETURN MsgNoYes( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI" + CRLF + CRLF + ;
+      RETURN PreguntaGrandeNo( "ESTA SEGURO QUE DESEA CANCELAR EL CFDI" + CRLF + CRLF + ;
                        "Folio: " + cFolio + CRLF + "UUID: " + cUUID + CRLF + ;
                        "Motivo: " + cDesMotivo, "Cancelación de UUID" )
    ENDIF
