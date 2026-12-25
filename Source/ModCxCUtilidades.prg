@@ -1241,6 +1241,17 @@ FUNCTION CancelarPagoCxC( nIdPago, cMotivo, lCancelacionFiscal, lSinTimbrar, cEr
    ENDIF
 
    // =========================================================================
+   // 3d. SALDO A FAVOR QUE USO este pago (Aplicar saldo a favor): lo aplicado
+   //     regresa al saldo y sus aplicaciones quedan canceladas.
+   // =========================================================================
+   IF ! CxC_RegresarSaldoFavorAplicado( nIdPago, @cError )
+
+      AppData:oMySQLMain:RollBackTrans()
+      RETURN .F.
+
+   ENDIF
+
+   // =========================================================================
    // 4. RECONSTRUIR MAESTRO
    // =========================================================================
    IF ! ActualizarMaestroCxC( cIdCliente )
@@ -5463,6 +5474,63 @@ FUNCTION AbonoPagosPreviosCxC( cUUID, nImporte, nParcialidad, dFecha, cFolios, c
    CxCRefrescarPantallaAbierta()
 
    RETURN .T.
+
+//------------------------------------------------------------------------------
+// Saldo a favor que USO el pago nIdPago (pago creado con Aplicar saldo a favor),
+// dentro de la transaccion de CancelarPagoCxC: cada aplicacion activa ligada a
+// un abono del pago queda CANCELADO y su importe regresa al disponible del
+// saldo (sin pasar del importe original), que vuelve a ACTIVO. Un saldo ya
+// CANCELADO no se toca. Sin la tabla (paso 31) no hace nada.
+//------------------------------------------------------------------------------
+STATIC FUNCTION CxC_RegresarSaldoFavorAplicado( nIdPago, cError )
+
+   LOCAL xCuenta, aAplic, hAplic, nImporte
+
+   xCuenta := AppData:oMySQLMain:QueryValue( ;
+      "SELECT COUNT(*) FROM information_schema.tables " + ;
+      "WHERE table_schema = DATABASE() AND table_name = 'cxc_saldo_favor_aplicacion'" )
+   IF Val( hb_ValToStr( xCuenta ) ) == 0
+      RETURN .T.
+   ENDIF
+
+   aAplic := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT a.id_aplicacion, a.id_saldo, a.importe " + ;
+      "FROM cxc_saldo_favor_aplicacion a " + ;
+      "JOIN mov_clientes_detalle d ON d.id_empresa = a.id_empresa AND d.id_fila = a.id_abono " + ;
+      "WHERE a.id_empresa = ? AND d.id_pago = ? AND a.estatus = 'ACTIVO' " + ;
+      "FOR UPDATE", ;
+      AppData:cIdCompany, nIdPago ) )
+   IF ! HB_ISARRAY( aAplic )
+      cError := "No fue posible revisar el saldo a favor que usó el pago " + hb_NToS( nIdPago ) + "."
+      RETURN .F.
+   ENDIF
+
+   FOR EACH hAplic IN aAplic
+
+      nImporte := Round( Val( hb_ValToStr( hAplic[ "importe" ] ) ), 2 )
+
+      IF ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+            "UPDATE cxc_saldo_favor_aplicacion SET estatus = 'CANCELADO' " + ;
+            "WHERE id_empresa = ? AND id_aplicacion = ? AND estatus = 'ACTIVO'", ;
+            AppData:cIdCompany, hAplic[ "id_aplicacion" ] ) )
+         cError := "No fue posible cancelar la aplicación del saldo a favor." + ;
+                   CRLF + AppData:oMySQLMain:cLastError
+         RETURN .F.
+      ENDIF
+
+      IF ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+            "UPDATE cxc_saldo_favor SET estatus = 'ACTIVO', " + ;
+            "disponible = LEAST( importe, ROUND( disponible + ?, 2 ) ) " + ;
+            "WHERE id_empresa = ? AND id_saldo = ? AND estatus <> 'CANCELADO'", ;
+            nImporte, AppData:cIdCompany, hAplic[ "id_saldo" ] ) )
+         cError := "No fue posible regresar el importe al saldo a favor " + ;
+                   hb_ValToStr( hAplic[ "id_saldo" ] ) + "." + CRLF + AppData:oMySQLMain:cLastError
+         RETURN .F.
+      ENDIF
+
+   NEXT
+
+RETURN .T.
 
 //------------------------------------------------------------------------------
 // Saldo a favor (cxc_saldo_favor) que dejo el pago nIdPago, dentro de la

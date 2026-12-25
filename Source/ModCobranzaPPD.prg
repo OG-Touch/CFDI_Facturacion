@@ -1856,6 +1856,8 @@ METHOD PagoDetalleClick() CLASS TCobranzaPPD
    END WITH
 
    ::oSIA:SetFocus( .T. )
+   // Cancelar el pago pudo regresar o cancelar saldo a favor: volver a consultarlo.
+   ::cCliSaldoFavor := NIL
    ::Cargar( nIdFila )
 
 RETURN Nil
