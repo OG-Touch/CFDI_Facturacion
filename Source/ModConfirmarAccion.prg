@@ -299,6 +299,12 @@ STATIC FUNCTION ConfVentana( cTitulo, aLineas, aPendiente, cTextoOk, cTextoCance
       LogDesatendido( cTitulo, { aLineas, aPendiente } )
       RETURN .F.
    ENDIF
+   // Con un aviso de Wait_On en pantalla la ventana quedaba atras del aviso y
+   // la pantalla duena deshabilitada: no se podia dar Aceptar (25-dic-2026,
+   // timbrar NC con la pantalla de CxC abierta). Se quita el aviso antes.
+   IF Wait_Activo()
+      Wait_Off()
+   ENDIF
    // lEnterNo: Enter = boton de cancelar, sin el aviso de accion irreversible.
    lEnterNo := HB_ISLOGICAL( lEnterNo ) .AND. lEnterNo .AND. HB_ISCHAR( cTextoCancelar )
 
