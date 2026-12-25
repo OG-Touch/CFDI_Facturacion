@@ -443,7 +443,7 @@ METHOD FormInitialize( oSender ) CLASS TFormModCxC
        :lOpen:= .T.
        IF !:lOpen
           Wait_Off()
-          MsgStop( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
+          AvisoGrande( "ERROR: No es posible abrir archivo de empresas", "Error de conexion.." )
           ::Close()
           RETURN NIL
        ENDIF
@@ -708,7 +708,7 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
 
       IF ! :lOpen
 
-         MsgStop( ;
+         AvisoGrande( ;
             "No es posible abrir el maestro de Cuentas por Cobrar", ;
             "Cuentas por Cobrar" )
 
@@ -737,7 +737,7 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
             "SELECT COALESCE(estatus,'') FROM mov_clientes_detalle " + ;
             "WHERE id_empresa=? AND tipo_movimiento='CARGO' AND folio_factura REGEXP ? " + ;
             "ORDER BY id_fila DESC LIMIT 1", AppData:cIDCompany, CxC_FolioRegExp( cFolio ) ) )
-         MsgInfo( "El documento con folio " + cFolio + " de " + ;
+         InfoGrande( "El documento con folio " + cFolio + " de " + ;
                   AllTrim( hb_ValToStr( ::oSQLMaestro:nombre_cliente ) ) + ;
                   " no tiene saldo pendiente" + ;
                   IIF( HB_ISCHAR( cEstatus ) .AND. ! Empty( cEstatus ), " (" + AllTrim( cEstatus ) + ")", "" ) + "." + ;
@@ -754,7 +754,7 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
       // No mostrar mensaje cuando el filtro no tiene resultados.
       IF ! Empty( cFolio )
 
-         MsgInfo( "No hay ninguna factura o remisión con el folio " + cFolio + ;
+         InfoGrande( "No hay ninguna factura o remisión con el folio " + cFolio + ;
                   " en Cuentas por Cobrar." + CRLF + CRLF + ;
                   "Aquí solo están las facturas PPD y las remisiones a crédito.", ;
                   "Buscar folio" )
@@ -762,7 +762,7 @@ METHOD CargarMaestroCxC( cBuscar, lActualizarResumen ) CLASS TFormModCxC
       ELSEIF ::cFiltroAntiguedad == "TODOS" .AND. ;
          ! Empty( cBuscar )
 
-         MsgInfo( ;
+         InfoGrande( ;
             "No se encontraron clientes que coincidan con:" + ;
             CRLF + CRLF + cBuscar, ;
             "Buscar cliente" )
@@ -821,7 +821,7 @@ METHOD CargarDetalleCxC() CLASS TFormModCxC
       :cSelect := cSQLQuery
       :lOpen := .T.
       IF ! :lOpen
-         MsgStop( "No es posible abrir los documentos pendientes del cliente", ;
+         AvisoGrande( "No es posible abrir los documentos pendientes del cliente", ;
                   "Cuentas por Cobrar" )
          RETURN .F.
       ENDIF
@@ -1438,12 +1438,12 @@ METHOD BtnConsultarClick( oSender ) CLASS TFormModCxC
    LOCAL dHasta := ::oED_FechaHasta:Value
 
    IF Empty( dDesde ) .OR. Empty( dHasta )
-      MsgInfo( "Indique las fechas Desde y Hasta." )
+      InfoGrande( "Indique las fechas Desde y Hasta." )
       RETURN Nil
    ENDIF
 
    IF dDesde > dHasta
-      MsgInfo( "La fecha Desde no puede ser mayor que la fecha Hasta." )
+      InfoGrande( "La fecha Desde no puede ser mayor que la fecha Hasta." )
       RETURN Nil
    ENDIF
 
@@ -1654,20 +1654,20 @@ METHOD BtnVerPagoClick( oSender ) CLASS TFormModCxC
    LOCAL nIdPago
 
    IF ! ::oMemDSEdoCuenta:lOpen .OR. ::oMemDSEdoCuenta:Eof()
-      MsgInfo( "No hay ningún movimiento seleccionado." )
+      InfoGrande( "No hay ningún movimiento seleccionado." )
       RETURN Nil
    ENDIF
 
    // Solamente los movimientos ABONO tienen un pago asociado
    IF ::oMemDSEdoCuenta:ec_tipo_movimiento != "ABONO"
-      MsgInfo( "El movimiento seleccionado corresponde a una factura." )
+      InfoGrande( "El movimiento seleccionado corresponde a una factura." )
       RETURN Nil
    ENDIF
 
    nIdPago := ::oMemDSEdoCuenta:ec_id_pago
 
    IF Empty( nIdPago )
-      MsgInfo( "El movimiento seleccionado no tiene un pago asociado." )
+      InfoGrande( "El movimiento seleccionado no tiene un pago asociado." )
       RETURN Nil
    ENDIF
 
@@ -1690,7 +1690,7 @@ METHOD BtnVerDoctoClick( oSender ) CLASS TFormModCxC
    IF ! ::oMemDSEdoCuenta:lOpen .OR. ;
       ::oMemDSEdoCuenta:Eof()
 
-      MsgInfo( "No hay ningún movimiento seleccionado." )
+      InfoGrande( "No hay ningún movimiento seleccionado." )
       RETURN NIL
 
    ENDIF
@@ -1699,7 +1699,7 @@ METHOD BtnVerDoctoClick( oSender ) CLASS TFormModCxC
 
    IF cUUID == NIL .OR. Empty( AllTrim( cUUID ) )
 
-      MsgInfo( ;
+      InfoGrande( ;
          "El movimiento seleccionado no tiene un documento fiscal asociado." )
 
       RETURN NIL
@@ -1751,14 +1751,14 @@ METHOD ImprimirEstadoCuentaCxC( lGenerarPDF ) CLASS TFormModCxC
    // Validaciones
    // ---------------------------------------------------------------
    IF Empty( ::oNE_ClaveCliente:Value )
-      MsgInfo( "Seleccione un cliente." )
+      InfoGrande( "Seleccione un cliente." )
       RETURN ""
    ENDIF
 
    IF ! ::oMemDSEdoCuenta:lOpen .OR. ;
       ::oMemDSEdoCuenta:RecCount() == 0
 
-      MsgInfo( "No hay movimientos para imprimir." )
+      InfoGrande( "No hay movimientos para imprimir." )
       RETURN ""
    ENDIF
 
@@ -1777,7 +1777,7 @@ METHOD ImprimirEstadoCuentaCxC( lGenerarPDF ) CLASS TFormModCxC
    oSQLEmpresas:Open()
 
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
-      MsgStop( "No fue posible consultar los datos de la empresa." )
+      AvisoGrande( "No fue posible consultar los datos de la empresa." )
       RETURN ""
    ENDIF
 
@@ -1968,7 +1968,7 @@ METHOD BtnAbonosaClick( oSender ) CLASS TFormModCxC
 
       // Estado de Cuenta: cliente activo de esa pestana.
       IF Empty( ::oNE_ClaveCliente:Value )
-         MsgInfo( "Seleccione primero un cliente.", ;
+         InfoGrande( "Seleccione primero un cliente.", ;
                   "Abonos a clientes" )
          RETURN Nil
       ENDIF
@@ -1983,7 +1983,7 @@ METHOD BtnAbonosaClick( oSender ) CLASS TFormModCxC
       IF ! ::oSQLMaestro:lOpen .OR. ;
          ::oSQLMaestro:RecCount() == 0
 
-         MsgInfo( "Seleccione primero un cliente.", ;
+         InfoGrande( "Seleccione primero un cliente.", ;
                   "Abonos a clientes" )
 
          RETURN Nil
@@ -2039,7 +2039,7 @@ METHOD BtnMovimientosClick( oSender ) CLASS TFormModCxC
 
       // Maestro - Detalle
       IF ::oSQLMaestro:RecCount() == 0
-         MsgInfo( "No existe un cliente seleccionado.", ;
+         InfoGrande( "No existe un cliente seleccionado.", ;
                   "Cuentas por Cobrar" )
          RETURN NIL
       ENDIF
@@ -2052,7 +2052,7 @@ METHOD BtnMovimientosClick( oSender ) CLASS TFormModCxC
 
       // Estado de Cuenta
       IF ::oMemDSClientesEC:RecCount() == 0
-         MsgInfo( "No existe un cliente seleccionado.", ;
+         InfoGrande( "No existe un cliente seleccionado.", ;
                   "Cuentas por Cobrar" )
          RETURN NIL
       ENDIF
@@ -2169,7 +2169,7 @@ METHOD GenerarPDFEstadoCuentaCxC( oFR ) CLASS TFormModCxC
 
       IF hb_DirCreate( cDirPDF ) != 0
 
-         MsgStop( ;
+         AvisoGrande( ;
             "No fue posible crear la carpeta para los archivos PDF." + ;
             CRLF + CRLF + ;
             cDirPDF, ;
@@ -2251,7 +2251,7 @@ METHOD GenerarPDFEstadoCuentaCxC( oFR ) CLASS TFormModCxC
    // ---------------------------------------------------------------
    IF ! File( cArchivoPDF )
 
-      MsgStop( ;
+      AvisoGrande( ;
          "No fue posible generar el archivo PDF del Estado de Cuenta." + ;
          CRLF + CRLF + ;
          cArchivoPDF, ;
@@ -2456,7 +2456,7 @@ LOCAL dFechaCorte := Date()
    ::CargarCarteraGeneralCxC( dFechaCorte )
 
    IF ::oMemDSCartera:RecCount() == 0
-      MsgInfo( "No existen clientes con saldo pendiente." )
+      InfoGrande( "No existen clientes con saldo pendiente." )
       RETURN NIL
    ENDIF
 
@@ -2484,7 +2484,7 @@ METHOD ImprimirCarteraGeneralCxC( dFechaCorte ) CLASS TFormModCxC
    IF ! ::oMemDSCartera:lOpen .OR. ;
       ::oMemDSCartera:RecCount() == 0
 
-      MsgInfo( "No existen saldos pendientes para imprimir." )
+      InfoGrande( "No existen saldos pendientes para imprimir." )
       RETURN NIL
 
    ENDIF
@@ -2504,7 +2504,7 @@ METHOD ImprimirCarteraGeneralCxC( dFechaCorte ) CLASS TFormModCxC
    oSQLEmpresas:Open()
 
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
-      MsgStop( "No fue posible consultar los datos de la empresa." )
+      AvisoGrande( "No fue posible consultar los datos de la empresa." )
       RETURN NIL
    ENDIF
 
@@ -2626,7 +2626,7 @@ METHOD BtnAntiguedadSaldosClick( oSender ) CLASS TFormModCxC
    ::CargarAntiguedadSaldosCxC( dFechaCorte )
 
    IF ::oMemDSAntiguedad:RecCount() == 0
-      MsgInfo( "No existen saldos pendientes." )
+      InfoGrande( "No existen saldos pendientes." )
       RETURN NIL
    ENDIF
 
@@ -2654,7 +2654,7 @@ METHOD ImprimirAntiguedadSaldosCxC( dFechaCorte ) CLASS TFormModCxC
    IF ! ::oMemDSAntiguedad:lOpen .OR. ;
       ::oMemDSAntiguedad:RecCount() == 0
 
-      MsgInfo( "No existen saldos pendientes para imprimir." )
+      InfoGrande( "No existen saldos pendientes para imprimir." )
       RETURN NIL
 
    ENDIF
@@ -2676,7 +2676,7 @@ METHOD ImprimirAntiguedadSaldosCxC( dFechaCorte ) CLASS TFormModCxC
 
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
 
-      MsgStop( "No fue posible consultar los datos de la empresa." )
+      AvisoGrande( "No fue posible consultar los datos de la empresa." )
       RETURN NIL
 
    ENDIF
@@ -2802,7 +2802,7 @@ METHOD BtnMovimientosPeriodoClick( oSender ) CLASS TFormModCxC
    IF ! ::oMemDSMovPeriodo:lOpen .OR. ;
       ::oMemDSMovPeriodo:RecCount() == 0
 
-      MsgInfo( "No existen movimientos en el período seleccionado." )
+      InfoGrande( "No existen movimientos en el período seleccionado." )
       RETURN NIL
 
    ENDIF
@@ -2826,7 +2826,7 @@ METHOD ImprimirMovimientosPeriodoCxC( dFechaDesde, dFechaHasta ) CLASS TFormModC
    IF ! ::oMemDSMovPeriodo:lOpen .OR. ;
       ::oMemDSMovPeriodo:RecCount() == 0
 
-      MsgInfo( "No existen movimientos para imprimir." )
+      InfoGrande( "No existen movimientos para imprimir." )
       RETURN NIL
 
    ENDIF
@@ -2855,7 +2855,7 @@ METHOD ImprimirMovimientosPeriodoCxC( dFechaDesde, dFechaHasta ) CLASS TFormModC
 
    IF ! oSQLEmpresas:lOpen .OR. oSQLEmpresas:Eof()
 
-      MsgStop( "No fue posible consultar los datos de la empresa." )
+      AvisoGrande( "No fue posible consultar los datos de la empresa." )
       RETURN NIL
 
    ENDIF
@@ -2966,7 +2966,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormModCxC
    // ---------------------------------------------------------------
    IF ! ::oSQLMaestro:lOpen .OR. ::oSQLMaestro:RecCount() == 0
 
-      MsgInfo( "No hay ningún cliente seleccionado." )
+      InfoGrande( "No hay ningún cliente seleccionado." )
 
       RETURN Nil
 
@@ -3009,7 +3009,7 @@ METHOD BtnEnviarCorreoClick( oSender ) CLASS TFormModCxC
    IF ! ::oMemDSEdoCuenta:lOpen .OR. ;
       ::oMemDSEdoCuenta:RecCount() == 0
 
-      MsgInfo( ;
+      InfoGrande( ;
          "El cliente seleccionado no tiene movimientos " + ;
          "para generar el Estado de Cuenta.", ;
          "Enviar Estado de Cuenta" )
@@ -3298,12 +3298,12 @@ METHOD MIPagosRecibidosClick( oSender ) CLASS TFormModCxC
    oDatos:nLockType := adLockOptimistic
    oDatos:Open()
    IF ! oDatos:lOpen
-      MsgStop( "No fue posible consultar los pagos recibidos." )
+      AvisoGrande( "No fue posible consultar los pagos recibidos." )
       RETURN NIL
    ENDIF
    IF oDatos:Eof()
       oDatos:Close()
-      MsgInfo( "No existen pagos recibidos en el mes actual." )
+      InfoGrande( "No existen pagos recibidos en el mes actual." )
       RETURN NIL
    ENDIF
 
@@ -3317,7 +3317,7 @@ METHOD MIPagosRecibidosClick( oSender ) CLASS TFormModCxC
    oEmpresa:Open()
    IF ! oEmpresa:lOpen .OR. oEmpresa:Eof()
       oDatos:Close()
-      MsgStop( "No fue posible consultar la empresa." )
+      AvisoGrande( "No fue posible consultar la empresa." )
       RETURN NIL
    ENDIF
 
@@ -3375,13 +3375,13 @@ METHOD MIComplementosClick( oSender ) CLASS TFormModCxC
    oDatos:Open()
 
    IF ! oDatos:lOpen
-      MsgStop( "No fue posible consultar los complementos de pago." )
+      AvisoGrande( "No fue posible consultar los complementos de pago." )
       RETURN NIL
    ENDIF
 
    IF oDatos:Eof()
       oDatos:Close()
-      MsgInfo( "No existen pagos registrados." )
+      InfoGrande( "No existen pagos registrados." )
       RETURN NIL
    ENDIF
 
@@ -3396,7 +3396,7 @@ METHOD MIComplementosClick( oSender ) CLASS TFormModCxC
 
    IF ! oEmpresa:lOpen .OR. oEmpresa:Eof()
       oDatos:Close()
-      MsgStop( "No fue posible consultar la empresa." )
+      AvisoGrande( "No fue posible consultar la empresa." )
       RETURN NIL
    ENDIF
 
