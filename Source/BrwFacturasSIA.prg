@@ -520,6 +520,9 @@ CLASS TFormFacturaSIA FROM TForm
 
    DATA lAddChg,lClosed,lRfcOk,lEditarFactura,lExisteVenta,lAddItems,lAddOther,lEditarPago  INIT .F.
    DATA aNotas,aCuartos,aCajas,aSales,aFoliosVenta INIT {}
+   // Barra de botones con texto debajo de las fechas (creada en codigo, no
+   // esta en el .xfm): reemplaza los botones de icono de oBevel60.
+   DATA oBV_BarraFact
    DATA cID_Cliente,nDevice,aTerminales,nSumaDeIVA,cType_Customer,nCapturaItem
    DATA oFontNegrita,nContadoRec
    DATA cUUIDConsultar INIT ""
@@ -701,6 +704,8 @@ CLASS TFormFacturaSIA FROM TForm
    METHOD ChkRelojFacturaGlobalChange( oSender )
    METHOD TimerFacturaGlobal( oSender )
    METHOD BrwFacturasFiltroContextMenu( oSender, nPosX, nPosY )
+   METHOD CrearBarraFacturas()
+   METHOD BtnMasFacturasClick( oBtn )
    METHOD GenerarCargoCxC( oDS )
    METHOD RecuperarCFDIPendiente()
    METHOD ActualizarMaestroCxC()
@@ -852,6 +857,9 @@ METHOD FormInitialize( oSender ) CLASS TFormFacturaSIA
   ::oPM_BrowseMain:AddSeparator()
   ::oPM_BrowseMain:AddItem( "Facturas no timbradas (descartar)" )
   ATail( ::oPM_BrowseMain:aItems ):OnClick:= {|| IIF( FacturasNoTimbradas() > 0, ::oSQLHistorico:Refresh(), NIL ) }
+
+  // Botones con texto debajo de las fechas (los de icono se ocultan).
+  ::CrearBarraFacturas()
 
   ::oPM_EnviarCorreo:aItems[1]:OnClick:= {|| ::SendEmail() }
   ::oPM_EnviarCorreo:aItems[3]:OnClick:= {|| ::SendWhatsApp() }
@@ -8278,6 +8286,98 @@ METHOD CbxFiltroEspecialChange( oSender, nIndex, nOldIndex ) CLASS TFormFacturaS
 RETURN Nil
 
 //------------------------------------------------------------------------------
+// Barra de botones con texto debajo de Fecha inicio / Fecha final (2026-12-24):
+// los botones de icono de oBevel60 se ocultan y aqui quedan con su nombre, mas
+// "Mas opciones..." con el menu del clic derecho (oPM_BrowseMain). Se oculta
+// junto con oBevel60 en Cobranza PPD (TF_BrowsesChange).
+// Xailer acomoda los controles en el orden de aControls: la barra (alTOP) se
+// crea al final y se pasan despues de ella la lista y el panel de la derecha.
+//------------------------------------------------------------------------------
+METHOD CrearBarraFacturas() CLASS TFormFacturaSIA
+
+   LOCAL aBotones, aBtn, oBtn, aControles, oCtl
+
+   aBotones := { ;
+      { e"Documentos\rrelacionados", {| o | ::BtnDoctosClick( o ) },         ::oBtnDoctos }, ;
+      { e"Filtrar\rfacturas",        {| o | ::BtnFilterFacturasClick( o ) }, ::oBtnFilterFacturas }, ;
+      { e"Editar\rcliente",          {| o | ::BtnEditDomicilioClick( o ) },  ::oBtnEditDomicilio }, ;
+      { e"Actualizar\rdesde XML",    {| o | ::BtnXML2SQLClick( o ) },        ::oBtnXML2SQL }, ;
+      { e"Observaciones\ry leyendas", {| o | o:ShowPopupMenu( ::oMenuNotas, 0, o:nHeight ) }, ::oBtnObservaciones }, ;
+      { e"Fecha\ry hora",            {| o | ::BtnFechaHoraClick( o ) },      ::oBtnFechaHora }, ;
+      { e"Validar\rpagos",           {| o | ::BtnUpDatePagosClick( o ) },    ::oBtnUpDatePagos }, ;
+      { e"Bloquear\rcliente",        {| o | ::BtnBloquearClienteClick( o ) }, ::oBtnBloquearCliente }, ;
+      { e"Exportar\ra Excel",        {| o | ::BtnToExcelClick( o ) },        ::oBtnToExcel }, ;
+      { e"Formato\rFastReport",      {| o | ::PrinterCFDI_Carta( o ) },      ::oPDFFastReport }, ;
+      { e"Más\ropciones...",         {| o | ::BtnMasFacturasClick( o ) },    NIL } }
+
+   WITH OBJECT ::oBV_BarraFact := TBevel():New( ::oFolderPage8 )
+      :SetBounds( 0, 46, 1340, 46 )
+      :nAlign := alTOP
+      :nClrPane := 0xCAE1E3
+      :nBorderStyle := bvNONE
+      :nClrPaneEnd := 0xDFF8FF
+      :Create()
+   END
+
+   FOR EACH aBtn IN aBotones
+      WITH OBJECT oBtn := TGlassBtn():New( ::oBV_BarraFact )
+         :SetBounds( 10 + ( aBtn:__enumIndex() - 1 ) * 104, 3, 100, 40 )
+         :cText := aBtn[ 1 ]
+         :lMultiLine := .T.
+         :nAlign := alLEFT
+         :nAlignMarginLeft := IIF( aBtn:__enumIndex() == 1, 10, 4 )
+         :nAlignMarginTop := 3
+         :nAlignMarginBottom := 3
+         :lParentFont := .F.
+         :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
+         :nClrPane := 0x55AFB7
+         :nClrText := clBlack
+         :nClrGlow := clWhite
+         :nClrOuterBorder := 0xCAE1E3
+         :nClrInnerBorder := 0x367B81
+         IF aBtn[ 3 ] != NIL
+            :cBalloon      := aBtn[ 3 ]:cBalloon
+            :cTooltipTitle := aBtn[ 3 ]:cTooltipTitle
+         ELSE
+            :cBalloon      := "Copiar folio, UUID o RFC, complemento de pago, estatus de cancelación y más"
+            :cTooltipTitle := "Más opciones"
+         ENDIF
+         :OnClick := aBtn[ 2 ]
+         :Create()
+      END
+      IF aBtn[ 3 ] != NIL
+         aBtn[ 3 ]:Hide()
+      ENDIF
+   NEXT
+
+   // Orden: oBevel60, la barra y despues lo demas (lista, divisor, panel).
+   aControles := AClone( ::oFolderPage8:aControls )
+   FOR EACH oCtl IN aControles
+      IF !( oCtl == ::oBevel60 ) .AND. !( oCtl == ::oBV_BarraFact )
+         ::oFolderPage8:RemoveControl( oCtl )
+         ::oFolderPage8:InsertControl( oCtl )
+      ENDIF
+   NEXT
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
+// Mas opciones: el menu del clic derecho debajo del boton.
+//------------------------------------------------------------------------------
+METHOD BtnMasFacturasClick( oBtn ) CLASS TFormFacturaSIA
+
+   LOCAL oDS := ::DatasetActivo()
+
+   IF ! oDS:lOpen .OR. oDS:RecCount() == 0 .OR. oDS:Eof()
+      AvisoGrande( "Seleccione una factura.", "Más opciones" )
+      RETURN Nil
+   ENDIF
+
+   oBtn:ShowPopupMenu( ::oPM_BrowseMain, 0, oBtn:nHeight )
+
+RETURN Nil
+
+//------------------------------------------------------------------------------
 METHOD BtnObservacionesClick( oSender ) CLASS TFormFacturaSIA
   LOCAL cNotas,cSQLQuery
 
@@ -8839,6 +8939,18 @@ METHOD GrabarVentasDeSIA() CLASS TFormFacturaSIA
          ::oSQLHistorico:mun_cliente:= ::oSQLClientes:municipio
          ::oSQLHistorico:edo_cliente:= ::oSQLClientes:estado
       ENDIF
+      // Candado (24-dic-2026: la NC B00048125 se grabo sobre el renglon de la
+      // B00047913 timbrada). Un registro nuevo no trae UUID; si lo trae, lo que
+      // hay en memoria es un CFDI que ya existe y el Update lo sobrescribiria.
+      IF ! Empty( SIA_Txt( ::oSQLHistorico:uuid ) )
+         AvisoGrande( "NO SE GRABÓ EL ENCABEZADO." + CRLF + CRLF + ;
+                  "El registro en memoria ya no es el comprobante nuevo: es el CFDI timbrado " + ;
+                  "con UUID " + SIA_Txt( ::oSQLHistorico:uuid ) + "." + CRLF + ;
+                  "Para no sobrescribirlo no se grabó nada." + CRLF + CRLF + ;
+                  "Cierre la captura y vuelva a empezar.", "Facturación" )
+         ::oSQLHistorico:Cancel()
+         RETURN .F.
+      ENDIF
       ::oSQLHistorico:Update()
    ENDIF
    IF ::lAddOther
@@ -9269,6 +9381,15 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSIA
       // (CalculaTotal, importar articulos a la NC); con los valores viejos en
       // memoria el Update se rechazaba ("fields have changed after the Edit").
       ::oSQLHistorico:RefreshCurrent()
+      // Candado: el encabezado de un CFDI timbrado no se modifica desde la
+      // captura (24-dic-2026, B00048125 sobre B00047913).
+      IF ! Empty( SIA_Txt( ::oSQLHistorico:uuid ) )
+         AvisoGrande( "NO SE GRABÓ EL ENCABEZADO." + CRLF + CRLF + ;
+                  "El registro " + SIA_Txt( ::oSQLHistorico:folio_factura ) + " ya está timbrado " + ;
+                  "(UUID " + SIA_Txt( ::oSQLHistorico:uuid ) + ") y no se modifica." + CRLF + CRLF + ;
+                  "Cierre la captura y vuelva a abrir la factura.", "Facturación" )
+         RETURN .F.
+      ENDIF
       ::oSQLHistorico:Edit()
       ::oSQLHistorico:TIPO_CFDI:= "Normal"
       ::oSQLHistorico:ESTATUS:= "P"
@@ -10416,8 +10537,14 @@ METHOD TF_BrowsesChange( oSender, nIndex, nFromTab ) CLASS TFormFacturaSIA
   // desde la cobranza actuaria sobre la factura de la pestana 1, que no se ve.
   IF nIndex==3
      ::oBevel60:Hide()
+     IF ::oBV_BarraFact != NIL
+        ::oBV_BarraFact:Hide()
+     ENDIF
   ELSE
      ::oBevel60:Show()
+     IF ::oBV_BarraFact != NIL
+        ::oBV_BarraFact:Show()
+     ENDIF
   ENDIF
 
   IF nIndex==1
