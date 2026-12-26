@@ -194,7 +194,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
       :SetBounds( 0, 0, 1419, 34 )
       :nAlign := alTOP
       :nAnchors := akTOPLEFTRIGHT
-      :nClrPane := 0xC9DACA
+      :nClrPane := 0xD8E9EC
       :nBorderStyle := bvNONE
       :nClrPaneEnd := 0xB7F0FF
       :Create()
@@ -1179,7 +1179,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
          WITH OBJECT ::oSplitter1 := TSplitter():New( ::oFolderPage8 )
             :SetBounds( 1127, 0, 2, 716 )
             :nAlign := alLEFT
-            :nClrPane := 0x91B08E
+            :nClrPane := 0x99A8AC
             :nBorderStyle := bvNONE
             :Create()
          END
@@ -1230,7 +1230,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
             WITH OBJECT ::oBV_UUIDMain := TBevel():New( ::oBV_Detalle )
                :SetBounds( 0, 555, 286, 157 )
                :nAlign := alBOTTOM
-               :nClrPane := 0xC5DAC2
+               :nClrPane := 0xD8E9EC
                :nGradient := grVERTICAL
                :nBorderStyle := bvNONE
                :nClrPaneEnd := 0xBFF2FF
@@ -1646,7 +1646,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
             WITH OBJECT ::oBevel107 := TBevel():New( ::oBevel184 )
                :SetBounds( 0, 0, 120, 695 )
                :nAlign := alLEFT
-               :nClrPane := 0xE8F1E7
+               :nClrPane := 0xD8E9EC
                :nBorderStyle := bvNONE
                :Create()
             END
@@ -2597,7 +2597,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                            :nAlign := alLEFT
                            :nClrPane := 0xF0FCFF
                            :nBorderStyle := bvNONE
-                           :nClrPaneEnd := 0xE6EEE3
+                           :nClrPaneEnd := 0xD8E9EC
                            :Create()
                         END
 
@@ -2605,9 +2605,9 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                               :SetBounds( 0, 0, 96, 169 )
                               :nAlign := alLEFT
                               :nAlignMarginRight := 5
-                              :nClrPane := 0xE8F1E7
+                              :nClrPane := 0xEAF3F5
                               :nBorderStyle := bvNONE
-                              :nClrPaneEnd := 0xE6EEE3
+                              :nClrPaneEnd := 0xD8E9EC
                               :Create()
                            END
 
@@ -2678,7 +2678,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                               :lTransparent := .T.
                               :nGradient := grVERTICAL
                               :nBorderStyle := bvFLAT
-                              :nClrPaneEnd := 0xE6EEE3
+                              :nClrPaneEnd := 0xD8E9EC
                               :Create()
                            END
 
@@ -2766,9 +2766,9 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                               :SetBounds( 325, 0, 116, 169 )
                               :nAlign := alLEFT
                               :nAlignMarginRight := 5
-                              :nClrPane := 0xE8F1E7
+                              :nClrPane := 0xEAF3F5
                               :nBorderStyle := bvNONE
-                              :nClrPaneEnd := 0xE6EEE3
+                              :nClrPaneEnd := 0xD8E9EC
                               :Create()
                            END
 
@@ -2815,7 +2815,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                               :lTransparent := .T.
                               :nGradient := grVERTICAL
                               :nBorderStyle := bvFLAT
-                              :nClrPaneEnd := 0xE6EEE3
+                              :nClrPaneEnd := 0xD8E9EC
                               :Create()
                            END
 
@@ -2939,7 +2939,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                            :nAlign := alCLIENT
                            :nClrPane := 0xF0FCFF
                            :nBorderStyle := bvNONE
-                           :nClrPaneEnd := 0xE6EEE3
+                           :nClrPaneEnd := 0xD8E9EC
                            :Create()
                         END
 
@@ -3000,7 +3000,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                            :nAlign := alCLIENT
                            :nClrPane := 0xCCF4FF
                            :nBorderStyle := bvNONE
-                           :nClrPaneEnd := 0xE6EEE3
+                           :nClrPaneEnd := 0xD8E9EC
                            :Create()
                         END
 
@@ -3029,7 +3029,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                     :nAlignMarginRight := 5
                                     :nAnchors := akLEFT
                                     :nClrText := clBlack
-                                    :nClrPane := 0xE8F1E7
+                                    :nClrPane := 0xEAF3F5
                                     :lTransparent := .F.
                                     :nAlignment := taRIGHT
                                     :nVAlignment := vaCENTER
@@ -3122,9 +3122,9 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                  :SetBounds( 0, 31, 96, 138 )
                                  :nAlign := alLEFT
                                  :nAlignMarginRight := 5
-                                 :nClrPane := 0xE8F1E7
+                                 :nClrPane := 0xEAF3F5
                                  :nBorderStyle := bvNONE
-                                 :nClrPaneEnd := 0xE6EEE3
+                                 :nClrPaneEnd := 0xD8E9EC
                                  :Create()
                               END
 
@@ -3186,7 +3186,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                  :lTransparent := .T.
                                  :nGradient := grVERTICAL
                                  :nBorderStyle := bvNONE
-                                 :nClrPaneEnd := 0xE6EEE3
+                                 :nClrPaneEnd := 0xD8E9EC
                                  :Create()
                               END
 
@@ -3254,9 +3254,9 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                  :SetBounds( 226, 31, 96, 138 )
                                  :nAlign := alLEFT
                                  :nAlignMarginRight := 5
-                                 :nClrPane := 0xE8F1E7
+                                 :nClrPane := 0xEAF3F5
                                  :nBorderStyle := bvNONE
-                                 :nClrPaneEnd := 0xE6EEE3
+                                 :nClrPaneEnd := 0xD8E9EC
                                  :Create()
                               END
 
@@ -3316,7 +3316,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                  :lTransparent := .T.
                                  :nGradient := grVERTICAL
                                  :nBorderStyle := bvNONE
-                                 :nClrPaneEnd := 0xE6EEE3
+                                 :nClrPaneEnd := 0xD8E9EC
                                  :Create()
                               END
 
@@ -3399,7 +3399,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                                  :lTransparent := .T.
                                  :nGradient := grVERTICAL
                                  :nBorderStyle := bvNONE
-                                 :nClrPaneEnd := 0xE6EEE3
+                                 :nClrPaneEnd := 0xD8E9EC
                                  :Create()
                               END
 
@@ -3949,7 +3949,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
             :nClrPane := 0xF8F8F8
             :nGradient := grHORIZONTAL
             :nBorderStyle := bvNONE
-            :nClrPaneEnd := 0xB8D0B3
+            :nClrPaneEnd := 0xD8E9EC
             :Create()
          END
 
@@ -3982,7 +3982,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                   WITH OBJECT ::oBevel84 := TBevel():New( ::oBevel46 )
                      :SetBounds( 0, 0, 100, 460 )
                      :nAlign := alLEFT
-                     :nClrPane := 0xE8F1E7
+                     :nClrPane := 0xD8E9EC
                      :nBorderStyle := bvNONE
                      :Create()
                   END
@@ -4549,7 +4549,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                WITH OBJECT ::oBevel47 := TBevel():New( ::oBevel45 )
                   :SetBounds( 0, 460, 400, 88 )
                   :nAlign := alTOP
-                  :nClrPane := 0xE8F1E7
+                  :nClrPane := 0xD8E9EC
                   :nBorderStyle := bvNONE
                   :Create()
                END
@@ -4637,7 +4637,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
             WITH OBJECT ::oBevel50 := TBevel():New( ::oBevel21 )
                :SetBounds( 400, 642, 1019, 74 )
                :nAlign := alBOTTOM
-               :nClrPane := 0xDCEADB
+               :nClrPane := 0xD8E9EC
                :nBorderStyle := bvNONE
                :nClrPaneEnd := 0xB9F1FF
                :Create()

@@ -1294,7 +1294,7 @@ METHOD AddFactura(cTipoDeFactura) CLASS TFormFacturasOG
       cTipoDeFactura:= "Ingreso"
    ENDIF
 
-   ::oBevel47:nClrPane:= 0xD2E8DF
+   ::oBevel47:nClrPane:= 0xD8E9EC
    ::oLabel319:nClrText:= clWindowText
    ::oBevel47:Refresh(.T.)
 
@@ -1902,7 +1902,7 @@ METHOD AddFacturaGlobal( oSender ) CLASS TFormFacturasOG
   LOCAL nn,aCajas,nLenCajas,cSQLQuery,cID_Caja,aID_Cliente,cIniFile,cPeriocidad,aFormasPago,cFieldName
   LOCAL oSQLPublico
 
-  ::oBevel47:nClrPane:= 0xD2E8DF
+  ::oBevel47:nClrPane:= 0xD8E9EC
   ::oTimerCount:Stop()
 
   ::oChkFacturarPorLote:lEnabled:= .T.
@@ -2079,7 +2079,7 @@ METHOD FacturaGlobalAutho(cConSin) CLASS TFormFacturasOG
 
 
   ::oBtnOkFacturaGlobal:lEnabled:= .T.
-  ::oBevel47:nClrPane:= 0xD2E8DF
+  ::oBevel47:nClrPane:= 0xD8E9EC
   ::oTimerCount:Stop()
 
   ::oChkFacturarPorLote:lEnabled:= .T.
