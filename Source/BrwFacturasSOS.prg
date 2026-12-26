@@ -7201,6 +7201,9 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaSOS
          ::oSQLHistorico:dias_credito    := 0
          ::oSQLHistorico:id_vendedor     := ""
          ::oSQLHistorico:iva_porciento   := ::oED_IVA:Value
+         IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+            RETURN .F.
+         ENDIF
          ::oSQLHistorico:Update()
       ENDIF
    ENDIF
@@ -9033,6 +9036,9 @@ METHOD ImportarDetalleClinica( oSender ) CLASS TFormFacturaSOS
       ::oSQLHistorico:dias_credito := 0
       ::oSQLHistorico:id_vendedor  := ""
       ::oSQLHistorico:iva_porciento:= ::oED_IVA:Value
+      IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+         RETURN .F.
+      ENDIF
       ::oSQLHistorico:Update()
       nRecFactura:=  ::oSQLHistorico:Recno()
       ::oSQLHistorico:Refresh()

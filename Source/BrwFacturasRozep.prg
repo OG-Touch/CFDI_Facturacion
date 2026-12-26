@@ -6293,6 +6293,9 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturaRozep
       IF !Empty( ::oNE_NombreCliente:Value )
          ::oSQLHistorico:nom_cliente:= ::oNE_NombreCliente:Value
       ENDIF
+      IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+         RETURN .F.
+      ENDIF
       IF !::oSQLHistorico:Update()
          AvisoGrande( "No fue posible grabar la factura " + AllTrim( ::oSQLHistorico:folio_factura ) + "." + CRLF + ;
                   "La factura sigue abierta: revise y vuelva a dar Aceptar.", "CFDI 4.0" )
@@ -6911,6 +6914,9 @@ METHOD BtnImportarPedidosClick( oSender ) CLASS TFormFacturaRozep
           // despues del Update() el dataset puede quedar en otro registro.
           cFolioFactura:= AllTrim( ::oSQLHistorico:folio_factura )
           dFechaFactura:= ::oSQLHistorico:fecha_factura
+          IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+             RETURN .F.
+          ENDIF
           IF !::oSQLHistorico:Update()
              Wait_Off()
              AvisoGrande( "No fue posible crear el encabezado de la factura " + cFolioFactura + "." + CRLF + ;

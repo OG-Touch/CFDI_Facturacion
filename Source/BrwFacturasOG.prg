@@ -11478,6 +11478,9 @@ METHOD BtnCapturaClick( oSender ) CLASS TFormFacturasOG
             ::oSQLHistorico:mun_cliente:= ::oSQLClientes:municipio
             ::oSQLHistorico:edo_cliente:= ::oSQLClientes:estado
          ENDIF
+         IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+            RETURN .F.
+         ENDIF
          ::oSQLHistorico:Update()
       ENDIF
    ENDIF
@@ -11844,6 +11847,9 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturasOG
       ::oSQLHistorico:mun_cliente   := IF(::oSQLClientes:municipio!=NIL,AllTrim(::oSQLClientes:municipio),"..")
       ::oSQLHistorico:edo_cliente   := IF(::oSQLClientes:estado!=NIL,::oSQLClientes:estado,"..")
       ::oSQLHistorico:pais_cliente  := IF(::oSQLClientes:pais!=NIL,::oSQLClientes:pais,"..")
+      IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+         RETURN .F.
+      ENDIF
       ::oSQLHistorico:Update()
    ELSEIF ! Empty( ::oSQLHistorico:folio_factura )
       // Factura nueva (captura manual): el encabezado se creo sin forma/metodo de
@@ -12014,6 +12020,9 @@ METHOD ActualizaMesasTouch() CLASS TFormFacturasOG
          ::CalculaTotal( .T. )
       ENDIF
       IF ::oSQLHistorico:lOnEdit()
+         IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+            RETURN .F.
+         ENDIF
          ::oSQLHistorico:Update()
       ENDIF
       ::oGB_Aceptar:lEnabled:= .T.
@@ -12944,6 +12953,9 @@ METHOD GrabarConsumoOGTouch() CLASS TFormFacturasOG
          ::oSQLHistorico:mun_cliente:= ::oSQLClientes:municipio
          ::oSQLHistorico:edo_cliente:= ::oSQLClientes:estado
       ENDIF
+      IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+         RETURN .F.
+      ENDIF
       ::oSQLHistorico:Update()
       ::nRecnoHistorico:= ::oSQLHistorico:Recno()
       ::oSQLHistorico:RefreshCurrent()
@@ -13113,6 +13125,9 @@ METHOD GrabarDetalleTouch(oSQLDetalleCafe,nCuantos) CLASS TFormFacturasOG
          ::oSQLHistorico:loc_cliente:= ::oSQLClientes:localidad
          ::oSQLHistorico:mun_cliente:= ::oSQLClientes:municipio
          ::oSQLHistorico:edo_cliente:= ::oSQLClientes:estado
+      ENDIF
+      IF ! CandadoUUID( ::oSQLHistorico )   // no grabar sobre un CFDI timbrado (NC B00048125, 24-dic-2026)
+         RETURN .F.
       ENDIF
       ::oSQLHistorico:Update()
       ::nRecnoHistorico:= ::oSQLHistorico:Recno()

@@ -323,3 +323,34 @@ FUNCTION Numero2String(nNumber,nDecimal)
   cNumber:= StrTran(cNumber, ',' )
 
   RETURN cNumber
+
+/*-----------------------------------------------------------------------------------------------*/
+// Candado antes de grabar el encabezado capturado (facturas_historico).
+// .T. = se puede grabar. .F. = el registro en memoria trae UUID (CFDI timbrado):
+// se deshace el AddNew/Edit, se avisa y no se graba nada. 24-dic-2026: la NC
+// B00048125 se grabo sobre la factura timbrada B00047913 (Facturas SIA).
+/*-----------------------------------------------------------------------------------------------*/
+FUNCTION CandadoUUID( oDS )
+/*-----------------------------------------------------------------------------------------------*/
+  LOCAL xUUID, xFolio
+
+  TRY
+     xUUID  := oDS:uuid
+     xFolio := oDS:folio_factura
+  CATCH
+     RETURN .T.
+  END TRY
+  IF ! HB_ISCHAR( xUUID ) .OR. Empty( AllTrim( xUUID ) )
+     RETURN .T.
+  ENDIF
+  IF oDS:lOnAppend() .OR. oDS:lOnEdit()
+     oDS:Cancel()
+  ENDIF
+  AvisoGrande( "NO SE GRAB" + Chr(211) + " EL ENCABEZADO." + CRLF + CRLF + ;
+               "El registro en memoria es el CFDI timbrado " + ;
+               IIF( HB_ISCHAR( xFolio ), AllTrim( xFolio ), "" ) + CRLF + ;
+               "(UUID " + AllTrim( xUUID ) + ")." + CRLF + ;
+               "Para no sobrescribirlo no se grab" + Chr(243) + " nada." + CRLF + CRLF + ;
+               "Cierre la captura y vuelva a empezar.", "Facturaci" + Chr(243) + "n" )
+
+RETURN .F.
