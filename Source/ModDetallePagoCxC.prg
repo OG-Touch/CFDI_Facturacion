@@ -163,10 +163,14 @@ METHOD FormInitialize( oSender ) CLASS TFormDetallePagoCxC
      "AND c.id_cliente = a.id_cliente " + ;
      "AND c.tipo_movimiento = 'CARGO' " + ;
      "AND ( " + ;
+     "      ( COALESCE(a.id_fila_relacionada,0) > 0 AND c.id_fila = a.id_fila_relacionada ) " + ;
+     "      OR " + ;
+     "      ( COALESCE(a.id_fila_relacionada,0) = 0 AND ( " + ;
      "      ( a.uuid IS NOT NULL AND a.uuid <> '' AND c.uuid = a.uuid ) " + ;
      "      OR " + ;
      "      ( ( a.uuid IS NULL OR a.uuid = '' ) " + ;
      "        AND c.folio_factura = a.folio_factura ) " + ;
+     "      ) ) " + ;
      "    ) " + ;
      "WHERE a.id_empresa = ? " + ;
      "AND a.id_pago = ? " + ;
