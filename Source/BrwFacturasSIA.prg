@@ -11511,6 +11511,7 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    LOCAL aLineas, cTipo, cFolioRel, cUUID, cEtiqueta, cValor, cRel
    LOCAL nImporte, nTotal := 0, nMax, nVistos := 0, lUUID
    LOCAL cTitulo := "Documentos relacionados de " + SIA_Txt( oDS:folio_factura )
+   LOCAL aAfecta := {}, cEst, nSaldoCxC
 
    cTipo := Upper( SIA_Txt( oDS:tipo_comprobante ) )
 
@@ -11524,8 +11525,23 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
                    hb_ValToStr( AppData:oMySQLMain:cLastError ), cTitulo )
       RETURN NIL
    ENDIF
-   IF Len( aRel ) == 0
-      InfoGrande( "Este comprobante no tiene documentos relacionados.", cTitulo )
+   // Al reves: NC, REP y sustituciones que relacionan a ESTE comprobante (su UUID).
+   IF ! Empty( SIA_Txt( oDS:uuid ) )
+      aAfecta := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+                    "SELECT d.folio_factura, d.tipo_relacion_cfdi, d.num_parcialidad, d.importe_pago, " + ;
+                    "d.importe_aplicado_cxc, h.tipo_comprobante, h.estatus, h.fecha_factura, h.total " + ;
+                    "FROM det_complemento_pagos d JOIN facturas_historico h " + ;
+                    "ON h.id_empresa=d.id_empresa AND h.folio_factura=d.folio_factura " + ;
+                    "WHERE d.id_empresa=? AND d.uuid=? AND d.folio_factura<>? " + ;
+                    "ORDER BY h.fecha_factura, d.folio_factura", ;
+                    oDS:id_empresa, SIA_Txt( oDS:uuid ), oDS:folio_factura ) )
+      IF ! HB_ISARRAY( aAfecta )
+         aAfecta := {}
+      ENDIF
+   ENDIF
+   IF Len( aRel ) == 0 .AND. Len( aAfecta ) == 0
+      InfoGrande( "Este comprobante no tiene documentos relacionados" + CRLF + ;
+                  "y ninguna nota de cr" + Chr(233) + "dito, complemento de pago o sustituci" + Chr(243) + "n lo relaciona.", cTitulo )
       RETURN NIL
    ENDIF
 
@@ -11552,9 +11568,11 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    ENDIF
 
    aLineas := { { "Cliente", SIA_Txt( oDS:nom_cliente ), "V" }, ;
-                { "Total del comprobante", SIA_Num( oDS:total ) }, ;
-                { "Documentos relacionados", hb_NToS( Len( hDistintos ) ) }, ;
-                "" }
+                { "Total del comprobante", SIA_Num( oDS:total ) } }
+   IF Len( aRel ) > 0
+      AAdd( aLineas, { "Documentos relacionados", hb_NToS( Len( hDistintos ) ) } )
+   ENDIF
+   AAdd( aLineas, "" )
 
    // Renglones de 27 pixeles: los que caben en el monitor (ver ConfCabeTexto).
    nMax  := Max( 5, Int( ( Screen:nHeight - 244 ) / 27 ) - 7 )
@@ -11608,6 +11626,71 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    IF nTotal > 0
       AAdd( aLineas, "" )
       AAdd( aLineas, { "Suma", nTotal, .T. } )
+   ENDIF
+
+   // Documentos que afectan a este comprobante (NC, REP, sustitucion).
+   IF Len( aAfecta ) > 0
+      IF Len( aRel ) > 0
+         AAdd( aLineas, "" )
+      ENDIF
+      AAdd( aLineas, "Lo relacionan (" + hb_NToS( Len( aAfecta ) ) + "):" )
+      FOR EACH hRel IN aAfecta
+         IF nVistos >= nMax
+            LOOP
+         ENDIF
+         nVistos++
+         cRel := SIA_Txt( hRel[ "tipo_relacion_cfdi" ] )
+         DO CASE
+         CASE Upper( SIA_Txt( hRel[ "tipo_comprobante" ] ) ) == "P"
+            cRel := "Pago, parc. " + hb_NToS( Int( SIA_Num( hRel[ "num_parcialidad" ] ) ) )
+            nImporte := SIA_Num( hRel[ "importe_pago" ] )
+         OTHERWISE
+            DO CASE
+            CASE cRel == "01" ; cRel := "Nota de cr" + Chr(233) + "dito"
+            CASE cRel == "02" ; cRel := "Nota de d" + Chr(233) + "bito"
+            CASE cRel == "03" ; cRel := "Devoluci" + Chr(243) + "n"
+            CASE cRel == "04" ; cRel := "Sustituci" + Chr(243) + "n"
+            CASE cRel == "07" ; cRel := "Anticipo"
+            CASE ! Empty( cRel ) ; cRel := "Relaci" + Chr(243) + "n " + cRel
+            ENDCASE
+            nImporte := SIA_Num( hRel[ "importe_aplicado_cxc" ] )
+            IF nImporte == 0
+               nImporte := SIA_Num( hRel[ "importe_pago" ] )
+            ENDIF
+            IF nImporte == 0
+               nImporte := SIA_Num( hRel[ "total" ] )
+            ENDIF
+         ENDCASE
+         cEst := Upper( SIA_Txt( hRel[ "estatus" ] ) )
+         DO CASE
+         CASE cEst == "T" ; cEst := ""
+         CASE cEst == "X" .OR. cEst == "C" ; cEst := "  CANCELADA"
+         CASE cEst == "P" ; cEst := "  SIN TIMBRAR"
+         CASE cEst == "D" ; cEst := "  DESCARTADA"
+         CASE ! Empty( cEst ) ; cEst := "  (" + cEst + ")"
+         ENDCASE
+         cEtiqueta := SIA_Txt( hRel[ "folio_factura" ] ) + "  " + cRel
+         cValor := IIF( nImporte > 0, AllTrim( Transform( nImporte, "999,999,999.99" ) ), "" )
+         IF HB_ISDATE( hRel[ "fecha_factura" ] )
+            cValor += IIF( Empty( cValor ), "", "  " ) + DToC( hRel[ "fecha_factura" ] )
+         ENDIF
+         AAdd( aLineas, { cEtiqueta, cValor + cEst, "V" } )
+      NEXT
+      IF nVistos >= nMax
+         AAdd( aLineas, "(Hay m" + Chr(225) + "s; no caben en la pantalla.)" )
+      ENDIF
+   ENDIF
+
+   // Saldo en Cuentas por Cobrar (factura PPD con cargo).
+   IF ! Empty( SIA_Txt( oDS:uuid ) )
+      nSaldoCxC := AppData:oMySQLMain:QueryValue( AppData:oMySQLMain:BuildSQLSt( ;
+                      "SELECT saldo_documento FROM mov_clientes_detalle WHERE id_empresa=? AND uuid=? " + ;
+                      "AND tipo_movimiento='CARGO' AND COALESCE(estatus,'')<>'CANCELADO' ORDER BY id_fila DESC LIMIT 1", ;
+                      oDS:id_empresa, SIA_Txt( oDS:uuid ) ) )
+      IF nSaldoCxC != NIL
+         AAdd( aLineas, "" )
+         AAdd( aLineas, { "Saldo en Cuentas por Cobrar", SIA_Num( nSaldoCxC ), .T. } )
+      ENDIF
    ENDIF
 
    ResultadoAccion( cTitulo, aLineas )
