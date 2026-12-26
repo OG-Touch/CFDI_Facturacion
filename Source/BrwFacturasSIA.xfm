@@ -417,12 +417,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSIA
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Ejecutar filtro con el rango de fecha inicial y fecha final"
                :cTooltipTitle := "Obtener  facturas"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
                :oBitmaps := "Config_24"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnEjecutarClick"
                :Create()
             END

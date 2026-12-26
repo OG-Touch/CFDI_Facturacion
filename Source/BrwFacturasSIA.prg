@@ -528,6 +528,8 @@ CLASS TFormFacturaSIA FROM TForm
    DATA cUUIDConsultar INIT ""
    DATA oCobranzaPPD                   // ModCobranzaPPD.prg, pestana 3 con CxC
    DATA lCobranzaPPD INIT .F.          // .T. mientras la pestana 3 muestra la cobranza
+   DATA lLocalizando INIT .F.          // IrAFactura recarga Ultimas facturas sin mostrarla
+   DATA lRefrescarFiltro INIT .F.      // un proceso de Facturas filtradas: refrescar su renglon
    DATA lHistoricoPorFechas INIT .T.   // .T. si oSQLHistorico se cargo con las fechas de la barra (Ejecutar)
 
    DATA cIdItemNC       INIT ""
@@ -2586,7 +2588,16 @@ METHOD FacturaEnHistorico() CLASS TFormFacturaSIA
       RETURN .F.
    ENDIF
 
-RETURN ::IrAFactura( AllTrim( hb_ValToStr( oFact:folio_factura ) ), oFact:fecha_factura )
+   IF ! ::IrAFactura( AllTrim( hb_ValToStr( oFact:folio_factura ) ), oFact:fecha_factura )
+      RETURN .F.
+   ENDIF
+   // El proceso corre sobre ::oSQLHistorico; el renglon de Facturas filtradas se
+   // refresca al terminar (siguiente vuelta del timer).
+   IF ::oTF_Browses:nIndex == 2
+      ::lRefrescarFiltro := .T.
+   ENDIF
+
+RETURN .T.
 
 //------------------------------------------------------------------------------
 // Posiciona la pestana 1 (Ultimas facturas) en el folio y fecha indicados:
@@ -2608,7 +2619,10 @@ METHOD IrAFactura( cFolio, dFecha ) CLASS TFormFacturaSIA
 
    // Desde la cobranza PPD la factura se localiza en la pestana 1 sin mostrarla:
    // el usuario se queda en la cobranza y la accion trabaja sobre ::oSQLHistorico.
-   lCobranza := ::lCobranzaPPD .AND. ::oTF_Browses:nIndex == 3
+   // Desde Facturas filtradas tambien sin cambiar de pestana (MOEL 25-dic-2026:
+   // el salto a Ultimas facturas y de regreso confundia): la factura se localiza
+   // en ::oSQLHistorico en segundo plano y el proceso corre sobre ella.
+   lCobranza := ( ::lCobranzaPPD .AND. ::oTF_Browses:nIndex == 3 ) .OR. ::oTF_Browses:nIndex == 2
    IF ! lCobranza .AND. ::oTF_Browses:nIndex != 1
       ::oTF_Browses:nIndex := 1
    ENDIF
@@ -2627,7 +2641,9 @@ METHOD IrAFactura( cFolio, dFecha ) CLASS TFormFacturaSIA
    IF ! lEncontrado
       ::oED_FechaUnoFiltro:Value := dFecha
       ::oED_FechaDosFiltro:Value := dFecha
+      ::lLocalizando := lCobranza
       ::oBtnEjecutar:Click()
+      ::lLocalizando := .F.
       IF ::oSQLHistorico:lOpen
          lEncontrado := ::BuscarEnHistorico( cFolio, dFecha )
       ENDIF
@@ -3338,6 +3354,19 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturaSIA
    // Se vuelve a encender al grabar o cancelar la captura.
    IF ::oFolderPage2:lEnabled .OR. ::oSQLHistorico:lOnAppend() .OR. ::oSQLHistorico:lOnEdit()
       RETURN NIL
+   ENDIF
+
+   // Termino un proceso lanzado desde Facturas filtradas (FacturaEnHistorico):
+   // su renglon muestra el estado nuevo (timbrada, cancelada, cliente, fecha...).
+   IF ::lRefrescarFiltro
+      ::lRefrescarFiltro := .F.
+      IF ::oTF_Browses:nIndex == 2 .AND. ::oSQLFiltro:lOpen .AND. ::oSQLFiltro:RecCount() > 0
+         TRY
+            ::oSQLFiltro:RefreshCurrent()
+            ::oBrwFacturasFiltro:RefreshCurrent()
+         CATCH
+         END TRY
+      ENDIF
    ENDIF
 
    IF ! PingSesionBD()
@@ -5645,15 +5674,19 @@ METHOD BtnEjecutarClick( oSender ) CLASS TFormFacturaSIA
    Application:lBusy:= .F.
    // El filtro por fechas llena "Ultimas facturas": si se estaba en otra
    // pestana (p. ej. Facturas filtradas), se regresa a ella (2026-12-14).
-   IF ::oTF_Browses:nIndex == 2   // no desde Cobranza PPD (FacturaEnHistorico)
+   // Localizando una factura en segundo plano (IrAFactura desde Facturas
+   // filtradas o Cobranza PPD): no se cambia de pestana ni de foco.
+   IF ::oTF_Browses:nIndex == 2 .AND. ! ::lLocalizando   // no desde Cobranza PPD (FacturaEnHistorico)
       ::oTF_Browses:nIndex := 1
       ::TF_BrowsesChange( ::oTF_Browses, 1, 2 )
    ENDIF
    ::oBtnEjecutar:Cargo:= NIL
    ::oBrwDetalleMain:oFooter:oFont:= TFont():Create( "Consolas",10, 1, 580 )
    ::oBrwFacturasMod:GoBottom()
-   ::oBrwFacturasMod:PostMsg( WM_SETFOCUS )
-   ::oBrwFacturasMod:SetFocus(.T.)
+   IF ! ::lLocalizando
+      ::oBrwFacturasMod:PostMsg( WM_SETFOCUS )
+      ::oBrwFacturasMod:SetFocus(.T.)
+   ENDIF
    ::oBevel1:Enable()
    ::oToolBar:Enable()
 
@@ -6422,15 +6455,25 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
    LOCAL cAvisoNC     := ""
    LOCAL aConceptos   := {}
    LOCAL nPrevias     := 0
+   LOCAL lImportePago := .F.
 
    HB_SYMBOL_UNUSED( oSender )
+
+   // Desde la lista: la factura seleccionada en la pestana activa. Antes tomaba
+   // siempre la de Ultimas facturas aunque se estuviera en Facturas filtradas
+   // (MOEL 25-dic-2026: B00046740 seleccionada, abrio los de B00048114).
+   // En captura (pestana 2) se queda con el registro de la captura.
+   IF ! ::oFolderPage2:lEnabled .AND. ! ::FacturaEnHistorico()
+      RETURN NIL
+   ENDIF
 
    IF ::oSQLHistorico:RecCount() == 0
       RETURN NIL
    ENDIF
 
    lNotaCredito  := SIA_Txt( ::oSQLHistorico:tipo_comprobante ) == "E"
-   lSoloConsulta := lNotaCredito .AND. ! Empty( SIA_Txt( ::oSQLHistorico:uuid ) )
+   // CFDI timbrado (factura, NC o REP): sus relaciones ya van en el XML; solo consulta.
+   lSoloConsulta := ! Empty( SIA_Txt( ::oSQLHistorico:uuid ) )
 
    // Evitar conservar datos de una edición anterior.
    AppData:oMemDSPagos := NIL
@@ -6574,12 +6617,32 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturaSIA
                ENDIF
             ENDIF
 
+            // Solo consulta (CFDI timbrado): el REP no usa importe_aplicado_cxc (va en
+            // cero) y la columna Importe salia en 0.00; se muestra lo pagado. No se
+            // graba: en consulta la ventana no regraba det_complemento_pagos.
+            IF lSoloConsulta .AND. :oSQLDoctosDR:FieldPos( "importe_aplicado_cxc" ) > 0 .AND. ;
+               :oSQLDoctosDR:FieldPos( "importe_pago" ) > 0
+               IF SIA_Num( :oSQLDoctosDR:FieldGet( :oSQLDoctosDR:FieldPos( "importe_aplicado_cxc" ) ) ) == 0 .AND. ;
+                  SIA_Num( :oSQLDoctosDR:FieldGet( :oSQLDoctosDR:FieldPos( "importe_pago" ) ) ) > 0
+                  :oSQLDoctosDR:FieldPut( :oSQLDoctosDR:FieldPos( "importe_aplicado_cxc" ), ;
+                     SIA_Num( :oSQLDoctosDR:FieldGet( :oSQLDoctosDR:FieldPos( "importe_pago" ) ) ) )
+                  lImportePago := .T.
+               ENDIF
+            ENDIF
+
             :oSQLDoctosDR:Update()
             oSQLPagos:Skip()
 
          ENDDO
 
          :oSQLDoctosDR:GoTop()
+
+         IF lImportePago
+            TRY
+               :oBrwDRs:aCols[ 3 ]:cHeader := "Importe pagado"
+            CATCH
+            END TRY
+         ENDIF
 
       ENDIF
       // --------------------------------------------------------------
@@ -8309,51 +8372,51 @@ METHOD CrearBarraFacturas() CLASS TFormFacturaSIA
 
    LOCAL aBotones, aBtn, oBtn, aControles, oCtl
 
+   // Icono de cada boton: el que tenia el boton de icono original (oculto);
+   // "Mas opciones" no tenia, lleva el de configuracion.
    aBotones := { ;
-      { e"Documentos\rrelacionados", {| o | ::BtnDoctosClick( o ) },         ::oBtnDoctos }, ;
-      { e"Filtrar\rfacturas",        {| o | ::BtnFilterFacturasClick( o ) }, ::oBtnFilterFacturas }, ;
-      { e"Editar\rcliente",          {| o | ::BtnEditDomicilioClick( o ) },  ::oBtnEditDomicilio }, ;
-      { e"Actualizar\rdesde XML",    {| o | ::BtnXML2SQLClick( o ) },        ::oBtnXML2SQL }, ;
-      { e"Observaciones\ry leyendas", {| o | o:ShowPopupMenu( ::oMenuNotas, 0, o:nHeight ) }, ::oBtnObservaciones }, ;
-      { e"Fecha\ry hora",            {| o | ::BtnFechaHoraClick( o ) },      ::oBtnFechaHora }, ;
-      { e"Validar\rpagos",           {| o | ::BtnUpDatePagosClick( o ) },    ::oBtnUpDatePagos }, ;
-      { e"Bloquear\rcliente",        {| o | ::BtnBloquearClienteClick( o ) }, ::oBtnBloquearCliente }, ;
-      { e"Exportar\ra Excel",        {| o | ::BtnToExcelClick( o ) },        ::oBtnToExcel }, ;
-      { e"Formato\rFastReport",      {| o | ::PrinterCFDI_Carta( o ) },      ::oPDFFastReport }, ;
-      { e"Más\ropciones...",         {| o | ::BtnMasFacturasClick( o ) },    NIL } }
+      { e"Documentos\rrelacionados", {| o | ::BtnDoctosClick( o ) },         ::oBtnDoctos,          "DR1_32" }, ;
+      { e"Filtrar\rfacturas",        {| o | ::BtnFilterFacturasClick( o ) }, ::oBtnFilterFacturas,  "FiltrarFactura_24" }, ;
+      { e"Editar\rcliente",          {| o | ::BtnEditDomicilioClick( o ) },  ::oBtnEditDomicilio,   "Creditos_sia_32" }, ;
+      { e"Actualizar\rdesde XML",    {| o | ::BtnXML2SQLClick( o ) },        ::oBtnXML2SQL,         "XML2SQL_24" }, ;
+      { e"Observaciones\ry leyendas", {| o | o:ShowPopupMenu( ::oMenuNotas, 0, o:nHeight ) }, ::oBtnObservaciones, "Leyendas_32" }, ;
+      { e"Fecha\ry hora",            {| o | ::BtnFechaHoraClick( o ) },      ::oBtnFechaHora,       "Fecha-Hora32" }, ;
+      { e"Validar\rpagos",           {| o | ::BtnUpDatePagosClick( o ) },    ::oBtnUpDatePagos,     "Customer-32" }, ;
+      { e"Bloquear\rcliente",        {| o | ::BtnBloquearClienteClick( o ) }, ::oBtnBloquearCliente, "BloquearCliente_32" }, ;
+      { e"Exportar\ra Excel",        {| o | ::BtnToExcelClick( o ) },        ::oBtnToExcel,         "export_excel" }, ;
+      { e"Formato\rFastReport",      {| o | ::PrinterCFDI_Carta( o ) },      ::oPDFFastReport,      "FR_24" }, ;
+      { e"Más\ropciones...",         {| o | ::BtnMasFacturasClick( o ) },    NIL,                   "Config_24" } }
 
+   // Panel y botones con los colores de Cuentas por Cobrar (TFormModCxC):
+   // panel blanco degradado y TGlassBtn crema con icono (colores en BGR).
    WITH OBJECT ::oBV_BarraFact := TBevel():New( ::oFolderPage8 )
-      :SetBounds( 0, 46, 1340, 46 )
+      :SetBounds( 5, 46, 1330, 52 )
       :nAlign := alTOP
-      :nClrPane := 0xCAE1E3
+      :nAlignMarginLeft := 5
+      :nAlignMarginTop := 3
+      :nAlignMarginRight := 5
+      :nAlignMarginBottom := 3
+      :nClrPane := clWhite
+      :nGradient := grVERTICAL
       :nBorderStyle := bvNONE
-      :nClrPaneEnd := 0xDFF8FF
+      :nClrPaneEnd := 0xECF3F4
       :Create()
    END
 
    FOR EACH aBtn IN aBotones
       WITH OBJECT oBtn := TGlassBtn():New( ::oBV_BarraFact )
-         :SetBounds( 10 + ( aBtn:__enumIndex() - 1 ) * 104, 3, 100, 40 )
+         :SetBounds( 6 + ( aBtn:__enumIndex() - 1 ) * 121, 4, 118, 44 )
          :cText := aBtn[ 1 ]
-         :lMultiLine := .T.
          :nAlign := alLEFT
-         :nAlignMarginLeft := IIF( aBtn:__enumIndex() == 1, 10, 4 )
-         :nAlignMarginTop := 3
-         :nAlignMarginBottom := 3
-         :lParentFont := .F.
-         :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
-         :nClrPane := 0x55AFB7
+         :nAlignMarginLeft := IIF( aBtn:__enumIndex() == 1, 6, 3 )
+         :nAlignMarginTop := 4
+         :nAlignMarginBottom := 4
+         :lMultiLine := .T.   // dos renglones (el \r del texto)
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrGlow := clWhite
-         :nClrOuterBorder := 0xCAE1E3
-         :nClrInnerBorder := 0x367B81
-         IF aBtn[ 3 ] != NIL
-            :cBalloon      := aBtn[ 3 ]:cBalloon
-            :cTooltipTitle := aBtn[ 3 ]:cTooltipTitle
-         ELSE
-            :cBalloon      := "Copiar folio, UUID o RFC, complemento de pago, estatus de cancelación y más"
-            :cTooltipTitle := "Más opciones"
-         ENDIF
+         :oBitmaps := aBtn[ 4 ]
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :OnClick := aBtn[ 2 ]
          :Create()
       END
