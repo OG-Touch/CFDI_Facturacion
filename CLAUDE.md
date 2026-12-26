@@ -57,10 +57,9 @@ id_fila_relacionada), `mov_clientes_maestro`, `mov_clientes_pagos`
 - Los REP generados desde CxC solo se graban en `facturas_historico`; el usuario los timbra a mano.
 - REP: plazo hasta el día 5 del mes siguiente.
 
-### Pendientes CxC — Fase 1 (en este orden)
-C3 abonos con id_fila_relacionada → C2 regla única de ActualizarMaestroCxC → C4 buscar cargo por id_fila →
-C5 clave_movimiento única para remisiones → C1 llamar CancelarFacturaCxC al cancelar →
-restaurar AplicarNotaCreditoCxC (está en BrwFacturasSIA-original.prg).
+### CxC — Fase 1 (cerrada 2026-12-25)
+C1–C5 y AplicarNotaCreditoCxC hechos. Reglas vigentes: abonos con id_fila_relacionada; el maestro solo con
+ActualizarMaestroCxC() de ModCxCUtilidades (saldo = suma de saldo_documento de CARGOS activos); clave_movimiento única.
 
 ## Pendientes actuales
 Ver [PENDIENTES.md](PENDIENTES.md) (corte de saldos MOEL, Agregar a CxC, Liquidar sin complemento,

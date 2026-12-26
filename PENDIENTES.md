@@ -686,4 +686,4 @@ Falta probar en `sw-sapiens@pruebas`:
 - **Futuro**:
   - "Aplicar descuento por pronto pago" con NC automática.
   - Comprobantes por WhatsApp (feb-2027).
-  - CxC Fase 1: C1 (AplicarNotaCreditoCxC ya hecho, 1a58112) (ver CLAUDE.md).
+  - CxC Fase 1 CERRADA 2026-12-25: C3 y C5 ya estaban; C2 Remisiones usa la regla única y C4 Detalle del pago por id_fila_relacionada (ver commit siguiente a da65d0c).
