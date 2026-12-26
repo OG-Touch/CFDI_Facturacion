@@ -1125,8 +1125,9 @@ FUNCTION CancelarUtf8( cTexto )
 //------------------------------------------------------------------------------
 FUNCTION RevisarCancelacionesPendientes( nHoras )
    LOCAL hSum := { "total" => 0, "canceladas" => 0, "rechazadas" => 0, "en_proceso" => 0, ;
-                   "otras" => 0, "cambios" => .F., "texto" => "" }
+                   "otras" => 0, "cambios" => .F., "texto" => "", "texto_cambios" => "" }
    LOCAL aPend, hFila, hRes, nI := 0, cDetalle := "", cSQL, cFolio, oErr
+   LOCAL cDetCambios := "" // solo canceladas y rechazadas
 
    nHoras := IIF( HB_ISNUMERIC( nHoras ), Int( nHoras ), 0 )
 
@@ -1171,9 +1172,11 @@ FUNCTION RevisarCancelacionesPendientes( nHoras )
       CASE hRes[ "resultado" ] == "CANCELADO"
          hSum[ "canceladas" ]++
          cDetalle += CRLF + hRes[ "texto" ]
+         cDetCambios += CRLF + hRes[ "texto" ]
       CASE hRes[ "resultado" ] == "RECHAZADA"
          hSum[ "rechazadas" ]++
          cDetalle += CRLF + hRes[ "texto" ]
+         cDetCambios += CRLF + hRes[ "texto" ]
       CASE hRes[ "resultado" ] == "EN PROCESO"
          hSum[ "en_proceso" ]++
       OTHERWISE
@@ -1190,13 +1193,22 @@ FUNCTION RevisarCancelacionesPendientes( nHoras )
                       "Sin respuesta o con error: " + hb_NToS( hSum[ "otras" ] ) + ;
                       IIF( Empty( cDetalle ), "", CRLF + cDetalle ) + CRLF + CRLF + ;
                       "En la lista: rojo = cancelado, naranja = cancelación en proceso."
+
+   // Solo lo que cambio (para la revision al entrar al sistema).
+   IF hSum[ "canceladas" ] + hSum[ "rechazadas" ] > 0
+      hSum[ "texto_cambios" ] := "Canceladas: " + hb_NToS( hSum[ "canceladas" ] ) + CRLF + ;
+                                 "Rechazadas por el receptor: " + hb_NToS( hSum[ "rechazadas" ] ) + CRLF + ;
+                                 cDetCambios + CRLF + CRLF + ;
+                                 "Siguen en proceso: " + hb_NToS( hSum[ "en_proceso" ] )
+   ENDIF
    RETURN hSum
 
 //------------------------------------------------------------------------------
 // Revision automatica al entrar al sistema (CFDI_OREGANO.prg, una sola vez por
 // sesion): todas las facturas de la empresa con por_cancelar='S', de cualquier
-// formulario (SIA, Rozep, OG, SOS...). Sin pendientes no muestra nada; con
-// pendientes, al final solo el resumen.
+// formulario (SIA, Rozep, OG, SOS...). Mientras consulta muestra el aviso de
+// espera; el mensaje solo aparece si alguna quedo cancelada o rechazada
+// (si todas siguen en proceso o no hubo respuesta, no muestra nada).
 // Regresa el hash de RevisarCancelacionesPendientes (o NIL si no se reviso).
 //------------------------------------------------------------------------------
 FUNCTION RevisarCancelacionesAutomatica()
@@ -1214,7 +1226,10 @@ FUNCTION RevisarCancelacionesAutomatica()
    ENDIF
 
    hSum := RevisarCancelacionesPendientes( 0 )
-   InfoGrande( hSum[ "texto" ], "Revisión automática de cancelaciones" )
+   Wait_Off()
+   IF !Empty( hSum[ "texto_cambios" ] )
+      InfoGrande( hSum[ "texto_cambios" ], "Cancelaciones con respuesta del SAT" )
+   ENDIF
    RETURN hSum
 
 //------------------------------------------------------------------------------
