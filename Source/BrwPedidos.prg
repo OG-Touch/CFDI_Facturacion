@@ -181,6 +181,7 @@ CLASS TFormPedidos FROM TForm
    METHOD BrwPedidosClick( oSender, nKeys, nCol, nRow )
    METHOD BtnEjecutarClick( oSender )
    METHOD TimerPedidosTimer( oSender )
+   METHOD PedidoEnCaptura()
 
 ENDCLASS
 
@@ -1760,8 +1761,19 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD BrwPedidosChange( oSender, lBookMarkChanged ) CLASS TFormPedidos
+  // En captura (pedido o articulo nuevo/en edicion) no se recarga el detalle;
+  // ver TimerPedidosTimer.
+  IF ::PedidoEnCaptura()
+     RETURN Nil
+  ENDIF
   ::oTimerPedidos:Enable()
 RETURN Nil
+
+//------------------------------------------------------------------------------
+// .T. con el pedido o un articulo pendiente de grabar (AddNew/Edit).
+METHOD PedidoEnCaptura() CLASS TFormPedidos
+RETURN ::oSQLPedidos:lOnAppend() .OR. ::oSQLPedidos:lOnEdit() .OR. ;
+       ( ::oSQLDetalle:lOpen .AND. ( ::oSQLDetalle:lOnAppend() .OR. ::oSQLDetalle:lOnEdit() ) )
 
 //------------------------------------------------------------------------------
 METHOD BrwPedidosDblClick( oSender, nKeys, nCol, nRow ) CLASS TFormPedidos
@@ -1826,6 +1838,12 @@ RETURN Nil
 METHOD TimerPedidosTimer( oSender ) CLASS TFormPedidos
 
   ::oTimerPedidos:Stop()
+  // El timer cierra y reabre oSQLDetalle, que es el mismo de la captura: con un
+  // pedido o articulo sin grabar se perdia (mismo caso que la NC B00048125 en
+  // Facturas SIA, 24-dic-2026). Al mover la lista despues se vuelve a encender.
+  IF ::PedidoEnCaptura()
+     RETURN Nil
+  ENDIF
   Application:lBusy :=.T.
       WITH OBJECT ::oSQLDetalle
           :oDataSource:= AppData:oMySQLMain

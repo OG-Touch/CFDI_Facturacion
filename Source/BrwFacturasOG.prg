@@ -2748,6 +2748,9 @@ METHOD TabCtrlChange( oSender, nIndex, nFromTab ) CLASS TFormFacturasOG
    IF !::oToolBar:lEnabled
       // ::oToolBar:lEnabled := .T.
    ENDIF
+   IF nIndex == 1
+      ::oTimerCount:Enable()   // regreso a la lista: se dejo la captura
+   ENDIF
 
 RETURN NIL
 
@@ -4688,6 +4691,13 @@ METHOD TimerCountTimer( oSender ) CLASS TFormFacturasOG
    ::lEditCliente:= .F.
 
    ::oTimerCount:Stop()
+   // Durante la captura (Nuevo/Editar) no se toca la lista: con el AddNew
+   // pendiente el timer releia o reabria la lista y el Update podia grabar
+   // sobre otro renglon (24-dic-2026: NC B00048125 sobre B00047913 en SIA).
+   // Se vuelve a encender al grabar, cancelar o regresar a la lista.
+   IF ::oFolderPage2:lEnabled .OR. ::oSQLHistorico:lOnAppend() .OR. ::oSQLHistorico:lOnEdit()
+      RETURN NIL
+   ENDIF
    IF ::oBrwFacturasMod:oDataSet:RecCount() > 0
       IF ::oSQLHistorico:ID_CLIENTE!=NIL
          IF !Empty(AllTrim(::oSQLHistorico:ID_CLIENTE))
@@ -11946,6 +11956,7 @@ METHOD GB_AceptarClick( oSender ) CLASS TFormFacturasOG
    ::oED_Regimen:Cargo:= ""
    ::oBrwFacturasMod:PostMsg( WM_SETFOCUS )
    // ::oBrwFacturasMod:SetFocus(.T.)
+   ::oTimerCount:Enable()   // termino la captura: el panel vuelve a actualizarse
 
 RETURN NIL
 
@@ -12230,6 +12241,7 @@ METHOD GB_CancelarClick( oSender ) CLASS TFormFacturasOG
    ::cType_Customer := "PFoPM"
    ::oBrwFacturasMod:SetFocus(.T.)
    ::oBrwFacturasMod:GoRight()
+   ::oTimerCount:Enable()   // termino la captura: el panel vuelve a actualizarse
 
 RETURN NIL
 
@@ -13520,6 +13532,11 @@ RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD BrwFacturasModChange( oSender, lRowChanged ) CLASS TFormFacturasOG
+
+   // En captura el timer queda apagado; ver TimerCountTimer.
+   IF ::oFolderPage2:lEnabled
+      RETURN Nil
+   ENDIF
 
    IF ::oBrwFacturasMod:oDataSet:RecCount() == 1 .OR. lRowChanged
       ::oTimerCount:Enable()
