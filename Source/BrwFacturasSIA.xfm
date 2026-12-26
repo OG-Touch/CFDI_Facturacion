@@ -313,11 +313,13 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSIA
          :Add( "FacturaH_24" )
          :Add( "EditFac_24" )
       END
-      :nTabsClrPaneSel := 0x6CB6FF
-      :nTabsClrPaneHot := 0xCE9968
-      :nTabsClrPen := 0xC5DAC2
-      :nTabsClrTextHot := 0xE8E8E8
-      :nTabsClrTextSel := clBlue
+      :nTabsClrPane := 0xE7F2FA
+      :nTabsClrPaneSel := 0x95C5E8
+      :nTabsClrPaneHot := 0xB9D9F0
+      :nTabsClrPen := 0x6FA8D6
+      :nTabsClrText := 0x404040
+      :nTabsClrTextHot := clBlack
+      :nTabsClrTextSel := clBlack
       :nTabsSize := 31
       :nIndex := 1
       :nItemPadding := 19
@@ -646,13 +648,13 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSIA
          WITH OBJECT ::oTF_Browses := TTabsFolder():New( ::oFolderPage8 )
             :SetBounds( 0, 46, 900, 604 )
             :nAlign := alLEFT
-            :nTabsClrPane := 0xA4D0D0
-            :nTabsClrPaneSel := 0x53A2A2
-            :nTabsClrPaneHot := 0xCE9968
-            :nTabsClrPen := 0x3F7A7A
-            :nTabsClrText := 0x616161
-            :nTabsClrTextHot := clWhite
-            :nTabsClrTextSel := clWhite
+            :nTabsClrPane := 0xE7F2FA
+            :nTabsClrPaneSel := 0x95C5E8
+            :nTabsClrPaneHot := 0xB9D9F0
+            :nTabsClrPen := 0x6FA8D6
+            :nTabsClrText := 0x404040
+            :nTabsClrTextHot := clBlack
+            :nTabsClrTextSel := clBlack
             :nTabsSize := 30
             :nIndex := 1
             :nFrame := tfTABS
