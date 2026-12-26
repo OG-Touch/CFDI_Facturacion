@@ -254,11 +254,11 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginLeft := 10
          :nAlignMarginTop := 1
          :nAlignMarginBottom := 1
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :oBitmaps := "BucarPeriodo_32"
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "cxc_buscar"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 
@@ -273,7 +273,7 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
    END
 
       WITH OBJECT ::oBtnRegistrarPago := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( 0, 1, 105, 44 )
+         :SetBounds( 0, 1, 120, 44 )
          :cText := e"Registrar\rpago"
          :lMultiLine := .T.
          :nAlign := alLEFT
@@ -282,15 +282,16 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginBottom := 1
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "Abonos_cxc_32"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 
       WITH OBJECT ::oBtnGenerarComp := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( 113, 1, 115, 44 )
+         :SetBounds( 113, 1, 130, 44 )
          :cText := e"Generar\rcomplemento"
          :lMultiLine := .T.
          :nAlign := alLEFT
@@ -299,15 +300,16 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginBottom := 1
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "Complementopago_cxc_texto_32"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 
       WITH OBJECT ::oBtnSustituto := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( 236, 1, 115, 44 )
+         :SetBounds( 236, 1, 130, 44 )
          :cText := e"REP\rsustituto"
          :lMultiLine := .T.
          :nAlign := alLEFT
@@ -316,15 +318,16 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginBottom := 1
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "EditFactura_24"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 
       WITH OBJECT ::oBtnTimbrarComp := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( 359, 1, 115, 44 )
+         :SetBounds( 359, 1, 130, 44 )
          :cText := e"Timbrar\rcomplemento"
          :lMultiLine := .T.
          :nAlign := alLEFT
@@ -333,15 +336,16 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginBottom := 1
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "TimbrarFactura_24"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 
       WITH OBJECT ::oBtnVerComp := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( 482, 1, 115, 44 )
+         :SetBounds( 482, 1, 130, 44 )
          :cText := e"Ver\rcomplementos"
          :lMultiLine := .T.
          :nAlign := alLEFT
@@ -350,15 +354,16 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginBottom := 1
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "VerPago_cxc_texto_32"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 
       WITH OBJECT ::oBtnEstadoCuenta := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( 605, 1, 105, 44 )
+         :SetBounds( 605, 1, 120, 44 )
          :cText := e"Estado de\rcuenta"
          :lMultiLine := .T.
          :nAlign := alLEFT
@@ -367,10 +372,11 @@ METHOD CreateForm( lCreate ) CLASS TCobranzaPPD
          :nAlignMarginBottom := 1
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "EstadoCuenta__cxc_32"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :Create()
       END
 

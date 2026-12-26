@@ -165,7 +165,7 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
    // Antigüedad de saldos (ModAntiguedadSaldos.prg): solo lectura, sin contraseña.
    // Se crea aqui y no en el .xfm para no tocar el formulario del IDE.
    WITH OBJECT ::oBtnAntiguedad := TGlassBtn():New( ::oBV_Botones )
-      :SetBounds( 718, 1, 115, 44 )
+      :SetBounds( 718, 1, 130, 44 )
       :cText := e"Antigüedad\rde saldos"
       :lMultiLine := .T.
       :nAlign := alLEFT
@@ -174,17 +174,18 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :nAlignMarginBottom := 1
       :lParentFont := .F.
       :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-      :nClrPane := 0x48848A
+      :nClrPane := 0xB9D9F0
       :nClrText := clBlack
-      :nClrInnerBorder := 0x48848A
-      :nClrShine := 0xD8E8E9
+      :oBitmaps := "AntiguedadSaldos_cxc_32"
+      :nClrInnerBorder := 0x95C5E8
+      :nClrShine := 0xE7F2FA
       :OnClick := {|| ::AbrirAntiguedad() }
       :Create()
    END
 
    // Saldo a favor y Mas opciones: visibles, para no depender del clic derecho.
    WITH OBJECT ::oBtnSaldoFavor := TGlassBtn():New( ::oBV_Botones )
-      :SetBounds( 841, 1, 115, 44 )
+      :SetBounds( 841, 1, 130, 44 )
       :cText := e"Saldo\ra favor"
       :lMultiLine := .T.
       :nAlign := alLEFT
@@ -193,16 +194,17 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :nAlignMarginBottom := 1
       :lParentFont := .F.
       :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-      :nClrPane := 0x48848A
+      :nClrPane := 0xB9D9F0
       :nClrText := clBlack
-      :nClrInnerBorder := 0x48848A
-      :nClrShine := 0xD8E8E9
+      :oBitmaps := "pago_24"
+      :nClrInnerBorder := 0x95C5E8
+      :nClrShine := 0xE7F2FA
       :OnClick := {|| IIF( ::oSIA:AutorizarCxC(), ::AplicarSaldoFavor(), NIL ) }
       :Create()
    END
 
    WITH OBJECT ::oBtnMasOpciones := TGlassBtn():New( ::oBV_Botones )
-      :SetBounds( 964, 1, 115, 44 )
+      :SetBounds( 964, 1, 130, 44 )
       :cText := e"Más\ropciones..."
       :lMultiLine := .T.
       :nAlign := alLEFT
@@ -211,10 +213,11 @@ METHOD New( oParent, oSIA ) CLASS TCobranzaPPD
       :nAlignMarginBottom := 1
       :lParentFont := .F.
       :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-      :nClrPane := 0x48848A
+      :nClrPane := 0xB9D9F0
       :nClrText := clBlack
-      :nClrInnerBorder := 0x48848A
-      :nClrShine := 0xD8E8E9
+      :oBitmaps := "Config_24"
+      :nClrInnerBorder := 0x95C5E8
+      :nClrShine := 0xE7F2FA
       :OnClick := {|| ::MenuPPD( 0, ::oBtnMasOpciones:nHeight, ::oBtnMasOpciones ) }
       :Create()
    END
@@ -886,9 +889,9 @@ METHOD ColorSaldoFavor() CLASS TCobranzaPPD
          :nClrShine       := 0xD8F5D8
       ELSE
          :cText           := "Saldo" + Chr( 13 ) + "a favor"
-         :nClrPane        := 0x48848A
-         :nClrInnerBorder := 0x48848A
-         :nClrShine       := 0xD8E8E9
+         :nClrPane        := 0xB9D9F0
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine       := 0xE7F2FA
       ENDIF
       :Refresh()
    END WITH
@@ -1878,10 +1881,10 @@ STATIC FUNCTION BotonPago( oParent, nLeft, nWidth, cTexto, oFont, bClick )
       :nAlignMarginBottom := 3
       :lParentFont := .F.
       :oFont := oFont
-      :nClrPane := 0x48848A
+      :nClrPane := 0xB9D9F0
       :nClrText := clBlack
-      :nClrInnerBorder := 0x48848A
-      :nClrShine := 0xD8E8E9
+      :nClrInnerBorder := 0x95C5E8
+      :nClrShine := 0xE7F2FA
       :OnClick := bClick
       :Create()
    END
