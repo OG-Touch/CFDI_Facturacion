@@ -12918,6 +12918,7 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    LOCAL lSumar := .F., cFoliosPrev := "", aPrev, aF, lYaEsta := .F., nTotalEsperado
    LOCAL aConc, hConc, cConceptos := "", nConceptos := 0, nTotConc := 0, lConserva := .F., cDetalle, cBorrar := ""
    LOCAL cAuto, cIdsDev := "", nTotDev := 0, cDev := "", nDev := 0, lQuitarDev := .F., hGrupos := { => }, cNom
+   LOCAL nOpcDesc, cDescArt
 
    IF ::oCbxTipoComprobante:nIndex != 2
       InfoGrande( "Esta opción es solo para notas de crédito (tipo de comprobante Egreso).", cTitulo )
@@ -13074,6 +13075,46 @@ METHOD ImportarArticulosNC() CLASS TFormFacturaSIA
    ENDIF
    nTotConc := Round( nTotConc, 2 )
    nTotDev  := Round( nTotDev, 2 )
+
+   // El ticket no cuadra con la devolucion capturada: en vez de cambiar el
+   // importe, los articulos pueden ir en la descripcion del concepto de
+   // devolucion (sale en el CFDI y en el PDF); el importe no cambia.
+   IF nDev == 1 .AND. Abs( nTotalFolio - nTotDev ) >= 0.01
+      nOpcDesc := ElegirAccion( cTitulo, { ;
+                     "El folio " + hb_NToS( nFolioSIA ) + " de la caja " + AllTrim( cCaja ) + ;
+                     " no cuadra con la devoluci" + Chr(243) + "n capturada.", "", ;
+                     { "Devoluci" + Chr(243) + "n en la nota", nTotDev }, ;
+                     { "Art" + Chr(237) + "culos elegidos del folio", nTotalFolio }, ;
+                     { "Diferencia", Round( nTotalFolio - nTotDev, 2 ) }, "", ;
+                     "Poner en la descripci" + Chr(243) + "n: el concepto de devoluci" + Chr(243) + "n se queda con " + ;
+                     AllTrim( Transform( nTotDev, "999,999,999.99" ) ) + " y lleva la lista de art" + Chr(237) + "culos.", ;
+                     "Importar art" + Chr(237) + "culos: sigue como siempre (cambia los importes)." }, ;
+                     "Poner en la descripci" + Chr(243) + "n", "Importar art" + Chr(237) + "culos", "Regresar" )
+      IF nOpcDesc == 0
+         RETURN .F.
+      ENDIF
+      IF nOpcDesc == 1
+         cDescArt := "Devoluci" + Chr(243) + "n, folio " + AllTrim( cCaja ) + "-" + hb_NToS( nFolioSIA ) + ":"
+         FOR EACH hArt IN aArt
+            cDescArt += IIF( hArt:__enumIndex() == 1, " ", "; " ) + ;
+                        hb_NToS( hArt[ "cantidad" ] ) + " " + hArt[ "codigo" ] + " " + hArt[ "nombre" ]
+         NEXT
+         cDescArt := Left( cDescArt, 900 )
+         IF ! AppData:oMySQLMain:Execute( AppData:oMySQLMain:BuildSQLSt( ;
+                 "UPDATE facturas_detalle SET descripcion_item=? WHERE id_empresa=? AND folio_factura=? " + ;
+                 "AND `" + cAuto + "`=?", cDescArt, AppData:cIDCompany, cFolio, Val( cIdsDev ) ) )
+            AvisoGrande( "No se pudo grabar la descripci" + Chr(243) + "n." + CRLF + ;
+                         hb_ValToStr( AppData:oMySQLMain:cLastError ), cTitulo )
+            RETURN .F.
+         ENDIF
+         ::oSQLDetalle:Refresh()
+         ::oBrwDetalle:Refresh()
+         InfoGrande( "La lista de art" + Chr(237) + "culos qued" + Chr(243) + " en la descripci" + Chr(243) + "n del concepto de devoluci" + Chr(243) + "n." + CRLF + ;
+                     "El importe de la nota no cambi" + Chr(243) + " (" + AllTrim( Transform( nTotDev, "999,999,999.99" ) ) + ")." + CRLF + CRLF + ;
+                     Left( cDescArt, 300 ), cTitulo )
+         RETURN .T.
+      ENDIF
+   ENDIF
 
    IF ::NCConArticulosSIA( cFolio )
       aPrev := AppData:oMySQLMain:QueryArray( AppData:oMySQLMain:BuildSQLSt( ;
