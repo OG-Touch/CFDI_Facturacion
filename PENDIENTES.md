@@ -1,7 +1,16 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-25. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-26. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
+
+## 0r. 2026-12-26 — Barras con el estilo de CxC, mensaje de cancelaciones (exe instalado en MOEL 26-dic)
+- **Estilo CxC** (colores de TFormModCxC; Xailer usa BGR; TPanel necesita `lXPLook := .F.`): Facturas SIA, barra con
+  iconos y botón del filtro por fecha (96ccfac); Remisiones, barra, periodos, Filtrar, Buscar (lupa cxc_buscar) y panel
+  (e09bc01). En 96ccfac también: Documentos relacionados con la pestaña activa (solo consulta si está timbrada, importe
+  pagado en REP) y procesos sobre Facturas filtradas sin cambiar de pestaña. Faltan pruebas en MOEL (1024 x 768).
+- **Revisión de cancelaciones al entrar** (0efa9b5): aviso de espera mientras consulta; el mensaje solo sale si alguna quedó
+  cancelada o rechazada. Antes salía en todas las sucursales aunque todas siguieran en proceso.
+- **Contadoras:** esperar su reporte (si se traba al timbrar, encabezados vacíos).
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
 - **NC B00048125 grabada sobre la B00047913 timbrada (24-dic 14:36).** El renglón de facturas_historico de la B00047913
