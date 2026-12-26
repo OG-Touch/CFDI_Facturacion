@@ -7760,7 +7760,7 @@ METHOD PrepararFiltros() CLASS TFormRemisiones
    IF ::lOcultarResumen
       // En la barra de botones, despues de "Mas" (alineado como los demas).
       WITH OBJECT ::oBtnVerResumen := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( ::oBtnMas:nLeft + ::oBtnMas:nWidth + 4, 2, 130, 36 )
+         :SetBounds( ::oBtnMas:nLeft + ::oBtnMas:nWidth + 4, 2, 160, 36 )
          :cText := "Ver resumen"
          :nAlign := alLEFT
          :nAlignMarginLeft := 4
@@ -7768,10 +7768,11 @@ METHOD PrepararFiltros() CLASS TFormRemisiones
          :nAlignMarginBottom := 2
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "Saldos_24"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :OnClick := {|| ::BtnVerResumenClick() }
          :Create()
       END
@@ -7793,10 +7794,10 @@ METHOD PrepararFiltros() CLASS TFormRemisiones
       :cText := "Filtrar"
       :lParentFont := .F.
       :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-      :nClrPane := 0x48848A
+      :nClrPane := 0xB9D9F0
       :nClrText := clBlack
-      :nClrInnerBorder := 0x48848A
-      :nClrShine := 0xD8E8E9
+      :nClrInnerBorder := 0x95C5E8
+      :nClrShine := 0xE7F2FA
       :OnClick := {|| ::AplicarRango() }
       :Create()
    END
@@ -7875,9 +7876,9 @@ METHOD ResaltarPeriodo() CLASS TFormRemisiones
          aBtn[ n ]:nClrShine       := 0xB0D8FF
          aBtn[ n ]:nClrText        := clWhite
       ELSE
-         aBtn[ n ]:nClrPane        := 0x48848A
-         aBtn[ n ]:nClrInnerBorder := 0x48848A
-         aBtn[ n ]:nClrShine       := 0xD8E8E9
+         aBtn[ n ]:nClrPane        := 0xB9D9F0
+         aBtn[ n ]:nClrInnerBorder := 0x95C5E8
+         aBtn[ n ]:nClrShine       := 0xE7F2FA
          aBtn[ n ]:nClrText        := clBlack
       ENDIF
       aBtn[ n ]:Refresh()
@@ -8718,7 +8719,7 @@ METHOD PrepararBotones() CLASS TFormRemisiones
    // Remisiones (MOEL 2026-12-14). Solo con Cuentas por Cobrar.
    IF CxCHabilitado()
       WITH OBJECT ::oBtnAbonos := TGlassBtn():New( ::oBV_Botones )
-         :SetBounds( ::oBtnAplicarCxC:nLeft + ::oBtnAplicarCxC:nWidth + 2, 2, 85, 36 )
+         :SetBounds( ::oBtnAplicarCxC:nLeft + ::oBtnAplicarCxC:nWidth + 2, 2, 110, 36 )
          :cText := "Abonos"
          :nAlign := alLEFT
          :nAlignMarginLeft := 4
@@ -8726,10 +8727,11 @@ METHOD PrepararBotones() CLASS TFormRemisiones
          :nAlignMarginBottom := 2
          :lParentFont := .F.
          :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-         :nClrPane := 0x48848A
+         :nClrPane := 0xB9D9F0
          :nClrText := clBlack
-         :nClrInnerBorder := 0x48848A
-         :nClrShine := 0xD8E8E9
+         :oBitmaps := "pago_24"
+         :nClrInnerBorder := 0x95C5E8
+         :nClrShine := 0xE7F2FA
          :OnClick := {|| ::AbonosRemision() }
          :Create()
       END

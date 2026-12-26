@@ -262,9 +262,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
             :SetBounds( 0, 0, 1524, 192 )
             :nAlign := alTOP
             :nAnchors := akTOPLEFTRIGHT
-            :nClrPane := 0xEDF8F8
-            :oBkgnd := "brochaheadOriginal"
-            :nClrPaneEnd := 0xEDF8F8
+            :nClrPane := clWhite
+            :nGradient := grVERTICAL
+            :nClrPaneEnd := 0xECF3F4
+            :lXPLook := .F.
             :Create()
          END
 
@@ -280,7 +281,7 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
             END
 
             WITH OBJECT ::oBtnNueva := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 4, 2, 110, 36 )
+               :SetBounds( 4, 2, 130, 36 )
                :cText := "Nueva (F2)"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -288,15 +289,16 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x578B2E
-               :nClrText := clWhite
-               :nClrInnerBorder := 0x3F7020
-               :nClrShine := 0xC8E6C9
+               :nClrPane := 0xB9D9F0
+               :nClrText := clBlack
+               :oBitmaps := "AgregarRemision_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
             WITH OBJECT ::oBtnAbrir := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 118, 2, 110, 36 )
+               :SetBounds( 118, 2, 135, 36 )
                :cText := "Abrir (Enter)"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -304,15 +306,16 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "EditRemision_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
             WITH OBJECT ::oBtnAplicarCxC := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 232, 2, 120, 36 )
+               :SetBounds( 232, 2, 145, 36 )
                :cText := "Aplicar a CxC"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -320,15 +323,16 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "Aplicar_NC_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
             WITH OBJECT ::oBtnFacturar := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 356, 2, 85, 36 )
+               :SetBounds( 356, 2, 115, 36 )
                :cText := "Facturar"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -336,16 +340,17 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "FacturaSia_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :lEnabled := .F.
                :Create()
             END
 
             WITH OBJECT ::oBtnCancelarRem := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 445, 2, 85, 36 )
+               :SetBounds( 445, 2, 115, 36 )
                :cText := "Cancelar"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -353,16 +358,17 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "CancelBlue_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :lEnabled := .F.
                :Create()
             END
 
             WITH OBJECT ::oBtnImprimir := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 534, 2, 85, 36 )
+               :SetBounds( 534, 2, 115, 36 )
                :cText := "Imprimir"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -370,15 +376,16 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "PrintFactura_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
             WITH OBJECT ::oBtnRepVentas := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 623, 2, 90, 36 )
+               :SetBounds( 623, 2, 120, 36 )
                :cText := "Reportes"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -386,15 +393,16 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "ReportItem_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
             WITH OBJECT ::oBtnMas := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 717, 2, 70, 36 )
+               :SetBounds( 717, 2, 95, 36 )
                :cText := "Más »"
                :nAlign := alLEFT
                :nAlignMarginLeft := 4
@@ -402,15 +410,16 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "Config_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
             WITH OBJECT ::oBtnSalir := TGlassBtn():New( ::oBV_Botones )
-               :SetBounds( 1408, 2, 100, 36 )
+               :SetBounds( 1408, 2, 115, 36 )
                :cText := "Salir"
                :nAlign := alRIGHT
                :nAlignMarginRight := 4
@@ -418,10 +427,11 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 2
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "Exit_24"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -445,10 +455,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 1
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -461,10 +471,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 1
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -477,10 +487,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 1
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -493,10 +503,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 1
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -509,10 +519,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 1
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -525,10 +535,10 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginBottom := 1
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 10, 0, 400 )
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -674,11 +684,11 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
                :nAlignMarginLeft := 10
                :nAlignMarginTop := 1
                :nAlignMarginBottom := 1
-               :nClrPane := 0x48848A
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
-               :oBitmaps := "BucarPeriodo_32"
-               :nClrInnerBorder := 0x48848A
-               :nClrShine := 0xD8E8E9
+               :oBitmaps := "cxc_buscar"
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
