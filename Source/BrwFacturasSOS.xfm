@@ -143,7 +143,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
       :nAlign := alTOP
       :nAnchors := akTOPLEFTRIGHT
       :nClrPane := 0xCAE1E3
-      :nClrPaneEnd := 0xC5DAC2
+      :nClrPaneEnd := 0xD8E9EC
       :Create()
    END
 
@@ -252,7 +252,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
          :nAnchors := akTOPLEFTRIGHT
          :nClrPane := 0xCAE1E3
          :nBorderStyle := bvNONE
-         :nClrPaneEnd := 0xC5DAC2
+         :nClrPaneEnd := 0xD8E9EC
          :Create()
       END
 
@@ -310,11 +310,13 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
          :Add( "FacturaH_24" )
          :Add( "EditFac_24" )
       END
-      :nTabsClrPaneSel := 0x6CB6FF
-      :nTabsClrPaneHot := 0xCE9968
-      :nTabsClrPen := 0xC5DAC2
-      :nTabsClrTextHot := 0xE8E8E8
-      :nTabsClrTextSel := clBlue
+      :nTabsClrPane := 0xE7F2FA
+      :nTabsClrPaneSel := 0x95C5E8
+      :nTabsClrPaneHot := 0xB9D9F0
+      :nTabsClrPen := 0x6FA8D6
+      :nTabsClrText := 0x404040
+      :nTabsClrTextHot := clBlack
+      :nTabsClrTextSel := clBlack
       :nTabsSize := 31
       :nIndex := 2
       :nItemPadding := 19
@@ -413,13 +415,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :nAlignMarginBottom := 4
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
                :oBitmaps := "Config_24"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnEjecutarClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -432,12 +433,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cTooltip := "Doctos relacionados"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "DR1_32"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnDoctosClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -450,12 +450,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cTooltip := "Filtrar facturas"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "FiltrarFactura_24"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnFilterFacturasClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -469,12 +468,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Cambiar los datos del Cliente: Domicilio, RFC, etc"
                :cTooltipTitle := "Editar Cliente"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Creditos_sia_32"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnEditDomicilioClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -488,12 +486,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Actualizar registro de la factura con el XML timbrado"
                :cTooltipTitle := "XML 2 SQL"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "XML2SQL_24"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnXML2SQLClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -507,12 +504,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Agregar Observaciones o Leyendas Fiscales"
                :cTooltipTitle := "Observaciones/Leyendas"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Leyendas_32"
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnObservacionesClick"
                :OnDblClick := "BtnObservacionesDblClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -525,13 +522,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Cambiar la Fecha y Hora de la factura"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Fecha-Hora32"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnDblClick := "BtnObservacionesDblClick"
                :OnClick := "BtnFechaHoraClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -544,13 +540,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Verificar y Validar los Documentos de Pagos"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Customer-32"
-               :nClrGlow := clWhite
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnUpDatePagosClick"
                :OnDblClick := "BtnUpDatePagosDblClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -563,11 +558,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cTooltipTitle := "Diseño de formato de facturas"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "FR_24"
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnDisenioClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -771,7 +766,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
          WITH OBJECT ::oSplitter1 := TSplitter():New( ::oFolderPage8 )
             :SetBounds( 894, 46, 5, 610 )
             :nAlign := alLEFT
-            :nClrPane := 0x9EC199
+            :nClrPane := 0x99A8AC
             :Create()
          END
 
@@ -986,7 +981,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                   :lParentFont := .F.
                   :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
                   :nClrText := 0xA00000
-                  :nClrPane := 0xC5DAC2
+                  :nClrPane := 0xD8E9EC
                   :lTransparent := .F.
                   :nAlignment := taCENTER
                   :nVAlignment := vaCENTER
@@ -1301,7 +1296,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                   :SetBounds( 0, 0, 111, 656 )
                   :nAlign := alLEFT
                   :nAlignMarginRight := 3
-                  :nClrPane := 0xDCE9DA
+                  :nClrPane := 0xEAF3F5
                   :nBorderStyle := bvNONE
                   :Create()
                END
@@ -1855,7 +1850,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :nAlignMarginTop := 5
                      :nClrPane := 0xCCF4FF
                      :nGradient := grVERTICAL
-                     :nClrPaneEnd := 0xC5DAC2
+                     :nClrPaneEnd := 0xD8E9EC
                      :OnCheckState := "BV_SiaPedidosCheckState"
                      :Create()
                   END
@@ -1863,10 +1858,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      WITH OBJECT ::oBevel190 := TBevel():New( ::oBV_VentasOG )
                         :SetBounds( 0, 0, 398, 49 )
                         :nAlign := alTOP
-                        :nClrPane := 0xC5DAC2
+                        :nClrPane := 0xD8E9EC
                         :lTransparent := .T.
                         :nBorderStyle := bvNONE
-                        :nClrPaneEnd := 0xC5DAC2
+                        :nClrPaneEnd := 0xD8E9EC
                         :Create()
                      END
 
@@ -1903,9 +1898,9 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      WITH OBJECT ::oBevel17 := TBevel():New( ::oBV_VentasOG )
                         :SetBounds( 0, 49, 398, 22 )
                         :nAlign := alTOP
-                        :nClrPane := 0xC5DAC2
+                        :nClrPane := 0xD8E9EC
                         :nBorderStyle := bvNONE
-                        :nClrPaneEnd := 0xC5DAC2
+                        :nClrPaneEnd := 0xD8E9EC
                         :Create()
                      END
 
@@ -2083,13 +2078,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :cTooltipTitle := "NUEVO"
                      :nTooltipIcon := tiINFO
                      :lMultiLine := .T.
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
                      :nOrientation := orTOP
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnNewClick"
                      :Create()
                   END
@@ -2106,13 +2099,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :cTooltipTitle := "BROWSE"
                      :nTooltipIcon := tiINFO
                      :lMultiLine := .T.
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "BrowseRow"
                      :nOrientation := orTOP
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnBrowseItems"
                      :Create()
                   END
@@ -2128,13 +2119,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :cTooltip := "Borrar y/o Eliminar el artículo seleccionado. de la factura"
                      :cTooltipTitle := "BORRAR"
                      :nTooltipIcon := tiINFO
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
                      :nOrientation := orTOP
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnDelClick"
                      :Create()
                   END
@@ -2149,13 +2138,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                      :cBalloon := "Observaciones"
                      :lMultiLine := .T.
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "Note_22"
                      :nOrientation := orTOP
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnNotasClick"
                      :Create()
                   END
@@ -2172,13 +2159,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :cTooltipTitle := "Descuento por Partida"
                      :nTooltipIcon := tiINFO
                      :lMultiLine := .T.
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := { "porciento_16x16", "porciento_16x16", "porciento_16x16", "PorcientoGray_16x16" }
                      :nOrientation := orTOP
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnNotasItemClick"
                      :Create()
                   END
@@ -2194,12 +2179,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :cTooltip := "Complemento INE para Partidos Politicos"
                      :cTooltipTitle := "Complemento"
                      :lMultiLine := .T.
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "Ine_24"
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnComplementoINEClick"
                      :Create()
                   END
@@ -2214,13 +2197,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                      :cBalloon := "Ducumentos Relacionados al CFDI actual"
                      :lMultiLine := .T.
-                     :nClrPane := 0x8BB685
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "DR2_32"
                      :nOrientation := orTOP
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xBFF2FF
-                     :nClrInnerBorder := 0x659B5E
-                     :nClrShine := 0xDAE7D8
+                     :nClrInnerBorder := 0x95C5E8
+                     :nClrShine := 0xE7F2FA
                      :OnClick := "BtnDRsClick"
                      :Create()
                   END
@@ -2248,7 +2229,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :nClrPane := 0x95EAFF
                      :nGradient := grVERTICAL
                      :nBorderStyle := bvNONE
-                     :nClrPaneEnd := 0xD7E6D5
+                     :nClrPaneEnd := 0xEAF3F5
                      :Create()
                   END
 
@@ -2259,10 +2240,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                         :nAlignMarginTop := 3
                         :nAlignMarginRight := 3
                         :nAlignMarginBottom := 1
-                        :nClrPane := 0xA8D0C0
+                        :nClrPane := 0xD8E9EC
                         :nGradient := grVERTICAL
                         :nBorderStyle := bvNONE
-                        :nClrPaneEnd := 0xBFDDD1
+                        :nClrPaneEnd := 0xD8E9EC
                         :OnClick := "BtnNotasItemClick"
                         :Create()
                      END
@@ -2326,11 +2307,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                            :nAlignMarginBottom := 3
                            :lParentFont := .F.
                            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
-                           :nClrPane := 0x8BB685
+                           :nClrPane := 0xB9D9F0
                            :nClrText := clBlack
                            :oBitmaps := "savehd_32x32"
-                           :nClrInnerBorder := 0x81AF7A
-                           :nClrShine := 0xDAE7D8
+                           :nClrInnerBorder := 0x95C5E8
+                           :nClrShine := 0xE7F2FA
                            :OnClick := "GB_AceptarClick"
                            :Create()
                         END
@@ -2344,11 +2325,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                            :nAlignMarginBottom := 3
                            :lParentFont := .F.
                            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
-                           :nClrPane := 0x8BB685
+                           :nClrPane := 0xB9D9F0
                            :nClrText := clBlack
                            :oBitmaps := "CancelRed_32x32"
-                           :nClrInnerBorder := 0x81AF7A
-                           :nClrShine := 0xDAE7D8
+                           :nClrInnerBorder := 0x95C5E8
+                           :nClrShine := 0xE7F2FA
                            :OnClick := "GB_CancelarClick"
                            :Create()
                         END
@@ -2380,7 +2361,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                         :SetBounds( 0, 0, 107, 172 )
                         :nAlign := alLEFT
                         :nAlignMarginRight := 5
-                        :nClrPane := 0xDCE9DA
+                        :nClrPane := 0xEAF3F5
                         :nBorderStyle := bvNONE
                         :Create()
                      END
@@ -2731,7 +2712,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                WITH OBJECT ::oBevel134 := TBevel():New( ::oBV_DatosCFDI )
                   :SetBounds( 0, 0, 100, 429 )
                   :nAlign := alLEFT
-                  :nClrPane := 0xDCE9DA
+                  :nClrPane := 0xEAF3F5
                   :nBorderStyle := bvNONE
                   :Create()
                END
@@ -3268,7 +3249,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                WITH OBJECT ::oBevel47 := TBevel():New( ::oBevel45 )
                   :SetBounds( 0, 0, 419, 50 )
                   :nAlign := alTOP
-                  :nClrPane := 0xA8D0C0
+                  :nClrPane := 0xD8E9EC
                   :nBorderStyle := bvNONE
                   :Create()
                END
@@ -3521,7 +3502,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                   :SetBounds( 0, 0, 1010, 40 )
                   :nAlign := alTOP
                   :nAnchors := akTOPRIGHTBOTTOM
-                  :nClrPane := 0xE0EBDE
+                  :nClrPane := 0xEAF3F5
                   :lTransparent := .T.
                   :nBorderStyle := bvNONE
                   :Create()
@@ -3551,6 +3532,13 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                   :nAlign := alCLIENT
                   :nAnchors := akTOPLEFTRIGHT
                   :lTransparent := .T.
+                  :nTabsClrPane := 0xE7F2FA
+                  :nTabsClrPaneSel := 0x95C5E8
+                  :nTabsClrPaneHot := 0xB9D9F0
+                  :nTabsClrPen := 0x6FA8D6
+                  :nTabsClrText := 0x404040
+                  :nTabsClrTextHot := clBlack
+                  :nTabsClrTextSel := clBlack
                   :nIndex := 1
                   WITH OBJECT ::oFP_Todas := TTabsFolderPage():New( ::oFolderGlobal )
                      :cText := "Notas de Ventas (No Facturadas)"
@@ -4226,7 +4214,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                WITH OBJECT ::oBevel141 := TBevel():New( ::oBevel139 )
                   :SetBounds( 0, 0, 110, 205 )
                   :nAlign := alLEFT
-                  :nClrPane := 0xDCE9DA
+                  :nClrPane := 0xEAF3F5
                   :nBorderStyle := bvNONE
                   :Create()
                END
@@ -4532,7 +4520,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                      :SetBounds( 0, 0, 77, 205 )
                      :nAlign := alLEFT
                      :nAlignMarginRight := 2
-                     :nClrPane := 0xDCE9DA
+                     :nClrPane := 0xEAF3F5
                      :nBorderStyle := bvNONE
                      :Create()
                   END
@@ -4820,9 +4808,9 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                WITH OBJECT ::oBevel71 := TBevel():New( ::oBV_ItemPagos )
                   :SetBounds( 0, 0, 1433, 43 )
                   :nAlign := alTOP
-                  :nClrPane := 0xB9D9CC
+                  :nClrPane := 0xD8E9EC
                   :nBorderStyle := bvNONE
-                  :nClrPaneEnd := 0xB3CEAE
+                  :nClrPaneEnd := 0xD8E9EC
                   :Create()
                END
 
@@ -4869,7 +4857,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaSOS
                   :nClrPane := 0xD0E6DE
                   :nGradient := grVERTICAL
                   :nBorderStyle := bvNONE
-                  :nClrPaneEnd := 0x95C6B3
+                  :nClrPaneEnd := 0xD8E9EC
                   :Create()
                END
 
