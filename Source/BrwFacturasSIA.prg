@@ -904,9 +904,11 @@ METHOD AbreDbfSIA() CLASS TFormFacturaSIA
               "WHERE id_empresa='" + AppData:cIDCompany + "'"
   cPathDBF:= AppData:oMySQLMain:QueryValue( cSQLQuery )
   IF !Empty( AllTrim(cPathDBF) )
-		nHd := FCreate( GetTempFilename(AllTrim(cPathDBF)) )
-		IF FError() != 0
-			AvisoGrande( "NO SE PUEDE TENER ACCESO A LA RUTA ESPECIFICADA DE SISTEMA <SIA>.."+CRLF+AllTrim(cPathDBF))
+		// Si la unidad de red (Z:) quedo desconectada, la reconecta (MenuCFDI.prg).
+		IF !RutaSIADisponible( cPathDBF )
+			AvisoGrande( "NO SE PUEDE TENER ACCESO A LA RUTA ESPECIFICADA DE SISTEMA <SIA>.."+CRLF+AllTrim(cPathDBF)+CRLF+CRLF+;
+			             "Se intentó reconectar la unidad sin éxito. Abra la unidad en el Explorador de Windows "+;
+			             "(o revise la red y el servidor) y vuelva a entrar.")
 			return ( .F. )
 		ENDIF
   ENDIF
@@ -9065,6 +9067,10 @@ METHOD GrabarDetalleDeSIA() CLASS TFormFacturaSIA
    nProcess := 0
    ::oMemDSDetalleSIA:GoTop()
 
+   // Si la conexion se cayo y se reconecto sola, la sesion ya no es latin1 y
+   // un nombre con acentos o simbolos ("A92ºC") falla con "Incorrect string value".
+   SesionBDLatin1()
+
    // ?? OPTIMIZACIÓN 1: Iniciar transacción para congelar escrituras en disco de MySQL
    AppData:oMySQLMain:Execute( "START TRANSACTION" )
 
@@ -9081,6 +9087,8 @@ METHOD GrabarDetalleDeSIA() CLASS TFormFacturaSIA
       ELSEIF ::oMemDSDetalleSIA:FieldExist("TITULO")
          cNombreItem:= HB_OemToAnsi(AllTrim(::oMemDSDetalleSIA:titulo))
       ENDIF
+      // Nombres pegados de una pagina web pueden traer comillas o diagonal invertida
+      cNombreItem:= StrTran( StrTran( cNombreItem, "\", "\\" ), "'", "''" )
 
       nISR:= 0
       nISRetenido:= 0

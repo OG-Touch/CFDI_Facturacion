@@ -945,8 +945,7 @@ METHOD AbreDbfSIA() CLASS TFormSiaCreditos
                "WHERE id_empresa='" + AppData:cIDCompany + "'"
    cPathNTX:= AppData:oMySQLMain:QueryValue( cSQLQuery )
    IF !Empty( AllTrim(cPathDBF) )
-		nHd := FCreate( GetTempFilename(AllTrim(cPathDBF)) )
-		IF FError() != 0
+		IF !RutaSIADisponible( cPathDBF )
 			MsgStop( "NO SE PUEDE TENER ACCESO A LA RUTA ESPECIFICADA.."+CRLF+AllTrim(cPathDBF))
 			return ( .F. )
 		ENDIF

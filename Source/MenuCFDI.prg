@@ -671,8 +671,8 @@ METHOD AbreDbfSIA() CLASS TFormMenu
    cPathNTX:= AppData:oMySQLMain:QueryValue( cSQLQuery )
 
    IF !Empty( AllTrim(cPathDBF) )
-		nHd := FCreate( GetTempFilename(AllTrim(cPathDBF)) )
-		IF FError() != 0
+		// Si la unidad de red (Z:) quedo desconectada, la reconecta.
+		IF !RutaSIADisponible( cPathDBF )
 			// MsgStop( "NO SE PUEDE TENER ACCESO A LA RUTA ESPECIFICADA DE SISTEMA <SIA>.."+CRLF+AllTrim(cPathDBF))
 			return ( .F. )
 		ENDIF
@@ -1567,12 +1567,149 @@ STATIC FUNCTION TipoSoftwareEmpresa( xTipoFactura )
 RETURN ""
 
 //------------------------------------------------------------------------------
+// RutaSIADisponible( cPath ) -> lOk
+// Revisa que se pueda escribir en la carpeta de SIA (cat_empresas.sia_dbf).
+// Si no se puede y es una unidad de red (Z:) que Windows dejo desconectada
+// (al arrancar sin red, o por inactividad), la vuelve a conectar con la ruta
+// que Windows tiene guardada para esa letra y revisa de nuevo.
+// La usan Menu, Facturas SIA, Creditos SIA y Detalle de conceptos.
+//------------------------------------------------------------------------------
+FUNCTION RutaSIADisponible( cPath )
+   LOCAL nRes
+
+   cPath := IIF( HB_ISCHAR( cPath ), AllTrim( cPath ), "" )
+   IF Empty( cPath )
+      RETURN .T.
+   ENDIF
+   IF RutaSIAEscribible( cPath )
+      RETURN .T.
+   ENDIF
+   IF SubStr( cPath, 2, 1 ) == ":" .AND. IsAlpha( cPath )
+      nRes := OREGANO_RECONECTARUNIDAD( Left( cPath, 2 ) )
+      IF nRes == 0 .AND. RutaSIAEscribible( cPath )
+         RETURN .T.
+      ENDIF
+      // A veces el primer acceso solo "despierta" la unidad: segundo intento.
+      hb_idleSleep( 1 )
+      IF RutaSIAEscribible( cPath )
+         RETURN .T.
+      ENDIF
+   ENDIF
+   RETURN .F.
+
+// Crea y borra un archivo temporal (antes se creaba y se quedaba abierto).
+STATIC FUNCTION RutaSIAEscribible( cPath )
+   LOCAL cArch, nHd
+
+   cArch := GetTempFilename( cPath )
+   nHd := FCreate( cArch )
+   IF nHd == -1 .OR. FError() != 0
+      RETURN .F.
+   ENDIF
+   FClose( nHd )
+   FErase( cArch )
+   RETURN .T.
+
+//------------------------------------------------------------------------------
 // Detecta WebView2 Evergreen Runtime registrado en HKLM o HKCU.
 // Se revisan ambas vistas del registro en Windows de 64 bits.
 #pragma BEGINDUMP
 #include <windows.h>
+#include <winnetwk.h>
 #include <string.h>
 #include "hbapi.h"
+
+/* OREGANO_RECONECTARUNIDAD( "Z:" ) -> nError (0 = reconectada)
+   Toma la ruta \\servidor\recurso que Windows guarda para la letra
+   (WNetGetConnection, o HKCU\Network\Z) y la vuelve a conectar con las
+   credenciales guardadas. mpr.dll se carga en tiempo de ejecucion para no
+   agregar librerias al proyecto. */
+typedef DWORD ( WINAPI * PF_ORE_WNETGET )( LPCSTR, LPSTR, LPDWORD );
+typedef DWORD ( WINAPI * PF_ORE_WNETADD2 )( LPNETRESOURCEA, LPCSTR, LPCSTR, DWORD );
+typedef DWORD ( WINAPI * PF_ORE_WNETCANCEL2 )( LPCSTR, DWORD, BOOL );
+
+HB_FUNC( OREGANO_RECONECTARUNIDAD )
+{
+   const char * cLetra = hb_parc( 1 );
+   char szLocal[ 3 ];
+   char szClave[ 16 ];
+   char szRemoto[ MAX_PATH + 1 ];
+   DWORD nLen = sizeof( szRemoto );
+   DWORD nTipo = 0;
+   DWORD nEstado, nRes = ( DWORD ) -4;
+   HKEY hKey;
+   HMODULE hMpr;
+   PF_ORE_WNETGET pGet;
+   PF_ORE_WNETADD2 pAdd;
+   PF_ORE_WNETCANCEL2 pCancel;
+   NETRESOURCEA nr;
+
+   if( ! cLetra || hb_parclen( 1 ) < 2 || cLetra[ 1 ] != ':' )
+   {
+      hb_retnl( -1 );
+      return;
+   }
+   szLocal[ 0 ] = cLetra[ 0 ];
+   szLocal[ 1 ] = ':';
+   szLocal[ 2 ] = '\0';
+
+   hMpr = LoadLibraryA( "mpr.dll" );
+   if( ! hMpr )
+   {
+      hb_retnl( -2 );
+      return;
+   }
+   pGet    = ( PF_ORE_WNETGET ) GetProcAddress( hMpr, "WNetGetConnectionA" );
+   pAdd    = ( PF_ORE_WNETADD2 ) GetProcAddress( hMpr, "WNetAddConnection2A" );
+   pCancel = ( PF_ORE_WNETCANCEL2 ) GetProcAddress( hMpr, "WNetCancelConnection2A" );
+   if( ! pGet || ! pAdd || ! pCancel )
+   {
+      FreeLibrary( hMpr );
+      hb_retnl( -3 );
+      return;
+   }
+
+   szRemoto[ 0 ] = '\0';
+   nEstado = pGet( szLocal, szRemoto, &nLen );
+   if( szRemoto[ 0 ] == '\0' )
+   {
+      /* Unidad persistente que no se conecto al iniciar sesion */
+      szClave[ 0 ] = '\0';
+      strcpy( szClave, "Network\\" );
+      szClave[ 8 ] = szLocal[ 0 ];
+      szClave[ 9 ] = '\0';
+      if( RegOpenKeyExA( HKEY_CURRENT_USER, szClave, 0, KEY_READ, &hKey ) == ERROR_SUCCESS )
+      {
+         nLen = sizeof( szRemoto ) - 1;
+         if( RegQueryValueExA( hKey, "RemotePath", NULL, &nTipo, ( LPBYTE ) szRemoto, &nLen ) != ERROR_SUCCESS ||
+             nTipo != REG_SZ )
+            szRemoto[ 0 ] = '\0';
+         szRemoto[ sizeof( szRemoto ) - 1 ] = '\0';
+         RegCloseKey( hKey );
+      }
+   }
+
+   if( szRemoto[ 0 ] != '\0' )
+   {
+      memset( &nr, 0, sizeof( nr ) );
+      nr.dwType       = RESOURCETYPE_DISK;
+      nr.lpLocalName  = szLocal;
+      nr.lpRemoteName = szRemoto;
+      nRes = pAdd( &nr, NULL, NULL, 0 );
+      if( ( nRes == ERROR_ALREADY_ASSIGNED || nRes == ERROR_DEVICE_ALREADY_REMEMBERED ) &&
+          nEstado != NO_ERROR )
+      {
+         /* La letra quedo "recordada" pero sin conexion: se suelta solo en
+            esta sesion (sin CONNECT_UPDATE_PROFILE, Windows la sigue
+            recordando) y se conecta de nuevo. */
+         pCancel( szLocal, 0, FALSE );
+         nRes = pAdd( &nr, NULL, NULL, 0 );
+      }
+   }
+
+   FreeLibrary( hMpr );
+   hb_retnl( ( long ) nRes );
+}
 
 static BOOL cxc_check_webview2_key( HKEY root, REGSAM view )
 {
