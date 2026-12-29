@@ -126,7 +126,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
       :nAnchors := akTOPLEFTRIGHT
       :nClrPane := 0x95EAFF
       :nGradient := grVERTICAL
-      :nClrPaneEnd := 0xC5DAC2
+      :nClrPaneEnd := 0xD8E9EC
       :Create()
    END
 
@@ -471,9 +471,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
          WITH OBJECT ::oBevel60 := TBevel():New( ::oFolderPage8 )
             :SetBounds( 0, 0, 1296, 46 )
             :nAlign := alTOP
-            :nClrPane := 0xCADDE8
+            :nClrPane := clWhite
+            :nGradient := grVERTICAL
             :nBorderStyle := bvNONE
-            :nClrPaneEnd := 0xDFF8FF
+            :nClrPaneEnd := 0xECF3F4
             :Create()
          END
 
@@ -534,13 +535,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :nAlignMarginBottom := 4
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :nClrText := clBlack
                :oBitmaps := "Config_24"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnEjecutarClick"
                :Create()
             END
@@ -554,12 +553,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cTooltip := "Doctos relacionados"
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "DR1_32"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnDoctosClick"
                :Create()
             END
@@ -573,12 +570,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cTooltip := "Filtrar facturas"
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "FiltrarFactura_24"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnFilterFacturasClick"
                :Create()
             END
@@ -593,12 +588,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Cambiar los datos del Cliente: Domicilio, RFC, etc"
                :cTooltipTitle := "Editar Cliente"
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Creditos_sia_32"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnEditDomicilioClick"
                :Create()
             END
@@ -613,12 +606,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Poner estatus de factura cancelada"
                :cTooltipTitle := "Estatus"
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "sta_red"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnStatusCancelClick"
                :Create()
             END
@@ -633,12 +624,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Notas u Obervaciones a la factura"
                :cTooltipTitle := "Observaciones"
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Note_22"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnObservacionesClick"
                :OnDblClick := "BtnObservacionesDblClick"
                :Create()
@@ -654,12 +643,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cBalloon := "Notas u Obervaciones a la factura"
                :cTooltipTitle := "Observaciones"
-               :nClrPane := 0x4481A2
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "Fecha-Hora32"
-               :nClrGlow := clYellow
-               :nClrOuterBorder := 0xCADDE8
-               :nClrInnerBorder := 0x68A0BF
-               :nClrShine := 0xD7E6EE
+               :nClrInnerBorder := 0x95C5E8
+               :nClrShine := 0xE7F2FA
                :OnClick := "BtnObservacionesClick"
                :OnDblClick := "BtnObservacionesDblClick"
                :Create()
@@ -674,11 +661,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                :lParentFont := .F.
                :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                :cTooltipTitle := "Diseño de formato de facturas"
-               :nClrPane := 0x55AFB7
+               :nClrPane := 0xB9D9F0
                :oBitmaps := "FR_24"
-               :nClrOuterBorder := 0xCAE1E3
-               :nClrInnerBorder := 0x367B81
+               :nClrInnerBorder := 0x95C5E8
                :OnClick := "BtnDisenioClick"
+               :nClrShine := 0xE7F2FA
                :Create()
             END
 
@@ -1929,7 +1916,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                   :lTransparent := .T.
                   :nGradient := grVERTICAL
                   :nBorderStyle := bvNONE
-                  :nClrPaneEnd := 0xC5DAC2
+                  :nClrPaneEnd := 0xD8E9EC
                   :OnCheckState := "BV_SiaPedidosCheckState"
                   :Create()
                END
@@ -2036,7 +2023,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                   :lTransparent := .T.
                   :nGradient := grVERTICAL
                   :nBorderStyle := bvNONE
-                  :nClrPaneEnd := 0xC5DAC2
+                  :nClrPaneEnd := 0xD8E9EC
                   :OnCheckState := "BV_SiaPedidosCheckState"
                   :Create()
                END
@@ -2044,11 +2031,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                   WITH OBJECT ::oBevel190 := TBevel():New( ::oBevel63 )
                      :SetBounds( 0, 0, 359, 52 )
                      :nAlign := alTOP
-                     :nClrPane := 0xA8D0C0
+                     :nClrPane := 0xD8E9EC
                      :lTransparent := .T.
                      :nGradient := grVERTICAL
                      :nBorderStyle := bvNONE
-                     :nClrPaneEnd := 0xBFDDD1
+                     :nClrPaneEnd := 0xEAF3F5
                      :Create()
                   END
 
@@ -2177,7 +2164,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                   :lTransparent := .T.
                   :nGradient := grVERTICAL
                   :nBorderStyle := bvNONE
-                  :nClrPaneEnd := 0xC5DAC2
+                  :nClrPaneEnd := 0xD8E9EC
                   :OnCheckState := "BV_SiaPedidosCheckState"
                   :Create()
                END
@@ -2292,12 +2279,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :cTooltipTitle := "NUEVO"
                      :nTooltipIcon := tiINFO
                      :lMultiLine := .T.
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
                      :nOrientation := orTOP
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnNewClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2313,12 +2300,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :cTooltipTitle := "BROWSE"
                      :nTooltipIcon := tiINFO
                      :lMultiLine := .T.
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "BrowseRow"
                      :nOrientation := orTOP
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnBrowseItems"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2333,12 +2320,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :cTooltip := "Borrar y/o Eliminar el artículo seleccionado. de la factura"
                      :cTooltipTitle := "BORRAR"
                      :nTooltipIcon := tiINFO
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
                      :nOrientation := orTOP
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnDelClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2352,12 +2339,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                      :cBalloon := "Observaciones"
                      :lMultiLine := .T.
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "Note_22"
                      :nOrientation := orTOP
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnNotasClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2373,12 +2360,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :cTooltipTitle := "Descuento por Partida"
                      :nTooltipIcon := tiINFO
                      :lMultiLine := .T.
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := { "porciento_16x16", "porciento_16x16", "porciento_16x16", "PorcientoGray_16x16" }
                      :nOrientation := orTOP
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnNotasItemClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2393,11 +2380,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :cTooltip := "Complemento INE para Partidos Politicos"
                      :cTooltipTitle := "Complemento"
                      :lMultiLine := .T.
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "Ine_24"
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnComplementoINEClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2411,12 +2398,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :oFont := TFont():Create( "Segoe UI Semibold", 8, 0, 400 )
                      :cBalloon := "Ducumentos Relacionados al CFDI actual"
                      :lMultiLine := .T.
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :oBitmaps := "DR2_32"
                      :nOrientation := orTOP
-                     :nClrOuterBorder := 0xCADDE8
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnDRsClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -2681,11 +2668,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                            :nAlignMarginBottom := 10
                            :lParentFont := .F.
                            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
-                           :nClrPane := 0x8BB685
+                           :nClrPane := 0xB9D9F0
                            :nClrText := clBlack
                            :oBitmaps := "savehd_32x32"
-                           :nClrInnerBorder := 0x81AF7A
-                           :nClrShine := 0xDAE7D8
+                           :nClrInnerBorder := 0x95C5E8
+                           :nClrShine := 0xE7F2FA
                            :OnClick := "GB_AceptarClick"
                            :Create()
                         END
@@ -2699,11 +2686,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                            :nAlignMarginBottom := 10
                            :lParentFont := .F.
                            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
-                           :nClrPane := 0x8BB685
+                           :nClrPane := 0xB9D9F0
                            :nClrText := clBlack
                            :oBitmaps := "CancelRed_32x32"
-                           :nClrInnerBorder := 0x81AF7A
-                           :nClrShine := 0xDAE7D8
+                           :nClrInnerBorder := 0x95C5E8
+                           :nClrShine := 0xE7F2FA
                            :OnClick := "GB_CancelarClick"
                            :Create()
                         END
@@ -2715,10 +2702,10 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                         :nAlignMarginTop := 3
                         :nAlignMarginRight := 3
                         :nAlignMarginBottom := 1
-                        :nClrPane := 0xA8D0C0
+                        :nClrPane := 0xD8E9EC
                         :nGradient := grVERTICAL
                         :nBorderStyle := bvNONE
-                        :nClrPaneEnd := 0xBFDDD1
+                        :nClrPaneEnd := 0xEAF3F5
                         :OnClick := "BtnNotasItemClick"
                         :Create()
                      END
@@ -3431,7 +3418,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                WITH OBJECT ::oBevel47 := TBevel():New( ::oBevel45 )
                   :SetBounds( 0, 0, 419, 50 )
                   :nAlign := alTOP
-                  :nClrPane := 0xA8D0C0
+                  :nClrPane := 0xD8E9EC
                   :nBorderStyle := bvNONE
                   :Create()
                END
@@ -4652,13 +4639,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :nAlignMarginBottom := 4
                      :lParentFont := .F.
                      :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :nClrText := clBlack
                      :oBitmaps := { "bmp_new_22", "bmp_new_22", "bmp_new_22", "bmp_newgray_22" }
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xC7DCE7
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnAddDRClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
@@ -4671,13 +4657,12 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturaRozep
                      :nAlignMarginBottom := 4
                      :lParentFont := .F.
                      :oFont := TFont():Create( "Segoe UI Semibold", 9, 0, 400 )
-                     :nClrPane := 0x4481A2
+                     :nClrPane := 0xB9D9F0
                      :nClrText := clBlack
                      :oBitmaps := { "bmp_del_22", "bmp_del_22", "bmp_del_22", "bmp_delgray_22" }
-                     :nClrGlow := clYellow
-                     :nClrOuterBorder := 0xC7DCE7
-                     :nClrInnerBorder := 0x4481A2
+                     :nClrInnerBorder := 0x95C5E8
                      :OnClick := "BtnDelDRClick"
+                     :nClrShine := 0xE7F2FA
                      :Create()
                   END
 
