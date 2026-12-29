@@ -10,6 +10,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   pagado en REP) y procesos sobre Facturas filtradas sin cambiar de pestaña. Faltan pruebas en MOEL (1024 x 768).
 - **Revisión de cancelaciones al entrar** (0efa9b5): aviso de espera mientras consulta; el mensaje solo sale si alguna quedó
   cancelada o rechazada. Antes salía en todas las sucursales aunque todas siguieran en proceso.
+- **Estilo CxC en las demás pantallas:** pestañas SIA/Remisiones (1af0a69, 30c3d3f), Cobranza PPD (37ba808), OG (f821920,
+  9ff592f: verdes al beige de Windows XP 0xD8E9EC), Rozep (aed6868; sus TFolder no admiten color) y SOS (76e83ff).
+- **SIA 29-dic** (852c5c1): si la unidad Z: quedó desconectada se reconecta sola (RutaSIADisponible en MenuCFDI);
+  al grabar artículos de SIA se reaplica latin1 (error Incorrect string value con 'º') y se escapan comillas. Instalar exe.
 - **Contadoras:** esperar su reporte (si se traba al timbrar, encabezados vacíos).
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
