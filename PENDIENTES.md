@@ -7,7 +7,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Estilo CxC** (colores de TFormModCxC; Xailer usa BGR; TPanel necesita `lXPLook := .F.`): Facturas SIA, barra con
   iconos y botón del filtro por fecha (96ccfac); Remisiones, barra, periodos, Filtrar, Buscar (lupa cxc_buscar) y panel
   (e09bc01). En 96ccfac también: Documentos relacionados con la pestaña activa (solo consulta si está timbrada, importe
-  pagado en REP) y procesos sobre Facturas filtradas sin cambiar de pestaña. Faltan pruebas en MOEL (1024 x 768).
+  pagado en REP) y procesos sobre Facturas filtradas sin cambiar de pestaña. Ver Doctos: "Lo relacionan" sin JOIN y resumen NC/pagos (0edcb3f). Faltan pruebas en MOEL (1024 x 768).
 - **Revisión de cancelaciones al entrar** (0efa9b5): aviso de espera mientras consulta; el mensaje solo sale si alguna quedó
   cancelada o rechazada. Antes salía en todas las sucursales aunque todas siguieran en proceso.
 - **Estilo CxC en las demás pantallas:** pestañas SIA/Remisiones (1af0a69, 30c3d3f), Cobranza PPD (37ba808), OG (f821920,
@@ -364,7 +364,7 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   Falta: probar en pruebas. Mientras, la contadora usa ticket de devolución en SIA. Pendiente la NC de 861.31
   (10 pronto pago + devolución 66.50) y B00048041 (Reemplazar con el folio original, no el 66467).
   Importes en cero NO sirven (CFDI40166). Si el ticket no cuadra con la devolución: opción de poner los artículos
-  en la descripción del concepto (no hecha).
+  en la descripción del concepto: HECHA (da65d0c; solo con un renglón de devolución). Falta probar.
 
 ## 0o. 2026-12-22 — OG: Timbrar y apagar desatendido (e9a0959)
 - Con "Timbrar y apagar" ningún mensaje espera Aceptar: siempre va por Timbrar varias (también con una factura), la ventana
