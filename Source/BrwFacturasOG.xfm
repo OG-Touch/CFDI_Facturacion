@@ -4582,6 +4582,7 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                         :nAlignMarginLeft := 1
                         :nAlignMarginTop := 2
                         :lMultiLine := .T.
+                        :oBitmaps := "Kileado_24"
                         :OnClick := "BtnJalarKileadoClick"
                         :OnDblClick := "BtnJalarKileadoDblClick"
                         :Create()
