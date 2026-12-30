@@ -73,6 +73,7 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
    LOCAL hConCargo := {=>}
    LOCAL cUUID
    LOCAL xTotal
+   LOCAL hNCs := {=>}
 
    IF Empty( AllTrim( ::cCVE_Cliente ) )
 
@@ -152,6 +153,12 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
          "ORDER BY fecha_factura DESC,folio_factura DESC LIMIT 500", ;
          AppData:cIDCompany, AllTrim( ::cCVE_Cliente ) ) )
 
+      // Sin cargo: la columna Saldo muestra lo disponible para la NC (total
+      // menos las NC timbradas a esa factura, igual que el tope de BrwDetalleDR).
+      IF HB_ISARRAY( aTmp ) .AND. Len( aTmp ) > 0
+         hNCs := Sel_NCTimbradasCliente( AllTrim( ::cCVE_Cliente ) )
+      ENDIF
+
       IF HB_ISARRAY( aTmp )
          FOR EACH hDoc IN aTmp
             cUUID := Upper( AllTrim( hb_ValToStr( hDoc["uuid"] ) ) )
@@ -161,7 +168,9 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
                   xTotal := Val( hb_ValToStr( xTotal ) )
                ENDIF
                AAdd( ::aDocumentos, { hDoc["fecha_factura"], hDoc["folio_factura"], ;
-                                      xTotal, 0, "N", 0, hDoc["uuid"] } )
+                                      xTotal, ;
+                                      Max( Round( xTotal - IIF( HB_HHasKey( hNCs, cUUID ), hNCs[ cUUID ], 0 ), 2 ), 0 ), ;
+                                      "N", 0, hDoc["uuid"] } )
             ENDIF
          NEXT
       ENDIF
@@ -172,7 +181,7 @@ METHOD CargarDocumentos() CLASS TFormSeleccionDocumentosCxC
 
       ::cText           := "SELECCIONE LA FACTURA PARA LA NOTA DE CRÉDITO"
       ::oLabel1:nWidth  := 690
-      ::oLabel1:cText   := "Facturas del cliente (saldo 0.00 = PUE o ya liquidada)"
+      ::oLabel1:cText   := "Facturas del cliente. PUE o liquidada: saldo = total menos sus NC timbradas"
 
    ENDIF
 
@@ -283,3 +292,58 @@ METHOD BrwFiltroKeyDown( oSender, nKey, nFlags ) CLASS TFormSeleccionDocumentosC
    ENDCASE
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// Sel_NCTimbradasCliente( cCliente ) -> { UUID_FACTURA => importe }
+// Lo que las notas de crédito timbradas (tipo E, estatus T) del cliente
+// aplicaron a cada factura (det_complemento_pagos). Dos consultas para todo el
+// cliente; sin JOIN porque las tablas pueden tener collations distintas.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Sel_NCTimbradasCliente( cCliente )
+
+   LOCAL hRes := {=>}, aNC, aDet, hR, cFolios := "", cFolio, cUUID, nImp
+
+   aNC := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT folio_factura FROM facturas_historico " + ;
+      "WHERE id_empresa=? AND id_cliente=? AND tipo_comprobante='E' AND estatus='T' " + ;
+      "AND uuid IS NOT NULL AND uuid<>''", AppData:cIDCompany, cCliente ) )
+   IF ! HB_ISARRAY( aNC ) .OR. Len( aNC ) == 0
+      RETURN hRes
+   ENDIF
+   FOR EACH hR IN aNC
+      cFolio := StrTran( StrTran( AllTrim( hb_ValToStr( hR[ "folio_factura" ] ) ), "\", "" ), "'", "" )
+      IF ! Empty( cFolio )
+         cFolios += IIF( Empty( cFolios ), "", "," ) + "'" + cFolio + "'"
+      ENDIF
+   NEXT
+   IF Empty( cFolios )
+      RETURN hRes
+   ENDIF
+
+   aDet := AppData:oMySQLMain:QueryArrayHash( ;
+      "SELECT uuid, importe_pago, importe_aplicado_cxc FROM det_complemento_pagos " + ;
+      "WHERE id_empresa=" + ClipValue2SQL( AppData:cIDCompany ) + " AND folio_factura IN (" + cFolios + ")" )
+   IF ! HB_ISARRAY( aDet )
+      RETURN hRes
+   ENDIF
+   FOR EACH hR IN aDet
+      cUUID := Upper( AllTrim( hb_ValToStr( hR[ "uuid" ] ) ) )
+      nImp  := Sel_Num( hR[ "importe_pago" ] )
+      IF nImp <= 0
+         nImp := Sel_Num( hR[ "importe_aplicado_cxc" ] )
+      ENDIF
+      IF ! Empty( cUUID ) .AND. ! ( cUUID == "NIL" ) .AND. nImp > 0
+         hRes[ cUUID ] := IIF( HB_HHasKey( hRes, cUUID ), hRes[ cUUID ], 0 ) + nImp
+      ENDIF
+   NEXT
+
+RETURN hRes
+
+STATIC FUNCTION Sel_Num( x )
+   IF HB_ISNUMERIC( x )
+      RETURN x
+   ENDIF
+   IF HB_ISCHAR( x )
+      RETURN Val( x )
+   ENDIF
+RETURN 0
