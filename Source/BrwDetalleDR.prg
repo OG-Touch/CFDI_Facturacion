@@ -240,6 +240,9 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
    LOCAL nIguales := 0
    LOCAL nTope
    LOCAL cTope
+   LOCAL nNCAnt  := 0
+   LOCAL cNCAnt  := ""
+   LOCAL lTopeNC := .F.
 
    HB_SYMBOL_UNUSED( oSender )
 
@@ -414,9 +417,22 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
       ENDIF
       nTope := IIF( ValType( nTotalFactura ) == "N" .AND. nTotalFactura > 0, nTotalFactura, 0 )
       cTope := "AL TOTAL DE LA FACTURA"
+      // Factura sin cargo (PUE o liquidada): se restan las NC ya timbradas a esa
+      // factura en otras notas. Antes cada NC podia llegar hasta el total.
+      IF nTope > 0 .AND. ! ::lRemisionNC
+         nNCAnt := DR_NCAnteriores( AllTrim( ::oNE_DoctoRel:Value ), ::cFolioDocumento, @cNCAnt )
+         IF nNCAnt > 0
+            cTope := "AL DISPONIBLE DE LA FACTURA (total menos notas de crédito ya timbradas)" + CRLF + CRLF + ;
+                     "Total de la factura: " + AllTrim( Transform( nTope, "999,999,999.99" ) ) + CRLF + ;
+                     "Notas de crédito anteriores:" + CRLF + cNCAnt + ;
+                     "Disponible para esta nota: " + AllTrim( Transform( Max( nTope - nNCAnt, 0 ), "999,999,999.99" ) )
+            nTope   := Max( Round( nTope - nNCAnt, 2 ), 0 )
+            lTopeNC := .T.
+         ENDIF
+      ENDIF
    ENDIF
 
-   IF ( ::nIdFilaCxC > 0 .OR. nTope > 0 ) .AND. Round( nPrevio + nAplicar, 2 ) > Round( nTope, 2 )
+   IF ( ::nIdFilaCxC > 0 .OR. nTope > 0 .OR. lTopeNC ) .AND. Round( nPrevio + nAplicar, 2 ) > Round( nTope, 2 )
       AvisoGrande( "EL IMPORTE DE LA NOTA DE CRÉDITO NO PUEDE SER MAYOR " + cTope + "." + ;
                IIF( nPrevio > 0, CRLF + CRLF + ;
                     "Ya aplicado a esta factura en esta NC: " + AllTrim( Transform( nPrevio, "999,999,999.99" ) ) + CRLF + ;
@@ -893,6 +909,9 @@ METHOD BuscarFactura( cFolio ) CLASS TFormDetalleDR
    LOCAL aDoc
    LOCAL aCargo
    LOCAL xTotal
+   LOCAL nNCAnt   := 0
+   LOCAL cNCAnt   := ""
+   LOCAL cNCAviso := ""
 
    ::nIdFilaCxC              := 0
    ::oNE_DoctoRel:Value      := ""
@@ -949,6 +968,16 @@ METHOD BuscarFactura( cFolio ) CLASS TFormDetalleDR
          "ORDER BY id_fila DESC LIMIT 1", ;
          AppData:cIDCompany, Upper( AllTrim( ::oNE_DoctoRel:Value ) ) ) )
 
+      // Sin cargo (PUE o liquidada): NC ya timbradas a esta factura.
+      IF Empty( aCargo ) .AND. ::lConConcepto .AND. ! ::lRemisionNC
+         nNCAnt := DR_NCAnteriores( AllTrim( ::oNE_DoctoRel:Value ), ::cFolioDocumento, @cNCAnt )
+         IF nNCAnt > 0
+            cNCAviso := CRLF + CRLF + "Ya tiene notas de crédito timbradas:" + CRLF + cNCAnt + ;
+                        "Disponible para esta nota: " + ;
+                        AllTrim( Transform( Max( ::oNE_TotalFactura:Value - nNCAnt, 0 ), "999,999,999.99" ) )
+         ENDIF
+      ENDIF
+
       IF ! Empty( aCargo )
          ::nIdFilaCxC         := aCargo[1]["id_fila"]
          ::oNE_SaldoCxC:Value := aCargo[1]["saldo_documento"]
@@ -956,7 +985,7 @@ METHOD BuscarFactura( cFolio ) CLASS TFormDetalleDR
          ::cAvisoSinCxC := cFolio
          InfoGrande( "Esta nota de crédito no afectará Cuentas por Cobrar." + CRLF + CRLF + ;
                   "La factura " + cFolio + " no tiene saldo pendiente en CxC " + ;
-                  "(es PUE, ya está liquidada o no tiene cargo).", ;
+                  "(es PUE, ya está liquidada o no tiene cargo)." + cNCAviso, ;
                   "Nota de Crédito" )
       ENDIF
 
@@ -1623,3 +1652,62 @@ STATIC FUNCTION DR_Txt( x )
       RETURN ""
    ENDIF
 RETURN AllTrim( hb_ValToStr( x ) )
+
+//------------------------------------------------------------------------------
+// DR_NCAnteriores( cUUID, cFolioNC, @cDetalle ) -> nImporte
+// Suma de lo que otras notas de crédito TIMBRADAS (tipo E, estatus T) aplicaron
+// a la factura cUUID (det_complemento_pagos), sin contar la NC que se captura
+// (cFolioNC). cDetalle: un renglón por NC con folio e importe.
+// Sin JOIN: las tablas pueden tener collations distintas.
+//------------------------------------------------------------------------------
+STATIC FUNCTION DR_NCAnteriores( cUUID, cFolioNC, cDetalle )
+   LOCAL aDR, hR, aNC, cFolio, xImp
+   LOCAL hFolios := {=>}
+   LOCAL nSuma   := 0
+
+   cDetalle := ""
+   IF Empty( cUUID )
+      RETURN 0
+   ENDIF
+
+   aDR := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+      "SELECT folio_factura,importe_pago,importe_aplicado_cxc FROM det_complemento_pagos " + ;
+      "WHERE id_empresa=? AND UPPER(TRIM(uuid))=? AND folio_factura<>?", ;
+      AppData:cIDCompany, Upper( AllTrim( cUUID ) ), DR_Txt( cFolioNC ) ) )
+   IF ! HB_ISARRAY( aDR ) .OR. Empty( aDR )
+      RETURN 0
+   ENDIF
+
+   FOR EACH hR IN aDR
+      cFolio := DR_Txt( hR[ "folio_factura" ] )
+      xImp   := DR_Num( hR[ "importe_pago" ] )
+      IF xImp <= 0
+         xImp := DR_Num( hR[ "importe_aplicado_cxc" ] )
+      ENDIF
+      IF ! Empty( cFolio ) .AND. xImp > 0
+         hFolios[ cFolio ] := IIF( HB_HHasKey( hFolios, cFolio ), hFolios[ cFolio ], 0 ) + xImp
+      ENDIF
+   NEXT
+
+   FOR EACH cFolio IN hb_HKeys( hFolios )
+      aNC := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+         "SELECT folio_factura FROM facturas_historico " + ;
+         "WHERE id_empresa=? AND folio_factura=? AND tipo_comprobante='E' AND estatus='T' " + ;
+         "AND uuid IS NOT NULL AND uuid<>'' LIMIT 1", ;
+         AppData:cIDCompany, cFolio ) )
+      IF HB_ISARRAY( aNC ) .AND. ! Empty( aNC )
+         nSuma    += hFolios[ cFolio ]
+         cDetalle += "   " + cFolio + "   " + AllTrim( Transform( hFolios[ cFolio ], "999,999,999.99" ) ) + CRLF
+      ENDIF
+   NEXT
+
+RETURN Round( nSuma, 2 )
+
+STATIC FUNCTION DR_Num( x )
+   IF HB_ISNUMERIC( x )
+      RETURN x
+   ENDIF
+   IF HB_ISCHAR( x )
+      RETURN Val( x )
+   ENDIF
+RETURN 0
