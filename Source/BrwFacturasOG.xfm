@@ -1216,13 +1216,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                   :nTooltipIcon := tiINFO
                   :lEnabled := .F.
                   :lMultiLine := .T.
-                  :nClrPane := 0x8BB685
+                  :nClrPane := 0xB9D9F0
                   :oBitmaps := "BrowseRow"
                   :nOrientation := orTOP
-                  :nClrGlow := clYellow
-                  :nClrOuterBorder := 0xBFF2FF
-                  :nClrInnerBorder := 0x659B5E
-                  :nClrShine := 0xDAE7D8
+                  :nClrInnerBorder := 0x95C5E8
+                  :nClrShine := 0xE7F2FA
                   :OnClick := "BtnBrowseItems"
                   :Create()
                END
@@ -3607,11 +3605,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                            :nAlignMarginBottom := 10
                            :lParentFont := .F.
                            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
-                           :nClrPane := 0xB6CEB0
+                           :nClrPane := 0xB9D9F0
                            :nClrText := clBlack
                            :oBitmaps := "savehd_32x32"
-                           :nClrInnerBorder := 0x93B78A
-                           :nClrShine := 0x93B78A
+                           :nClrInnerBorder := 0x95C5E8
+                           :nClrShine := 0xE7F2FA
                            :OnClick := "GB_AceptarClick"
                            :OnDblClick := "GB_AceptarDblClick"
                            :Create()
@@ -3626,11 +3624,11 @@ METHOD CreateForm( lCreate ) CLASS TFormFacturasOG
                            :nAlignMarginBottom := 10
                            :lParentFont := .F.
                            :oFont := TFont():Create( "Segoe UI Semibold", 12, 0, 400 )
-                           :nClrPane := 0xB6CEB0
+                           :nClrPane := 0xB9D9F0
                            :nClrText := clBlack
                            :oBitmaps := "CancelRed_32x32"
-                           :nClrInnerBorder := 0x93B78A
-                           :nClrShine := 0x93B78A
+                           :nClrInnerBorder := 0x95C5E8
+                           :nClrShine := 0xE7F2FA
                            :OnClick := "GB_CancelarClick"
                            :Create()
                         END
