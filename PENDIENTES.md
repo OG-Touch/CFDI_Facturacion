@@ -20,6 +20,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **30-dic también:** Abonos pide escribir el importe del depósito cuando salió de la suma (ba274b8); lista de facturas de la NC con
   el disponible en PUE/liquidadas (3c9690f); Ver Doctos avisa en rojo si no coincide con CxC (ef1ef09). Instalar exe en MOEL 31-dic.
 - **Contadoras (30-dic):** informan que todo fluye bien, sin problemas (timbrado y encabezados).
+- **Cartera por vendedor** (1bd8c76, pedido de MOEL 30-dic): botón en Antigüedad de saldos; Excel con vendedor, nombre, RFC,
+  dirección y teléfono de todos los clientes. Vendedor del cliente o, si no tiene, el de su última venta (columna "Vendedor tomado de").
+  OG botones crema (f542438). Falta: instalar exe en MOEL y que lo revise el cliente.
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
 - **NC B00048125 grabada sobre la B00047913 timbrada (24-dic 14:36).** El renglón de facturas_historico de la B00047913
