@@ -668,6 +668,12 @@ STATIC FUNCTION EstructuraPasos()
             "KEY idx_saldo ( id_empresa, id_saldo ), " + ;
             "KEY idx_cargo ( id_empresa, id_fila_cargo ) " + ;
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci" } } } )
+
+   // Uso de CFDI S01 "Sin efectos fiscales" (publico en general, CFDI 4.0). Sin
+   // ella en el catalogo, imprimir en rollo en OG daba error 1081 (29-dic). Solo
+   // agrega el renglon si falta; las demas columnas se copian de la G03.
+   AAdd( aPasos, { 32, "Catalogo de uso de CFDI: S01 Sin efectos fiscales", { ;
+      { "cat_usocfdi_sat", {| oConn | EstructuraUsoCFDIS01( oConn ) } } } } )
    RETURN aPasos
 
 //------------------------------------------------------------------------------
@@ -978,6 +984,55 @@ STATIC FUNCTION EstructuraVarcharMinimo( oConn, cTabla, aColumnas, nLargo )
       EstructuraLog( "Paso 15: " + cTabla + "." + hb_ValToStr( aC[ 1 ] ) + " de " + ;
                      hb_NToS( EstructuraNum( aC[ 3 ] ) ) + " a " + hb_NToS( nLargo ) + " caracteres" )
    NEXT
+   RETURN ""
+
+//------------------------------------------------------------------------------
+// Paso 32: agrega S01 a cat_usocfdi_sat si no existe. Copia el renglon de la
+// G03 (aplica a persona fisica y moral, igual que S01) cambiando clave y nombre,
+// para llenar las columnas que tenga cada base. Sin G03, solo clave y nombre.
+STATIC FUNCTION EstructuraUsoCFDIS01( oConn )
+   LOCAL aCols, aC, cCol, cCols := "", cSel := "", cSQL
+
+   IF EstructuraNum( oConn:QueryValue( ;
+         "SELECT COUNT(*) FROM cat_usocfdi_sat WHERE id_usocfdi='S01'" ) ) > 0
+      RETURN ""
+   ENDIF
+
+   IF EstructuraNum( oConn:QueryValue( ;
+         "SELECT COUNT(*) FROM cat_usocfdi_sat WHERE id_usocfdi='G03'" ) ) > 0
+      aCols := oConn:QueryArray( ;
+         "SELECT COLUMN_NAME, EXTRA FROM information_schema.COLUMNS " + ;
+         "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cat_usocfdi_sat' " + ;
+         "ORDER BY ORDINAL_POSITION" )
+      IF !HB_ISARRAY( aCols )
+         RETURN "No se pudo leer information_schema: " + hb_ValToStr( oConn:cLastError )
+      ENDIF
+      FOR EACH aC IN aCols
+         cCol := AllTrim( hb_ValToStr( aC[ 1 ] ) )
+         IF "auto_increment" $ Lower( hb_ValToStr( aC[ 2 ] ) )
+            LOOP
+         ENDIF
+         cCols += IIF( Empty( cCols ), "", ", " ) + "`" + cCol + "`"
+         DO CASE
+         CASE Lower( cCol ) == "id_usocfdi"
+            cSel += IIF( Empty( cSel ), "", ", " ) + "'S01'"
+         CASE Lower( cCol ) == "nombre_usocfdi"
+            cSel += IIF( Empty( cSel ), "", ", " ) + "'Sin efectos fiscales.'"
+         OTHERWISE
+            cSel += IIF( Empty( cSel ), "", ", " ) + "`" + cCol + "`"
+         ENDCASE
+      NEXT
+      cSQL := "INSERT INTO cat_usocfdi_sat (" + cCols + ") SELECT " + cSel + ;
+              " FROM cat_usocfdi_sat WHERE id_usocfdi='G03' LIMIT 1"
+   ELSE
+      cSQL := "INSERT INTO cat_usocfdi_sat (id_usocfdi, nombre_usocfdi) " + ;
+              "VALUES ('S01', 'Sin efectos fiscales.')"
+   ENDIF
+
+   IF !oConn:Execute( cSQL )
+      RETURN cSQL + " -> " + hb_ValToStr( oConn:cLastError )
+   ENDIF
+   EstructuraLog( "Paso 32: S01 agregada a cat_usocfdi_sat" )
    RETURN ""
 
 STATIC FUNCTION EstructuraNum( x )
