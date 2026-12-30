@@ -1681,6 +1681,12 @@ METHOD ConfirmarAbono( lGenerar ) CLASS TFormAbonosCxC
    lSuma          := ::lRecibidoSuma .AND. nRecibido == Abo_TotalAplicado( ::oMemDetalleAbonos:aData )
    ::nFacturasPPD := 0
 
+   // El importe salio de sumar lo marcado: se pide escribir el del deposito
+   // para confirmar que coincide (no aplica al usar saldo a favor).
+   IF lSuma .AND. ::nIdSaldoFavor == 0 .AND. ! Abo_ConfirmarDeposito( nRecibido )
+      RETURN .F.
+   ENDIF
+
    aLineas := { { "Cliente", AllTrim( hb_ValToStr( ::oNE_ClaveCliente:Value ) ) + " " + ;
                              AllTrim( ::oLB_NombreCliente:cText ), "V" }, ;
                 { "Fecha del pago", ::oED_FechaPago:Value, "V" }, ;
@@ -1938,3 +1944,137 @@ FUNCTION ResultadoAbonoCxC( aHecho, aPendiente, cFolio )
    ResultadoAccion( "Abono aplicado", aHecho, aPendiente )
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// Abo_ConfirmarDeposito( nSuma ) -> lOk
+// Cuando el importe recibido salio de la suma de los documentos marcados, pide
+// escribir el importe del deposito o transferencia. Si no coincide con la suma,
+// avisa y regresa a la pantalla de abonos para corregir.
+//------------------------------------------------------------------------------
+STATIC FUNCTION Abo_ConfirmarDeposito( nSuma )
+
+   LOCAL oForm, oPanel, oEdImporte, oBtnOk
+   LOCAL oFont, oFontB, oFontTit, oFontImp
+   LOCAL lOk, cTexto, nEscrito
+   LOCAL nAncho := 560, nAlto := 300, nMargen := 24
+
+   oFont    := TFont():Create( "Segoe UI", 11, 0, 400 )
+   oFontB   := TFont():Create( "Segoe UI", 11, 0, 700 )
+   oFontTit := TFont():Create( "Segoe UI", 14, 0, 700 )
+   oFontImp := TFont():Create( "Segoe UI", 18, 0, 700 )
+
+   WITH OBJECT oForm := TForm():New( Application:oMainForm )
+      :SetClientSize( nAncho, nAlto )
+      :cText     := "Importe del depósito"
+      :lCentered := .T.
+      :Create()
+   END
+
+   // Primero el importe: es el primer control con tabulador y recibe el foco.
+   WITH OBJECT TLabel():New( oForm )
+      :SetBounds( nMargen, 118, nAncho - 2 * nMargen, 24 )
+      :cText := "Importe del depósito o transferencia:"
+      :lParentFont := .F.
+      :oFont := oFontB
+      :Create()
+   END
+
+   WITH OBJECT oEdImporte := TEdit():New( oForm )
+      :SetBounds( nMargen, 144, 260, 42 )
+      :lParentFont := .F.
+      :oFont := oFontImp
+      :Value := ""
+      :Create()
+   END
+
+   WITH OBJECT TLabel():New( oForm )
+      :SetBounds( nMargen, 18, nAncho - 2 * nMargen, 30 )
+      :cText := "Confirme el importe recibido"
+      :lParentFont := .F.
+      :oFont := oFontTit
+      :nClrText := RGB( 20, 50, 100 )
+      :Create()
+   END
+
+   WITH OBJECT TLabel():New( oForm )
+      :SetBounds( nMargen, 54, nAncho - 2 * nMargen, 50 )
+      :cText := "El importe recibido salió de sumar los documentos marcados. " + ;
+                "Escriba el importe que llegó en el depósito o la transferencia, " + ;
+                "tal como aparece en el banco."
+      :lParentFont := .F.
+      :oFont := oFont
+      :nClrText := RGB( 90, 90, 90 )
+      :Create()
+   END
+
+   WITH OBJECT oPanel := TPanel():New( oForm )
+      :SetBounds( 0, nAlto - 64, nAncho, 64 )
+      :nAlign := alBOTTOM
+      :Create()
+   END
+
+   WITH OBJECT oBtnOk := TButton():New( oPanel )
+      :SetBounds( nAncho - nMargen - 180, 12, 180, 40 )
+      :cText := "Continuar"
+      :lParentFont := .F.
+      :oFont := oFontB
+      :nModalResult := mrOK
+      :lDefault := .T.
+      :Create()
+   END
+
+   WITH OBJECT TButton():New( oPanel )
+      :SetBounds( nAncho - nMargen - 180 - 16 - 140, 12, 140, 40 )
+      :cText := "Regresar"
+      :lParentFont := .F.
+      :oFont := oFont
+      :nModalResult := mrCANCEL
+      :lCancel := .T.
+      :Create()
+   END
+
+   // "Continuar" solo con un importe escrito.
+   oBtnOk:lEnabled    := .F.
+   oEdImporte:OnChange := {| o | oBtnOk:lEnabled := Abo_ImporteTexto( o:cText ) > 0 }
+
+   oForm:ShowModal()
+   lOk    := ( oForm:nModalResult == mrOK )
+   cTexto := hb_ValToStr( oEdImporte:Value )
+   oForm:End()
+
+   IF ! lOk
+      RETURN .F.
+   ENDIF
+
+   nEscrito := Abo_ImporteTexto( cTexto )
+   IF Round( nEscrito, 2 ) != Round( nSuma, 2 )
+      AvisoGrande( "EL IMPORTE ESCRITO NO COINCIDE CON LA SUMA DE LOS DOCUMENTOS MARCADOS." + CRLF + CRLF + ;
+                   "Importe escrito: " + AllTrim( Transform( nEscrito, "999,999,999.99" ) ) + CRLF + ;
+                   "Suma de los documentos: " + AllTrim( Transform( nSuma, "999,999,999.99" ) ) + CRLF + ;
+                   "Diferencia: " + AllTrim( Transform( Round( nEscrito - nSuma, 2 ), "999,999,999.99" ) ) + CRLF + CRLF + ;
+                   "Revise los documentos marcados o escriba el importe recibido en la pantalla de abonos.", ;
+                   "Importe del depósito" )
+      RETURN .F.
+   ENDIF
+
+RETURN .T.
+
+// Texto escrito -> importe (acepta $, comas y espacios). 0 si no es un numero.
+STATIC FUNCTION Abo_ImporteTexto( cTexto )
+   LOCAL c := AllTrim( StrTran( StrTran( StrTran( hb_ValToStr( cTexto ), "$", "" ), ",", "" ), " ", "" ) )
+   LOCAL nI, nPunto := 0
+   IF Empty( c )
+      RETURN 0
+   ENDIF
+   FOR nI := 1 TO Len( c )
+      IF SubStr( c, nI, 1 ) == "."
+         nPunto++
+      ELSEIF !( SubStr( c, nI, 1 ) $ "0123456789" )
+         RETURN 0
+      ENDIF
+   NEXT
+   // Un punto como maximo y no mas de dos decimales.
+   IF nPunto > 1 .OR. ( nPunto == 1 .AND. Len( c ) - At( ".", c ) > 2 )
+      RETURN 0
+   ENDIF
+RETURN Val( c )
