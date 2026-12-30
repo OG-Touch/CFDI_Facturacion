@@ -1,6 +1,6 @@
 # Pendientes — CFDI_OREGANO
 
-Actualizado: 2026-12-26. Reglas generales en [CLAUDE.md](CLAUDE.md).
+Actualizado: 2026-12-30. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
 ## 0r. 2026-12-26 — Barras con el estilo de CxC, mensaje de cancelaciones (exe instalado en MOEL 26-dic)
@@ -14,7 +14,10 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
   9ff592f: verdes al beige de Windows XP 0xD8E9EC), Rozep (aed6868; sus TFolder no admiten color) y SOS (76e83ff).
 - **SIA 29-dic** (852c5c1): si la unidad Z: quedó desconectada se reconecta sola (RutaSIADisponible en MenuCFDI);
   al grabar artículos de SIA se reaplica latin1 (error Incorrect string value con 'º') y se escapan comillas. Instalar exe.
-- **Contadoras:** esperar su reporte (si se traba al timbrar, encabezados vacíos).
+- **Impresión en rollo** sin truene si la clave no está en el catálogo (c87b7fd); paso 32 agrega S01 a cat_usocfdi_sat (4cdb933).
+- **NC sobre factura PUE o liquidada** (61f4120): tope = total menos NC timbradas anteriores; aviso con el disponible. Falta probar
+  en pruebas (PUE 1,000, NC 600 timbrada, otra NC → disponible 400).
+- **Contadoras (30-dic):** informan que todo fluye bien, sin problemas (timbrado y encabezados).
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
 - **NC B00048125 grabada sobre la B00047913 timbrada (24-dic 14:36).** El renglón de facturas_historico de la B00047913
