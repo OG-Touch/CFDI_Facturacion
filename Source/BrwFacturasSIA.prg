@@ -11583,6 +11583,7 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    LOCAL nImporte, nTotal := 0, nMax, nVistos := 0, lUUID
    LOCAL cTitulo := "Documentos relacionados de " + SIA_Txt( oDS:folio_factura )
    LOCAL aAfecta := {}, cEst, nSaldoCxC
+   LOCAL nNCVig := 0, nREPVig := 0
 
    cTipo := Upper( SIA_Txt( oDS:tipo_comprobante ) )
 
@@ -11598,17 +11599,7 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    ENDIF
    // Al reves: NC, REP y sustituciones que relacionan a ESTE comprobante (su UUID).
    IF ! Empty( SIA_Txt( oDS:uuid ) )
-      aAfecta := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
-                    "SELECT d.folio_factura, d.tipo_relacion_cfdi, d.num_parcialidad, d.importe_pago, " + ;
-                    "d.importe_aplicado_cxc, h.tipo_comprobante, h.estatus, h.fecha_factura, h.total " + ;
-                    "FROM det_complemento_pagos d JOIN facturas_historico h " + ;
-                    "ON h.id_empresa=d.id_empresa AND h.folio_factura=d.folio_factura " + ;
-                    "WHERE d.id_empresa=? AND d.uuid=? AND d.folio_factura<>? " + ;
-                    "ORDER BY h.fecha_factura, d.folio_factura", ;
-                    oDS:id_empresa, SIA_Txt( oDS:uuid ), oDS:folio_factura ) )
-      IF ! HB_ISARRAY( aAfecta )
-         aAfecta := {}
-      ENDIF
+      aAfecta := SIA_DocsQueRelacionan( oDS )
    ENDIF
    IF Len( aRel ) == 0 .AND. Len( aAfecta ) == 0
       InfoGrande( "Este comprobante no tiene documentos relacionados" + CRLF + ;
@@ -11750,6 +11741,35 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
       IF nVistos >= nMax
          AAdd( aLineas, "(Hay m" + Chr(225) + "s; no caben en la pantalla.)" )
       ENDIF
+
+      // Resumen de una factura de ingreso: NC y pagos timbrados (vigentes).
+      IF cTipo == "I" .OR. Empty( cTipo )
+         FOR EACH hRel IN aAfecta
+            IF ! ( Upper( SIA_Txt( hRel[ "estatus" ] ) ) == "T" )
+               LOOP
+            ENDIF
+            DO CASE
+            CASE Upper( SIA_Txt( hRel[ "tipo_comprobante" ] ) ) == "P"
+               nREPVig += SIA_Num( hRel[ "importe_pago" ] )
+            CASE Upper( SIA_Txt( hRel[ "tipo_comprobante" ] ) ) == "E"
+               nImporte := SIA_Num( hRel[ "importe_aplicado_cxc" ] )
+               IF nImporte == 0
+                  nImporte := SIA_Num( hRel[ "importe_pago" ] )
+               ENDIF
+               nNCVig += nImporte
+            ENDCASE
+         NEXT
+         IF nNCVig > 0 .OR. nREPVig > 0
+            AAdd( aLineas, "" )
+            IF nNCVig > 0
+               AAdd( aLineas, { "Notas de cr" + Chr(233) + "dito timbradas", nNCVig } )
+            ENDIF
+            IF nREPVig > 0
+               AAdd( aLineas, { "Pagado en complementos timbrados", nREPVig } )
+            ENDIF
+            AAdd( aLineas, { "Total - NC - pagos", Round( SIA_Num( oDS:total ) - nNCVig - nREPVig, 2 ), .T. } )
+         ENDIF
+      ENDIF
    ENDIF
 
    // Saldo en Cuentas por Cobrar (factura PPD con cargo).
@@ -11767,6 +11787,63 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    ResultadoAccion( cTitulo, aLineas )
 
 RETURN NIL
+
+//------------------------------------------------------------------------------
+// Documentos (NC, REP, sustituciones) que relacionan al comprobante de oDS por
+// su UUID, con tipo, estatus, fecha y total de cada uno. Sin JOIN: las tablas
+// pueden tener collations distintas y el JOIN fallaba sin avisar (la seccion
+// "Lo relacionan" no salia). Mismas llaves que antes, ordenado por fecha y folio.
+//------------------------------------------------------------------------------
+STATIC FUNCTION SIA_DocsQueRelacionan( oDS )
+
+   LOCAL aDet, hDet, aFac, hFac, hFacturas := { => }, cFolios := "", cFolio, aRes := {}
+
+   aDet := AppData:oMySQLMain:QueryArrayHash( AppData:oMySQLMain:BuildSQLSt( ;
+              "SELECT folio_factura, tipo_relacion_cfdi, num_parcialidad, importe_pago, importe_aplicado_cxc " + ;
+              "FROM det_complemento_pagos WHERE id_empresa=? AND UPPER(TRIM(uuid))=? AND folio_factura<>?", ;
+              oDS:id_empresa, Upper( SIA_Txt( oDS:uuid ) ), oDS:folio_factura ) )
+   IF ! HB_ISARRAY( aDet ) .OR. Len( aDet ) == 0
+      RETURN {}
+   ENDIF
+
+   FOR EACH hDet IN aDet
+      cFolio := StrTran( StrTran( SIA_Txt( hDet[ "folio_factura" ] ), "\", "" ), "'", "" )
+      IF ! Empty( cFolio ) .AND. !( ( "'" + cFolio + "'" ) $ cFolios )
+         cFolios += IIF( Empty( cFolios ), "", "," ) + "'" + cFolio + "'"
+      ENDIF
+   NEXT
+   IF ! Empty( cFolios )
+      aFac := AppData:oMySQLMain:QueryArrayHash( ;
+                 "SELECT folio_factura, tipo_comprobante, estatus, fecha_factura, total FROM facturas_historico " + ;
+                 "WHERE id_empresa='" + SIA_Txt( oDS:id_empresa ) + "' AND folio_factura IN (" + cFolios + ")" )
+      IF HB_ISARRAY( aFac )
+         FOR EACH hFac IN aFac
+            hFacturas[ Upper( SIA_Txt( hFac[ "folio_factura" ] ) ) ] := hFac
+         NEXT
+      ENDIF
+   ENDIF
+
+   // Igual que el JOIN: solo los que existen en facturas_historico.
+   FOR EACH hDet IN aDet
+      cFolio := Upper( SIA_Txt( hDet[ "folio_factura" ] ) )
+      IF hb_HHasKey( hFacturas, cFolio )
+         hFac := hFacturas[ cFolio ]
+         AAdd( aRes, { "folio_factura"        => hDet[ "folio_factura" ], ;
+                       "tipo_relacion_cfdi"   => hDet[ "tipo_relacion_cfdi" ], ;
+                       "num_parcialidad"      => hDet[ "num_parcialidad" ], ;
+                       "importe_pago"         => hDet[ "importe_pago" ], ;
+                       "importe_aplicado_cxc" => hDet[ "importe_aplicado_cxc" ], ;
+                       "tipo_comprobante"     => hFac[ "tipo_comprobante" ], ;
+                       "estatus"              => hFac[ "estatus" ], ;
+                       "fecha_factura"        => hFac[ "fecha_factura" ], ;
+                       "total"                => hFac[ "total" ] } )
+      ENDIF
+   NEXT
+
+   ASort( aRes,,, {| a, b | IIF( HB_ISDATE( a[ "fecha_factura" ] ), DToS( a[ "fecha_factura" ] ), "" ) + SIA_Txt( a[ "folio_factura" ] ) < ;
+                            IIF( HB_ISDATE( b[ "fecha_factura" ] ), DToS( b[ "fecha_factura" ] ), "" ) + SIA_Txt( b[ "folio_factura" ] ) } )
+
+RETURN aRes
 
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
