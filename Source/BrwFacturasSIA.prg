@@ -11583,7 +11583,7 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
    LOCAL nImporte, nTotal := 0, nMax, nVistos := 0, lUUID
    LOCAL cTitulo := "Documentos relacionados de " + SIA_Txt( oDS:folio_factura )
    LOCAL aAfecta := {}, cEst, nSaldoCxC
-   LOCAL nNCVig := 0, nREPVig := 0
+   LOCAL nNCVig := 0, nREPVig := 0, nREPPend := 0, nDifCxC
 
    cTipo := Upper( SIA_Txt( oDS:tipo_comprobante ) )
 
@@ -11745,6 +11745,10 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
       // Resumen de una factura de ingreso: NC y pagos timbrados (vigentes).
       IF cTipo == "I" .OR. Empty( cTipo )
          FOR EACH hRel IN aAfecta
+            IF Upper( SIA_Txt( hRel[ "estatus" ] ) ) == "P" .AND. ;
+               Upper( SIA_Txt( hRel[ "tipo_comprobante" ] ) ) == "P"
+               nREPPend += SIA_Num( hRel[ "importe_pago" ] )
+            ENDIF
             IF ! ( Upper( SIA_Txt( hRel[ "estatus" ] ) ) == "T" )
                LOOP
             ENDIF
@@ -11781,6 +11785,18 @@ STATIC FUNCTION SIA_VerDoctosRel( oDS )
       IF nSaldoCxC != NIL
          AAdd( aLineas, "" )
          AAdd( aLineas, { "Saldo en Cuentas por Cobrar", SIA_Num( nSaldoCxC ), .T. } )
+         // Factura PPD: lo fiscal (total - NC - pagos, contando los complementos
+         // sin timbrar, que CxC ya resto al registrar el pago) contra el saldo.
+         IF cTipo == "I" .OR. Empty( cTipo )
+            nDifCxC := Round( SIA_Num( oDS:total ) - nNCVig - nREPVig - nREPPend - SIA_Num( nSaldoCxC ), 2 )
+            IF nREPPend > 0
+               AAdd( aLineas, { "Pagos con complemento sin timbrar", nREPPend } )
+            ENDIF
+            IF Abs( nDifCxC ) >= 0.01
+               AAdd( aLineas, { "No coincide con CxC por " + AllTrim( Transform( nDifCxC, "999,999,999.99" ) ) + ;
+                                ". Puede ser un pago liquidado sin complemento; si no, revisar.", NIL, "A" } )
+            ENDIF
+         ENDIF
       ENDIF
    ENDIF
 
