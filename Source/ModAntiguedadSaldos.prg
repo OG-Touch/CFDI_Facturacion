@@ -21,6 +21,7 @@
  * Exportar: Excel del resumen y del detalle de un cliente (carpeta Excel) y PDF
  * del resumen con Reportes\AntiguedadSaldos-CxC.fr3.
  * Estado de cuenta del cliente: EstadoCuentaClienteCxC() de ModCobranzaPPD.prg.
+ * Cartera por vendedor: Excel con nombre, dirección y teléfono de los clientes.
  */
 #include "Xailer.ch"
 
@@ -261,11 +262,13 @@ FUNCTION AntiguedadSaldos()
       :Create()
    END
 
-   WITH OBJECT TLabel():New( oPanel )
-      :SetBounds( ANT_MARGEN + 490, 18, 200, 22 )
-      :cText := "(o doble clic: documentos)"
+   // Catalogo de clientes del vendedor del combo (Excel), tengan saldo o no.
+   WITH OBJECT TButton():New( oPanel )
+      :SetBounds( ANT_MARGEN + 490, 10, 220, 36 )
+      :cText := "Cartera por vendedor"
       :lParentFont := .F.
-      :oFont := oFont
+      :oFont := oFontB
+      :OnClick := {|| ANT_CarteraVendedor( h ) }
       :Create()
    END
 
@@ -910,6 +913,159 @@ STATIC FUNCTION ANT_ExcelDetalle( h, hCli, aDocs, aT )
 RETURN NIL
 
 //------------------------------------------------------------------------------
+// Cartera de clientes por vendedor (Excel): nombre, RFC, dirección y teléfono.
+// Vendedor: el del cliente (cat_clientes.id_vendedor); si no tiene ('NO' o
+// vacío), el de su venta más reciente con vendedor (facturas timbradas o cargos
+// de CxC, que incluyen remisiones). La columna "Vendedor tomado de" lo dice.
+// Respeta el combo Vendedor (Todos = todos los clientes, sin vendedor al final).
+//------------------------------------------------------------------------------
+STATIC FUNCTION ANT_CarteraVendedor( h )
+
+   LOCAL oConn := AppData:oMySQLMain, aCli, aRows, hRow, hUlt := { => }, hNom := { => }
+   LOCAL aV, aData := {}, nVend, nFiltro := 0, cNomFiltro := "Todos", cClaveSes
+   LOCAL cLlave, nClave, cOrigen, cDom, cCiudad, cTel, cVend
+
+   nVend := h[ "cbxVend" ]:nIndex
+   IF nVend > 1 .AND. nVend <= Len( h[ "vendedores" ] )
+      nFiltro    := Val( h[ "vendedores" ][ nVend ][ 1 ] )
+      cNomFiltro := h[ "vendedores" ][ nVend ][ 2 ]
+   ENDIF
+   // Etapa 2: el VENDEDOR de la sesión solo ve sus clientes.
+   cClaveSes := ClaveVendedorSesion( "FACTURAS" )
+   IF cClaveSes != NIL .AND. Val( cClaveSes ) > 0
+      nFiltro := Val( cClaveSes )
+   ENDIF
+   FOR EACH aV IN h[ "vendedores" ]
+      IF Val( aV[ 1 ] ) > 0
+         hNom[ Val( aV[ 1 ] ) ] := aV[ 2 ]
+      ENDIF
+   NEXT
+
+   Wait_On( "Leyendo clientes..", ANT_TITULO )
+   aCli := oConn:QueryArrayHash( ;
+      "SELECT id_cliente, nif, nombre_cliente, domicilio, no_exterior, no_interior, colonia, " + ;
+      "cod_postal, localidad, municipio, ciudad, estado, telefono1, telefono2, id_vendedor " + ;
+      "FROM cat_clientes ORDER BY nombre_cliente" )
+   // Venta más reciente con vendedor de cada cliente (RFC + clave).
+   aRows := oConn:QueryArrayHash( ;
+      "SELECT id_cliente, rfc_cliente, TRIM(id_vendedor) AS vend, MAX(fecha_factura) AS fecha " + ;
+      "FROM facturas_historico WHERE tipo_comprobante = 'I' AND estatus = 'T' " + ;
+      "AND COALESCE(id_vendedor,'') <> '' AND TRIM(id_vendedor) <> 'NO' " + ;
+      "GROUP BY id_cliente, rfc_cliente, TRIM(id_vendedor)" )
+   ANT_UltVendedor( hUlt, aRows )
+   aRows := oConn:QueryArrayHash( ;
+      "SELECT id_cliente, rfc_cliente, id_vendedor AS vend, MAX(fecha_factura) AS fecha " + ;
+      "FROM mov_clientes_detalle WHERE tipo_movimiento = 'CARGO' " + ;
+      "AND COALESCE(estatus,'') <> 'CANCELADO' AND COALESCE(id_vendedor,0) > 0 " + ;
+      "GROUP BY id_cliente, rfc_cliente, id_vendedor" )
+   ANT_UltVendedor( hUlt, aRows )
+   Wait_Off()
+
+   IF ! HB_ISARRAY( aCli )
+      AvisoGrande( "No se pudo leer el catálogo de clientes." + CRLF + ANT_Txt( oConn:cLastError ), ANT_TITULO )
+      RETURN NIL
+   ENDIF
+
+   FOR EACH hRow IN aCli
+      IF Empty( ANT_Txt( hRow[ "nombre_cliente" ] ) )
+         LOOP
+      ENDIF
+      nClave  := Val( ANT_Txt( hRow[ "id_vendedor" ] ) )
+      cOrigen := "Cliente"
+      IF nClave <= 0
+         cOrigen := ""
+         cLlave  := Upper( ANT_Txt( hRow[ "nif" ] ) ) + "|" + ANT_Txt( hRow[ "id_cliente" ] )
+         IF hb_HHasKey( hUlt, cLlave )
+            nClave  := hUlt[ cLlave ][ 1 ]
+            cOrigen := "Venta del " + DToC( SToD( hUlt[ cLlave ][ 2 ] ) )
+         ENDIF
+      ENDIF
+      IF nFiltro > 0 .AND. nClave != nFiltro
+         LOOP
+      ENDIF
+
+      cVend := "SIN VENDEDOR"
+      IF nClave > 0
+         cVend := IIF( hb_HHasKey( hNom, nClave ), hNom[ nClave ], "Clave " + hb_NToS( nClave ) )
+      ENDIF
+      cDom := ANT_Txt( hRow[ "domicilio" ] )
+      IF ! Empty( ANT_Txt( hRow[ "no_exterior" ] ) )
+         cDom += " " + ANT_Txt( hRow[ "no_exterior" ] )
+      ENDIF
+      IF ! Empty( ANT_Txt( hRow[ "no_interior" ] ) )
+         cDom += " Int. " + ANT_Txt( hRow[ "no_interior" ] )
+      ENDIF
+      cCiudad := ANT_Txt( hRow[ "municipio" ] )
+      IF Empty( cCiudad )
+         cCiudad := ANT_Txt( hRow[ "ciudad" ] )
+      ENDIF
+      IF Empty( cCiudad )
+         cCiudad := ANT_Txt( hRow[ "localidad" ] )
+      ENDIF
+      cTel := ANT_Txt( hRow[ "telefono1" ] )
+      IF ! Empty( ANT_Txt( hRow[ "telefono2" ] ) )
+         cTel += IIF( Empty( cTel ), "", " / " ) + ANT_Txt( hRow[ "telefono2" ] )
+      ENDIF
+
+      AAdd( aData, { cVend, ANT_Txt( hRow[ "id_cliente" ] ), ANT_Txt( hRow[ "nombre_cliente" ] ), ;
+                     ANT_Txt( hRow[ "nif" ] ), cDom, ANT_Txt( hRow[ "colonia" ] ), ;
+                     ANT_Txt( hRow[ "cod_postal" ] ), cCiudad, ANT_Txt( hRow[ "estado" ] ), cTel, cOrigen } )
+   NEXT
+
+   IF Empty( aData )
+      AvisoGrande( "No hay clientes del vendedor " + cNomFiltro + ".", ANT_TITULO )
+      RETURN NIL
+   ENDIF
+
+   // Por vendedor (SIN VENDEDOR al final) y luego por nombre del cliente.
+   ASort( aData,,, {| a, b | IIF( a[ 1 ] == b[ 1 ], a[ 3 ] < b[ 3 ], ;
+                             IIF( a[ 1 ] == "SIN VENDEDOR", .F., ;
+                             IIF( b[ 1 ] == "SIN VENDEDOR", .T., a[ 1 ] < b[ 1 ] ) ) ) } )
+
+   ANT_Excel( "CarteraClientes_" + ANT_NomArchivo( cNomFiltro ), "Cartera", ;
+              { "CARTERA DE CLIENTES POR VENDEDOR", ;
+                "Vendedor: " + cNomFiltro + "   " + hb_NToS( Len( aData ) ) + " clientes   Al " + DToC( Date() ), ;
+                "Vendedor tomado de: Cliente = el del catalogo; Venta del ... = el de su venta mas reciente (el cliente no tiene vendedor)" }, ;
+              { { "Vendedor", 150, "C" }, { "Clave", 70, "C" }, { "Cliente", 250, "C" }, { "RFC", 105, "C" }, ;
+                { "Domicilio", 230, "C" }, { "Colonia", 150, "C" }, { "C.P.", 50, "C" }, ;
+                { "Municipio / ciudad", 140, "C" }, { "Estado", 110, "C" }, { "Telefono", 120, "C" }, ;
+                { "Vendedor tomado de", 120, "C" } }, aData, NIL )
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
+// Guarda en hUlt[ RFC|clave ] := { clave vendedor, AAAAMMDD } la venta más reciente.
+//------------------------------------------------------------------------------
+STATIC FUNCTION ANT_UltVendedor( hUlt, aRows )
+
+   LOCAL hRow, nClave, cLlave, cFecha, x
+
+   IF ! HB_ISARRAY( aRows )
+      RETURN NIL
+   ENDIF
+   FOR EACH hRow IN aRows
+      nClave := Val( ANT_Txt( hRow[ "vend" ] ) )
+      IF nClave <= 0
+         LOOP
+      ENDIF
+      x := hRow[ "fecha" ]
+      DO CASE
+      CASE ValType( x ) == "D"
+         cFecha := DToS( x )
+      CASE ValType( x ) == "T"
+         cFecha := DToS( hb_TToD( x ) )
+      OTHERWISE
+         cFecha := Left( StrTran( ANT_Txt( x ), "-", "" ), 8 )
+      ENDCASE
+      cLlave := Upper( ANT_Txt( hRow[ "rfc_cliente" ] ) ) + "|" + ANT_Txt( hRow[ "id_cliente" ] )
+      IF ! hb_HHasKey( hUlt, cLlave ) .OR. cFecha > hUlt[ cLlave ][ 2 ]
+         hUlt[ cLlave ] := { nClave, cFecha }
+      ENDIF
+   NEXT
+
+RETURN NIL
+
+//------------------------------------------------------------------------------
 // Hoja de Excel (XML Spreadsheet, como el reporte de remisiones).
 // aCols: { encabezado, ancho, tipo }  tipo C texto, N importe, E entero.
 // aTot: un valor por columna o NIL; va en el renglón TOTALES.
@@ -1024,13 +1180,15 @@ STATIC FUNCTION ANT_Excel( cBase, cHoja, aTit, aCols, aData, aTot )
          nLinea++
       NEXT
 
-      oSheet:writeString( nLinea, 1, "TOTALES", "textLeftBold" )
-      FOR n := 1 TO Len( aTot )
-         IF aTot[ n ] != NIL
-            oSheet:writeNumber( nLinea, n, IIF( aCols[ n ][ 3 ] == "E", aTot[ n ], Round( aTot[ n ], 2 ) ), ;
-                                IIF( aCols[ n ][ 3 ] == "E", "intRightBold", "numberRightBold" ) )
-         ENDIF
-      NEXT
+      IF aTot != NIL
+         oSheet:writeString( nLinea, 1, "TOTALES", "textLeftBold" )
+         FOR n := 1 TO Len( aTot )
+            IF aTot[ n ] != NIL
+               oSheet:writeNumber( nLinea, n, IIF( aCols[ n ][ 3 ] == "E", aTot[ n ], Round( aTot[ n ], 2 ) ), ;
+                                   IIF( aCols[ n ][ 3 ] == "E", "intRightBold", "numberRightBold" ) )
+            ENDIF
+         NEXT
+      ENDIF
 
       oXml:writeData( cArchivo )
       lOk := File( cArchivo )
