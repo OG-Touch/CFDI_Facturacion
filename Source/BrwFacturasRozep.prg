@@ -4876,7 +4876,7 @@ METHOD PrinterCFDI_Rollo( oSender, oNextCtl ) CLASS TFormFacturaRozep
               "id_regimen='" + ::oSQLEmpresas:regimen_fiscal + "'"
   cRegimen:= AppData:oMySQLMain:QueryValue( cSQLQuery )
 
-  cRegimenFiscal:= ::oSQLEmpresas:regimen_fiscal+" "+cRegimen
+  cRegimenFiscal:= ::oSQLEmpresas:regimen_fiscal+" "+IIF( HB_ISCHAR( cRegimen ), cRegimen, "" )
   IF cRegimenFiscal=NIL
      cRegimenFiscal:= ""
   ENDIF
@@ -4885,7 +4885,7 @@ METHOD PrinterCFDI_Rollo( oSender, oNextCtl ) CLASS TFormFacturaRozep
      cSQLQuery:= "SELECT nombre_regimen FROM cat_regimenfiscal WHERE "+;
                  "id_regimen='" + ::oSQLHistorico:regimen_receptor + "'"
      cRegimenReceptor:= AppData:oMySQLMain:QueryValue( cSQLQuery )
-     cRegimenReceptor:= ::oSQLHistorico:regimen_receptor+" "+cRegimenReceptor
+     cRegimenReceptor:= ::oSQLHistorico:regimen_receptor+" "+IIF( HB_ISCHAR( cRegimenReceptor ), cRegimenReceptor, "" )
      IF cRegimenReceptor=NIL
         cRegimenReceptor:= ""
      ENDIF
@@ -4894,7 +4894,7 @@ METHOD PrinterCFDI_Rollo( oSender, oNextCtl ) CLASS TFormFacturaRozep
               "id_usocfdi='" + ::oSQLHistorico:uso_cfdi + "'"
   cUsoCFDI:= AppData:oMySQLMain:QueryValue( cSQLQuery )
 
-  cUsoCFDI:= ::oSQLHistorico:uso_cfdi+" "+cUsoCFDI
+  cUsoCFDI:= ::oSQLHistorico:uso_cfdi+" "+IIF( HB_ISCHAR( cUsoCFDI ), cUsoCFDI, "" )
   IF cUsoCFDI=NIL
      cUsoCFDI:= ""
   ENDIF
@@ -4902,7 +4902,7 @@ METHOD PrinterCFDI_Rollo( oSender, oNextCtl ) CLASS TFormFacturaRozep
   cSQLQuery:= "SELECT nombre_pago FROM cat_formaspago WHERE "+;
               "id_formaspago='" + AllTrim(::oSQLHistorico:forma_pago) + "'"
   cFormasPago:= AppData:oMySQLMain:QueryValue( cSQLQuery )
-  cFormasPago:= ::oSQLHistorico:forma_pago+" "+cFormasPago
+  cFormasPago:= ::oSQLHistorico:forma_pago+" "+IIF( HB_ISCHAR( cFormasPago ), cFormasPago, "" )
   IF cFormasPago=NIL
      cFormasPago:= ""
   ENDIF
@@ -7658,7 +7658,7 @@ METHOD BtnDisenioClick( oSender ) CLASS TFormFacturaRozep
      cSQLQuery:= "SELECT nombre_regimen FROM cat_regimenfiscal WHERE "+;
                  "id_regimen='" + ::oSQLHistorico:regimen_receptor + "'"
      cRegimenReceptor:= AppData:oMySQLMain:QueryValue( cSQLQuery )
-     cRegimenReceptor:= ::oSQLHistorico:regimen_receptor+" "+cRegimenReceptor
+     cRegimenReceptor:= ::oSQLHistorico:regimen_receptor+" "+IIF( HB_ISCHAR( cRegimenReceptor ), cRegimenReceptor, "" )
      IF cRegimenReceptor=NIL
         cRegimenReceptor:= ""
      ENDIF
