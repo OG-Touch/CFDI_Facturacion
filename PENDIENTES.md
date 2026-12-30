@@ -17,6 +17,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Impresión en rollo** sin truene si la clave no está en el catálogo (c87b7fd); paso 32 agrega S01 a cat_usocfdi_sat (4cdb933).
 - **NC sobre factura PUE o liquidada** (61f4120): tope = total menos NC timbradas anteriores; aviso con el disponible. Falta probar
   en pruebas (PUE 1,000, NC 600 timbrada, otra NC → disponible 400).
+- **30-dic también:** Abonos pide escribir el importe del depósito cuando salió de la suma (ba274b8); lista de facturas de la NC con
+  el disponible en PUE/liquidadas (3c9690f); Ver Doctos avisa en rojo si no coincide con CxC (ef1ef09). Instalar exe en MOEL 31-dic.
 - **Contadoras (30-dic):** informan que todo fluye bien, sin problemas (timbrado y encabezados).
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
