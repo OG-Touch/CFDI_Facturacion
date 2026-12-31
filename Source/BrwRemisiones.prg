@@ -324,7 +324,6 @@ CLASS TFormRemisiones FROM TForm
    METHOD TabCtrlChange( oSender, nIndex, nFromTab )
    METHOD EditRecord()
    METHOD CerrarFacturas( oSender )
-   METHOD ModFiltraFacturas( oSender )
    METHOD BrwFacturasDblClick( oSender, nKeys, nCol, nRow )
    METHOD BrwFacturasChange( oSender, lBookMarkChanged )
    METHOD BrwFacturasColumn1GetData( oSender, @Value, @nImage )
@@ -334,11 +333,9 @@ CLASS TFormRemisiones FROM TForm
    METHOD CalculaLinea( nLinea, lRefresh )
    METHOD CalculaTotal( lGrabarTotales, lSinRecargar )
    METHOD OpenFolderPDF( oSender )
-   METHOD CrearZIPs( oSender )
    METHOD SendEmail( oSender )
 
    METHOD BrwFacturasColumn2GetData( oSender, @Value, @nImage )
-   METHOD BrwFacturasColumn11GetData( oSender, @Value, @nImage )
 
    METHOD GB_CancelarClick( oSender )
    METHOD TabCtrlKeyDown( oSender, nKey, nFlags )
@@ -354,7 +351,6 @@ CLASS TFormRemisiones FROM TForm
    METHOD BtnEditClick( oSender )
    METHOD BtnEditCheckState( oSender )
    METHOD BtnNotasItemClick( oSender )
-   METHOD VentasPorVendedor( oSender )
    METHOD ED_VendedorBtnClick( oSender, Value )
    METHOD ED_VendedorExit( oSender, oNextCtl )
    METHOD CargarVendedorCliente()
@@ -381,7 +377,6 @@ CLASS TFormRemisiones FROM TForm
     METHOD CancelarRemisionCxC( cFolio )
    METHOD DevolucionRemision()
    METHOD CancelarDevolucionRemision()
-   METHOD Reporteador( oSender )
    METHOD DoReportPDF( oSender )
    METHOD DoReportEXCEL( oSender )
    METHOD GenerarCargoCxC()
@@ -394,7 +389,6 @@ CLASS TFormRemisiones FROM TForm
    METHOD ActualizarMaestroCxC()
    METHOD AplicarRemision( lAlGuardar )
    METHOD AplicarNotaCredito()
-   METHOD ToolBarItem20Click( oSender )
 
 ENDCLASS
 
@@ -919,99 +913,6 @@ METHOD EditarFactura( oSender ) CLASS TFormRemisiones
 
 RETURN NIL
 
-//------------------------------------------------------------------------------
-METHOD ModFiltraFacturas( oSender ) CLASS TFormRemisiones
-   LOCAL cSQLQuery, nLenTab, lOkPress, dFechaInicial, dFechaFinal, cIDCliente
-   LOCAL cFechaUno, cFechaDos, cRFCliente,cFolioFactura
-
-   lOkPress := .F.
-   dFechaInicial:= CToD("  /  /    ")
-   dFechaFinal:= CToD("  /  /    ")
-   cRFCliente:= ""
-   cFolioFactura:= ""
-   WITH OBJECT TFormFilter():New( Self )
-      :ShowModal()
-      IF :nModalResult == mrOK
-         lOkPress := .T.
-         dFechaInicial:= :oED_FechaInicial:value
-         dFechaFinal:= :oED_FechaFinal:value
-         cRFCliente:= :oED_RFC:Value
-         cFolioFactura:= :oED_Factura:Value
-         :Close()
-      ENDIF
-   END WITH
-   IF !lOkPress
-      RETURN .F.
-   ENDIF
-   cSQLQuery:= ""
-   IF !Empty(dFechaInicial) .and. !Empty(dFechaFinal)
-      cSQLQuery:= "SELECT master.*,catclien.* FROM remisiones_historico AS master " + ;
-                  "LEFT JOIN cat_clientes catclien ON master.id_cliente=catclien.id_cliente " + ;
-                  "WHERE master.id_empresa='"   + AppData:cIDCompany + "' AND " + ;
-                  "master.fecha_remision>='" + DToS(dFechaInicial) + "' AND " + ;
-                  "master.fecha_remision<='" + DToS(dFechaFinal) + "' " + ;
-                  "ORDER BY master.folio_remision"
-      IF !Empty(cRFCliente)
-         cSQLQuery:= "SELECT master.*,catclien.* FROM remisiones_historico AS master " + ;
-                    "LEFT JOIN cat_clientes catclien ON master.id_cliente=catclien.id_cliente " + ;
-                    "WHERE master.id_empresa='"   + AppData:cIDCompany + "' AND " + ;
-                    "master.fecha_remision>='" + DToS(dFechaInicial) + "' AND " + ;
-                    "master.fecha_remision<='" + DToS(dFechaFinal) + "' AND " + ;
-                    "master.rfc_cliente='" + cRFCliente + "'" + ;
-                    "ORDER BY master.folio_remision"
-         IF !Empty(cFolioFactura)
-            cSQLQuery:= "SELECT master.*,catclien.* FROM remisiones_historico AS master " + ;
-                        "LEFT JOIN cat_clientes catclien ON master.id_cliente=catclien.id_cliente " + ;
-                        "WHERE master.id_empresa='"   + AppData:cIDCompany + "' AND " + ;
-                        "master.fecha_remision>='" + DToS(dFechaInicial) + "' AND " + ;
-                        "master.fecha_remision<='" + DToS(dFechaFinal) + "' AND " + ;
-                        "master.rfc_cliente='" + cRFCliente + "' AND " + ;
-                        "master.folio_remision='" + cFolioFactura + "'"
-         ENDIF
-      ELSE
-      ENDIF
-   ELSE
-      IF !Empty(cRFCliente)
-         cSQLQuery:= "SELECT master.*,catclien.* FROM facturas_historico AS master " + ;
-                     "LEFT JOIN cat_clientes catclien ON master.id_cliente=catclien.id_cliente " + ;
-                     "WHERE master.id_empresa='"   + AppData:cIDCompany + "' AND " + ;
-                     "master.rfc_cliente='" + cRFCliente + "' " + ;
-                     "ORDER BY master.folio_remision"
-         IF !Empty(cFolioFactura)
-            cSQLQuery:= "SELECT master.*,catclien.* FROM facturas_historico AS master " + ;
-                        "LEFT JOIN cat_clientes catclien ON master.id_cliente=catclien.id_cliente " + ;
-                        "WHERE master.id_empresa='"   + AppData:cIDCompany + "' AND " + ;
-                        "master.rfc_cliente='" + cRFCliente + "' AND " + ;
-                        "master.folio_remision='" + cFolioFactura + "'"
-         ENDIF
-      ELSE
-         IF !Empty(cFolioFactura)
-            cSQLQuery:= "SELECT master.*,catclien.* FROM facturas_historico AS master " + ;
-                       "LEFT JOIN cat_clientes catclien ON master.id_cliente=catclien.id_cliente " + ;
-                       "WHERE master.id_empresa='"   + AppData:cIDCompany + "' AND " + ;
-                       "master.folio_remision='" + cFolioFactura + "'"
-         ENDIF
-      ENDIF
-   ENDIF
-   IF !Empty(AllTrim(cSQLQuery))
-      Wait_On("Filtrando clientes..", "Oregano, Software")
-      WITH OBJECT ::oSQLFacturas
-         :oDataSource:= AppData:oMySQLMain
-         :cSelect:= cSQLQuery
-         :Close()
-         :lOpen := .T.
-         IF !:lOpen
-            Wait_Off(); ::Enable()
-            AvisoGrande( "ERROR: No es posible abrir el archivo de Facturas", "Error de conexion.." )
-            ::Close()
-            RETURN NIL
-         ENDIF
-      END
-      Wait_Off(); ::Enable()
-      ::oSQLFacturas:GoBottom(.T.)
-   ENDIF
-
-RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD TabCtrlChange( oSender, nIndex, nFromTab ) CLASS TFormRemisiones
@@ -1352,39 +1253,6 @@ METHOD SendEmail( oSender ) CLASS TFormRemisiones
 RETURN NIL
 
 //------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
-METHOD BrwFacturasColumn11GetData( oSender, Value, nImage ) CLASS TFormRemisiones
-
-   LOCAL cEstado := "PENDIENTE"
-   LOCAL cTipo   := ""
-
-   HB_SYMBOL_UNUSED( oSender )
-
-   IF ::oSQLFacturas:estatus_cxc != NIL
-      cEstado := Upper( AllTrim( ::oSQLFacturas:estatus_cxc ) )
-   ENDIF
-
-   IF ::oSQLFacturas:tipo_comprobante != NIL
-      cTipo := Upper( AllTrim( ::oSQLFacturas:tipo_comprobante ) )
-   ENDIF
-
-   // En NC, el estado de aplicacion sigue en estatus.
-   IF cTipo == "NC" .AND. ::oSQLFacturas:estatus != NIL
-      cEstado := Upper( AllTrim( ::oSQLFacturas:estatus ) )
-   ENDIF
-
-   Value := ""
-
-   DO CASE
-   CASE cEstado == "APLICADA"
-      nImage := 7
-   CASE cEstado == "CANCELADA"
-      nImage := 3
-   OTHERWISE
-      nImage := 9
-   ENDCASE
-
-RETURN NIL
 
 //------------------------------------------------------------------------------
 METHOD BrwFacturasColumn2GetData( oSender, Value, nImage ) CLASS TFormRemisiones
@@ -2003,18 +1871,6 @@ METHOD CalculaTotal( lGrabarTotales, lSinRecargar ) CLASS TFormRemisiones
 
 RETURN NIL
 
-//------------------------------------------------------------------------------
-METHOD CrearZIPs( oSender ) CLASS TFormRemisiones
-
-   WITH OBJECT TFormZip():New()
-        :ShowModal()
-        IF :nModalResult == mrOK
-           // :cStringPedidos
-        ENDIF
-        :Close()
-   END WITH
-
- RETURN NIL
 
 //------------------------------------------------------------------------------
 METHOD ImprimirFormato(oSender) CLASS TFormRemisiones
@@ -2256,20 +2112,6 @@ METHOD BtnNotasItemClick( oSender ) CLASS TFormRemisiones
 
 RETURN Nil
 
-//------------------------------------------------------------------------------
-METHOD VentasPorVendedor( oSender ) CLASS TFormRemisiones
-
-   WITH OBJECT TFormRepMensual():New( Self )
-        :oGB_Cliente:Hide()
-        :lPorCliente:= .F.
-        :lFacsCanceladas:= .F.
-        :cTipoCFDI:= "Remisiones"
-        :oFolder1:nIndex:= 1
-        :oED_FechaDesde:SetFocus()
-        :ShowModal()
-   END WITH
-
-RETURN Nil
 
 //------------------------------------------------------------------------------
 METHOD ED_VendedorBtnClick( oSender, Value ) CLASS TFormRemisiones
@@ -6277,218 +6119,6 @@ METHOD DoReportEXCEL( oSQLFacturas, dFechaUno, dFechaDos, cRFC, cIdVendedor, nTi
 
 RETURN .T.
 
-//------------------------------------------------------------------------------
-METHOD Reporteador( oSender ) CLASS TFormRemisiones
-  LOCAL oFR,hImgLogo,cSQLQuery,oSQLEmpresas,cEmpresaDomicilio,cEmpresaMunicipio
-  LOCAL oSQLUsoCFDI,oSQLRegimen,cUsoCFDI,cRegimenFiscal,cMetodoPago,oSQLMetodo,cFormaPago
-  LOCAL cTotalLetras,cCadenaQR,cMes_Anio,cXML,nPos1,nPos2,cNoCertificado,cFilePDF
-  LOCAL cLugarExpedicion,cDomiCliente,oSQLClientes,cNombreSuc,cRazonSuc,cFechaTimbrado
-  LOCAL cFechaEmision,cDirPDF,cDirXML,cFileQR,cFileXML,nError,cRegimenReceptor,cTipoComprobante
-  LOCAL cPeriodo := ""
-
-  cSQLQuery:= "SELECT * FROM cat_empresas WHERE id_empresa='" + AppData:cIdCompany + "'"
-  oSQLEmpresas:= AppData:oMySQLMain:Query(cSQLQuery)
-  oSQLEmpresas:nCursorLocation:= adUseClient
-  oSQLEmpresas:nCursorType:= adOpenDynamic
-  oSQLEmpresas:nLockType:= adLockOptimistic
-  oSQLEmpresas:Open()
-  oSQLEmpresas:GoTop()
-
-  cMes_Anio:= Upper( CMonth( ::oSQLHistorico:FECHA_FACTURA ) ) + "_" + ;
-               StrZero( Year( ::oSQLHistorico:FECHA_FACTURA ), 4 )
-
-  cDirXML:= SetGetDirXML( cMes_Anio )
-  cDirPDF:= SetGetDirPDF( cMes_Anio )
-
-  cFilePDF:= cDirPDF + "\" + AllTrim(::oSQLEmpresas:nif) + AllTrim(::oSQLHistorico:folio_factura) + ".PDF"
-  cFileQR := cDirXML + "\" + AllTrim(::oSQLEmpresas:nif) + AllTrim(::oSQLHistorico:folio_factura) + ".BMP"
-
-  cLugarExpedicion:= AllTrim(oSQLEmpresas:COLONIA)+", "+;
-                     AllTrim(oSQLEmpresas:MUNICIPIO)+" " + AllTrim(oSQLEmpresas:ESTADO)
-  cNoCertificado:= ""
-  IF ::oSQLHistorico:xml_pac!=NIL
-     cXML:= ::oSQLHistorico:xml_pac
-     nPos1:= At( "NoCertificado=", cXML )
-     nPos1:= nPos1+15
-     nPos2:= At( "Sello=",cXML )
-     nPos2:= nPos2 - 2
-     cNoCertificado:= SubStr(cXML,nPos1,nPos2-nPos1 )
-  ENDIF
-  cFechaTimbrado:= ""
-  IF ::oSQLHistorico:cadena_timbre!=NIL
-     cXML:= ::oSQLHistorico:cadena_timbre
-     cFechaTimbrado:= SubStr(cXML,44,19)
-  ENDIF
-
-  cRazonSuc:=""
-  IF oSQLEmpresas:nombre != NIL
-     IF !Empty(oSQLEmpresas:nombre)
-         cRazonSuc:= oSQLEmpresas:nombre
-     ENDIF
-  ENDIF
-  cNombreSuc:=""
-  IF oSQLEmpresas:nombre_comercial != NIL
-     IF !Empty(oSQLEmpresas:nombre_comercial)
-         cNombreSuc:= oSQLEmpresas:nombre_comercial
-     ENDIF
-  ENDIF
-  cEmpresaDomicilio:= ""
-  cEmpresaDomicilio:= oSQLEmpresas:domicilio
-  IF oSQLEmpresas:colonia != NIL
-     IF !Empty(AllTrim(oSQLEmpresas:colonia))
-        cEmpresaDomicilio+= " "+oSQLEmpresas:colonia+" CP. "+ oSQLEmpresas:codpos
-     ENDIF
-  ENDIF
-  cEmpresaMunicipio:= ""
-  IF oSQLEmpresas:municipio != NIL
-     IF !Empty( AllTrim(oSQLEmpresas:municipio) )
-        cEmpresaMunicipio+=  AllTrim(oSQLEmpresas:municipio)
-     ENDIF
-  ENDIF
-  cEmpresaMunicipio+= " "+AllTrim(oSQLEmpresas:estado)+" "+AllTrim(oSQLEmpresas:pais)
-
-  IF ::oSQLHistorico:ID_CLIENTE!=NIL
-     IF !Empty( AllTrim( ::oSQLHistorico:ID_CLIENTE ) )
-        cSQLQuery:= "SELECT * FROM cat_clientes WHERE " + ;
-                     "nif='" + AllTrim(::oSQLHistorico:RFC_CLIENTE) + "' AND "+;
-                     "id_cliente='" + AllTrim( ::oSQLHistorico:ID_CLIENTE ) + "'"
-     ELSE
-        cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
-                     "nif='" + AllTrim(::oSQLHistorico:RFC_CLIENTE) + "'"
-     ENDIF
-  ELSE
-     cSQLQuery:= "SELECT * FROM cat_clientes WHERE "+;
-                 "nif='" + AllTrim(::oSQLHistorico:RFC_CLIENTE) + "'"
-  ENDIF
-  cDomiCliente:= ""
-
-  oSQLClientes:= AppData:oMySQLMain:Query( cSQLQuery )
-  oSQLClientes:nCursorLocation:= adUseClient
-  oSQLClientes:nCursorType:= adOpenDynamic
-  oSQLClientes:nLockType:= adLockOptimistic
-  oSQLClientes:OPen()
-
-  IF oSQLClientes:domicilio!=NIL
-     cDomiCliente:= AllTrim(oSQLClientes:domicilio)
-  ENDIF
-
-  IF oSQLClientes:COLONIA != NIL
-     IF !Empty( AllTrim(oSQLClientes:COLONIA) )
-        cDomiCliente+= " " + AllTrim(oSQLClientes:COLONIA)
-        IF oSQLClientes:COD_POSTAL != NIL
-           IF !Empty(oSQLClientes:COD_POSTAL)
-              cDomiCliente+= " C.P. " + AllTrim(oSQLClientes:COD_POSTAL) + " "
-           ENDIF
-        ENDIF
-     ENDIF
-  ENDIF
-
-  IF oSQLClientes:LOCALIDAD != NIL
-     IF !Empty(AllTrim(oSQLClientes:LOCALIDAD))
-        cDomiCliente+= CRLF + AllTrim(oSQLClientes:LOCALIDAD)
-        IF oSQLClientes:MUNICIPIO!=NIL
-           IF !Empty(oSQLClientes:MUNICIPIO)
-              cDomiCliente+= " " + AllTrim(oSQLClientes:MUNICIPIO)
-           ENDIF
-        ENDIF
-     ELSE
-        IF oSQLClientes:MUNICIPIO!=NIL
-           IF !Empty(oSQLClientes:MUNICIPIO)
-              cDomiCliente+= CRLF + AllTrim(oSQLClientes:MUNICIPIO)
-           ENDIF
-        ENDIF
-     ENDIF
-  ELSE
-     IF oSQLClientes:MUNICIPIO!=NIL
-        IF !Empty(oSQLClientes:MUNICIPIO)
-           cDomiCliente+= CRLF + AllTrim(oSQLClientes:MUNICIPIO)
-        ENDIF
-     ENDIF
-  ENDIF
-  IF oSQLClientes:ESTADO!=NIL
-     IF !Empty(oSQLClientes:ESTADO)
-        cDomiCliente+= " " + AllTrim(oSQLClientes:ESTADO)
-     ENDIF
-  ENDIF
-  IF oSQLClientes:PAIS!=NIL
-     IF !Empty(oSQLClientes:PAIS)
-        cDomiCliente+= " " + AllTrim(oSQLClientes:PAIS)
-     ELSE
-        cDomiCliente+= ""
-     ENDIF
-  ELSE
-        cDomiCliente+= ""
-  ENDIF
-
-  cTotalLetras:= Num2Letras( ::oSQLFacturas:total)
-
-  cFechaEmision:= DToS(::oSQLFacturas:fecha_factura)+"  "+::oSQLFacturas:hora_factura
-  hImgLogo:= Application:cDirectory + 'Bitmaps\logo.jpg'
-
-  oFR := frReportManager():New()
-
-  SetXailerDS( oFR, "empresas", oSQLEmpresas )
-  SetXailerDS( oFR, "facturas", ::oSQLFacturas )
-  SetXailerDS( oFR, "detalle", ::oSQLDetalleMain )
-
-  oFR:SetTitle( cPeriodo )
-
-  oFR:LoadFromFile( "Reportes\remisiones.fr3" )
-
-  oFR:PreviewOptions:SetAllowEdit(.F.)
-  oFR:printOptions:SetShowDialog(.f.)
-
-  oFR:SetProperty("PDFExport", "ShowDialog", .F.)
-  oFR:SetProperty("PDFExport", "Compressed", .T.)
-  oFR:SetProperty("PDFExport", "EmbeddedFonts", .T.)
-  oFR:SetProperty("PDFExport", "OpenAfterExport", .T.)
-  oFR:SetProperty("PDFExport", "PrintOptimized", .T.)
-  oFR:SetProperty("PDFExport", "ShowProgress", .T.)
-  oFR:SetProperty("PDFExport", "Background", .T.)
-  oFR:SetProperty("PDFExport", "Title", "Oregano-Soft, CFDI 4.0")
-  oFR:SetProperty("PDFExport", "Subject", "Factura: "+::oSQLFacturas:folio_factura )
-  oFR:SetProperty("PDFExport", "Author", "Gabriel Ornelas")
-  oFR:SetProperty("PDFExport", "Creator", "Oregano-Soft, CFDI 4.0")
-  oFR:SetProperty("PDFExport", "DefaultPath", cDirPDF )
-  oFR:SetProperty("PDFExport", "OverWritePrompt", .F.)
-  oFR:SetProperty("PDFExport", "FileName", cFilePDF )
-  oFR:PrepareReport()
-  oFR:PreviewOptions:SetButtons(FR_PB_PRINT + FR_PB_EXPORT + FR_PB_ZOOM + FR_PB_FIND + FR_PB_OUTLINE + FR_PB_PAGESETUP + FR_PB_TOOLS + FR_PB_EDIT +FR_PB_NAVIGATOR + 2048)
-  oFR:PreviewOptions:SetZoomMode(1.70)
-  Wait_Off()
-  oFR:DesignReport()
-  //oFR:ShowReport()
-
-  // oFR:DoExport("PDFExport")
-
-  cEmpresaDomicilio:= ""
-  cEmpresaMunicipio:= ""
-  cRegimenFiscal:= ""
-  cUsoCFDI:= ""
-  cMetodoPago:= ""
-  cFormaPago:= ""
-  cTotalLetras:= ""
-  hImgLogo:= ""
-  cFileQR:= ""
-  cNoCertificado:= ""
-  cLugarExpedicion:= ""
-  cDomiCliente:= ""
-  cNombreSuc:= ""
-  cRazonSuc:= ""
-  cFechaTimbrado:= ""
-  cFechaEmision:= ""
-   cTipoComprobante:= ""
-
-  oFR:AddVariable( "CARTA", "cNombreSuc",  ("'"+cNombreSuc+"'") )
-  oFR:AddVariable( "CARTA", "cRazonSuc",  ("'"+cRazonSuc+"'") )
-  oFR:AddVariable( "CARTA", "hImgLogo",  ("'"+hImgLogo+"'") )
-  oFR:AddVariable( "CARTA", "cLugarExpedicion",  ("'"+cLugarExpedicion+"'") )
-  oFR:AddVariable( "CARTA", "cFechaDeEmision",("'"+cFechaEmision+"'") )
-
-  oFR:ClearDataSets()
-  oFR:DestroyFr()
-
-RETURN Nil
 
 
 //------------------------------------------------------------------------------
@@ -7683,10 +7313,6 @@ STATIC FUNCTION RemCxCTexto( xValor )
 
 RETURN ""
 
-//------------------------------------------------------------------------------
-METHOD ToolBarItem20Click( oSender ) CLASS TFormRemisiones
-
-RETURN Nil
 
 //------------------------------------------------------------------------------
 

@@ -185,19 +185,13 @@ METHOD CreateForm( lCreate ) CLASS TFormRemisiones
          :AddSeparator( )
          :AddItem( "PDF", 5 ):OnClick := "Remision2PDF"
          :AddSeparator( )
-         :AddItem( "Filtrar", 8 ):OnClick := "ModFiltraFacturas"
-         :AddSeparator( )
-         :AddItem( "Ventas", 11 ):OnClick := "VentasPorVendedor"
-         :AddSeparator( )
          :AddItem( "Bloquear", 12 ):OnClick := "BtnBloquearClienteClick"
          :AddSeparator( 14 )
          :AddItem( "Reportes", 13 ):OnClick := "ReportesRemisiones"
          :AddSeparator( )
          :AddItem( "N C", 18 ):OnClick := "NotasDeCredito"
          :AddSeparator( )
-         :AddItem( "Aplicar", 19,,,,,,, ::oPM_AplicarCxC ):OnClick := "ToolBarItem20Click"
-         :AddSeparator( )
-         :AddItem( "FastReport", 17 ):OnClick := "Reporteador"
+         :AddItem( "Aplicar", 19,,,,,,, ::oPM_AplicarCxC )
          :AddSeparator( )
          :AddItem( "Sallir", 10 ):OnClick := "CerrarFacturas"
          :AddSeparator( )
