@@ -22,7 +22,8 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Contadoras (30-dic):** informan que todo fluye bien, sin problemas (timbrado y encabezados).
 - **Cartera por vendedor** (1bd8c76, pedido de MOEL 30-dic): botón en Antigüedad de saldos; Excel con vendedor, nombre, RFC,
   dirección y teléfono de todos los clientes. Vendedor del cliente o, si no tiene, el de su última venta (columna "Vendedor tomado de").
-  OG botones crema (f542438). Falta: instalar exe en MOEL y que lo revise el cliente.
+  OG botones crema (f542438). Opción "Dirección y teléfono", sin RFC genéricos y con Cancelar (5fe6398).
+- **Facturas SIA al público** (2cc3785): XAXX sin vendedor ni días de crédito; no pregunta al importar. Falta instalar exe y probar.
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
 - **NC B00048125 grabada sobre la B00047913 timbrada (24-dic 14:36).** El renglón de facturas_historico de la B00047913
