@@ -918,12 +918,25 @@ RETURN NIL
 // vacío), el de su venta más reciente con vendedor (facturas timbradas o cargos
 // de CxC, que incluyen remisiones). La columna "Vendedor tomado de" lo dice.
 // Respeta el combo Vendedor (Todos = todos los clientes, sin vendedor al final).
+// Dos formas: "Dirección y teléfono" (solo nombre, dirección, ciudad y teléfono,
+// como lo pidió MOEL) o "Completa" (además clave, RFC y de dónde salió el vendedor).
 //------------------------------------------------------------------------------
 STATIC FUNCTION ANT_CarteraVendedor( h )
 
    LOCAL oConn := AppData:oMySQLMain, aCli, aRows, hRow, hUlt := { => }, hNom := { => }
    LOCAL aV, aData := {}, nVend, nFiltro := 0, cNomFiltro := "Todos", cClaveSes
-   LOCAL cLlave, nClave, cOrigen, cDom, cCiudad, cTel, cVend
+   LOCAL cLlave, nClave, cOrigen, cDom, cCiudad, cTel, cVend, lSimple, aSimple, aCols, aRow, nOpcion
+
+   // 1 = Dirección y teléfono, 2 = Completa, 0 = Cancelar o la X (no hace nada).
+   nOpcion := ElegirAccion( "Cartera por vendedor", ;
+                 { "¿Qué cartera de clientes quiere?", "", ;
+                   "Dirección y teléfono: solo nombre del cliente, dirección, ciudad y teléfono.", ;
+                   "Completa: además clave, RFC y de dónde se tomó el vendedor." }, ;
+                 "Dirección y teléfono", "Completa", "Cancelar" )
+   IF nOpcion != 1 .AND. nOpcion != 2
+      RETURN NIL
+   ENDIF
+   lSimple := ( nOpcion == 1 )
 
    nVend := h[ "cbxVend" ]:nIndex
    IF nVend > 1 .AND. nVend <= Len( h[ "vendedores" ] )
@@ -967,7 +980,9 @@ STATIC FUNCTION ANT_CarteraVendedor( h )
    ENDIF
 
    FOR EACH hRow IN aCli
-      IF Empty( ANT_Txt( hRow[ "nombre_cliente" ] ) )
+      // Sin público en general (RFC genéricos): no son cartera de un vendedor.
+      IF Empty( ANT_Txt( hRow[ "nombre_cliente" ] ) ) .OR. ;
+         AScan( { "XAXX010101000", "XEXX010101000" }, {| c | c == Upper( ANT_Txt( hRow[ "nif" ] ) ) } ) > 0
          LOOP
       ENDIF
       nClave  := Val( ANT_Txt( hRow[ "id_vendedor" ] ) )
@@ -1021,6 +1036,26 @@ STATIC FUNCTION ANT_CarteraVendedor( h )
    ASort( aData,,, {| a, b | IIF( a[ 1 ] == b[ 1 ], a[ 3 ] < b[ 3 ], ;
                              IIF( a[ 1 ] == "SIN VENDEDOR", .F., ;
                              IIF( b[ 1 ] == "SIN VENDEDOR", .T., a[ 1 ] < b[ 1 ] ) ) ) } )
+
+   IF lSimple
+      aCols := { { "Cliente", 260, "C" }, { "Domicilio", 240, "C" }, { "Colonia", 160, "C" }, ;
+                 { "Ciudad", 150, "C" }, { "Estado", 120, "C" }, { "C.P.", 50, "C" }, { "Telefono", 130, "C" } }
+      IF nFiltro == 0
+         hb_AIns( aCols, 1, { "Vendedor", 150, "C" }, .T. )
+      ENDIF
+      aSimple := {}
+      FOR EACH aRow IN aData
+         IF nFiltro == 0
+            AAdd( aSimple, { aRow[ 1 ], aRow[ 3 ], aRow[ 5 ], aRow[ 6 ], aRow[ 8 ], aRow[ 9 ], aRow[ 7 ], aRow[ 10 ] } )
+         ELSE
+            AAdd( aSimple, { aRow[ 3 ], aRow[ 5 ], aRow[ 6 ], aRow[ 8 ], aRow[ 9 ], aRow[ 7 ], aRow[ 10 ] } )
+         ENDIF
+      NEXT
+      ANT_Excel( "ClientesVendedor_" + ANT_NomArchivo( cNomFiltro ), "Clientes", ;
+                 { IIF( nFiltro == 0, "CLIENTES POR VENDEDOR", "CLIENTES DE " + Upper( cNomFiltro ) ), ;
+                   hb_NToS( Len( aSimple ) ) + " clientes   Al " + DToC( Date() ) }, aCols, aSimple, NIL )
+      RETURN NIL
+   ENDIF
 
    ANT_Excel( "CarteraClientes_" + ANT_NomArchivo( cNomFiltro ), "Cartera", ;
               { "CARTERA DE CLIENTES POR VENDEDOR", ;
