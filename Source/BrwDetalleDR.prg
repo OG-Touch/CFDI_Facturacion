@@ -267,6 +267,17 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
       RETURN .F.
    ENDIF
 
+   // Un documento no se relaciona consigo mismo (OG 30-dic: la sustituta quedo
+   // relacionada a ella misma; debia relacionar la factura que se cancela).
+   IF Upper( AllTrim( ::oED_FolioFacDR:Value ) ) == Upper( AllTrim( DR_Txt( ::cFolioDocumento ) ) )
+      AvisoGrande( "EL FOLIO " + AllTrim( ::oED_FolioFacDR:Value ) + " ES ESTE MISMO DOCUMENTO." + CRLF + CRLF + ;
+               "Capture el folio de la factura ANTERIOR (la que se va a cancelar o a la que se " + ;
+               "aplica la nota), no el de este documento.", ;
+               "Documentos relacionados" )
+      ::oED_FolioFacDR:SetFocus( .T. )
+      RETURN .F.
+   ENDIF
+
    // -----------------------------------------------------------------
    // Tipo de relación SAT seleccionado por el usuario.
    // -----------------------------------------------------------------
@@ -319,6 +330,15 @@ METHOD BtnOkDRClick( oSender ) CLASS TFormDetalleDR
 
       IF ::oSQLDoctosDR:lOnAppend() .OR. ::oSQLDoctosDR:lOnEdit()
          ::oSQLDoctosDR:Cancel()
+      ENDIF
+
+      // Sin concepto el mismo CFDI no se relaciona dos veces (cada clic en
+      // Aceptar agregaba otro renglón igual).
+      IF DR_YaEnLista( ::oSQLDoctosDR, AllTrim( ::oNE_DoctoRel:Value ), AllTrim( ::oED_FolioFacDR:Value ) )
+         AvisoGrande( "ESE DOCUMENTO (" + AllTrim( ::oED_FolioFacDR:Value ) + ") YA EST~A~ EN LA LISTA DE RELACIONADOS.", ;
+                  "Documentos relacionados" )
+         ::oED_FolioFacDR:SetFocus( .T. )
+         RETURN .F.
       ENDIF
 
       ::oSQLDoctosDR:AddNew()
@@ -1703,6 +1723,28 @@ STATIC FUNCTION DR_NCAnteriores( cUUID, cFolioNC, cDetalle )
 
 RETURN Round( nSuma, 2 )
 
+STATIC FUNCTION DR_YaEnLista( oDS, cUUID, cFolio )
+
+   LOCAL nRecNo, lHay := .F.
+
+   IF oDS:RecCount() == 0
+      RETURN .F.
+   ENDIF
+   nRecNo := oDS:RecNo()
+   oDS:GoTop()
+   DO WHILE ! oDS:Eof()
+      IF IIF( Empty( cUUID ), Upper( DR_Txt( oDS:folio_interno ) ) == Upper( cFolio ), ;
+                              Upper( DR_Txt( oDS:uuid ) ) == Upper( cUUID ) )
+         lHay := .T.
+         EXIT
+      ENDIF
+      oDS:Skip()
+   ENDDO
+   oDS:GoTo( nRecNo )
+
+RETURN lHay
+
+//------------------------------------------------------------------------------
 STATIC FUNCTION DR_Num( x )
    IF HB_ISNUMERIC( x )
       RETURN x

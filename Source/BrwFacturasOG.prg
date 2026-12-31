@@ -9693,6 +9693,8 @@ METHOD BtnDoctosClick( oSender ) CLASS TFormFacturasOG
   WITH OBJECT TFormDetalleDR():New()
        :oNE_FechaFactura:Value:= ::oSQLHistorico:fecha_factura
        :oNE_FolioFactura:Value:= ::oSQLHistorico:folio_factura
+       // Timbrada: los relacionados ya van en su XML; solo consulta (como SIA).
+       :lSoloConsulta:= HB_ISCHAR( ::oSQLHistorico:uuid ) .AND. ! Empty( AllTrim( ::oSQLHistorico:uuid ) )
        :oSQLDoctosDR:GetStructFrom(oSQLPagos)
        :oSQLDoctosDR:Open()
        oSQLPagos:GoTop()
