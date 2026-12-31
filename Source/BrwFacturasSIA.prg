@@ -1428,6 +1428,8 @@ METHOD EditarFactura( oSender ) CLASS TFormFacturaSIA
    IF ::oSQLHistorico:rfc_cliente=="XAXX010101000"
       ::oED_UsoCFDI:lEnabled:= .F.
       ::oED_Regimen:lEnabled:= .F.
+      ::oED_Vendedor:lEnabled:= .F.
+      ::oED_DiasCredito:lEnabled:= .F.
       ::oCbxPeriocidad:lEnabled:= .T.
       ::oCbxNumeroMes:lEnabled:= .T.
       ::oED_YearGenerico:lEnabled:= .T.
@@ -5517,7 +5519,25 @@ METHOD ClaveRFCExit( oSender, oNextCtl ) CLASS TFormFacturaSIA
   IF oSender:value=="XAXX010101000"
     ::oED_UsoCFDI:lEnabled:= .F.
     ::oED_Regimen:lEnabled:= .F.
+    // Publico en general: no lleva vendedor ni dias de credito (no es cartera
+    // de un vendedor ni venta a credito). Pasa directo a periodicidad/mes/ano.
+    ::oED_Vendedor:Value:= ""
+    ::oED_Vendedor:Cargo:= ""
+    ::oNE_Vendedor:Value:= ""
+    ::oED_Vendedor:lEnabled:= .F.
+    ::oED_DiasCredito:Value:= 0
+    ::oED_DiasCredito:lEnabled:= .F.
+    ::oNE_FechaPago:Value:= Date()
+    ::oED_YearGenerico:lEnabled:= .T.
+    ::oCbxPeriocidadGenerico:lEnabled:= .T.
+    ::oCbxMesGenerico:lEnabled:= .T.
+    ::oED_YearGenerico:Redraw()
+    ::oCbxPeriocidadGenerico:Redraw()
+    ::oCbxMesGenerico:Redraw()
+    ::oED_YearGenerico:SetFocus(.T.)
+    RETURN .T.
   ENDIF
+  ::oED_DiasCredito:lEnabled:= .T.
   ::SetFocus(.T.)
 
 RETURN .T.
@@ -8684,7 +8704,7 @@ METHOD BtnImportarVentaClick( oSender ) CLASS TFormFacturaSIA
       ::oBtnAddItem:Click()
       RETURN .T.
   ENDIF
-  IF ::oSQLEmpresas:nif == "MOEL950228RS9"
+  IF ::oSQLEmpresas:nif == "MOEL950228RS9" .AND. AllTrim( hb_ValToStr( ::oED_RFC:Value ) ) != "XAXX010101000"
      IF Empty(::oED_Vendedor:Value)
         IF !PreguntaGrandeNo("El campo <VENDEDOR> esta vacío.. desea continuar","Oregano Software")
            ::oED_Vendedor:SetFocus(.T.)
