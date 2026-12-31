@@ -3,6 +3,9 @@
 Actualizado: 2026-12-30. Reglas generales en [CLAUDE.md](CLAUDE.md).
 Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnóstico.
 
+**Validado por uso (30-dic):** las "faltan pruebas" de MOEL que las contadoras no han reportado se toman como buenas
+(decisión del usuario). Solo se retoma un pendiente si reportan un problema.
+
 ## 0r. 2026-12-26 — Barras con el estilo de CxC, mensaje de cancelaciones (exe instalado en MOEL 26-dic)
 - **Estilo CxC** (colores de TFormModCxC; Xailer usa BGR; TPanel necesita `lXPLook := .F.`): Facturas SIA, barra con
   iconos y botón del filtro por fecha (96ccfac); Remisiones, barra, periodos, Filtrar, Buscar (lupa cxc_buscar) y panel
@@ -23,7 +26,9 @@ Un cambio a la vez; nada en producción sin respaldo y sin revisión del diagnó
 - **Cartera por vendedor** (1bd8c76, pedido de MOEL 30-dic): botón en Antigüedad de saldos; Excel con vendedor, nombre, RFC,
   dirección y teléfono de todos los clientes. Vendedor del cliente o, si no tiene, el de su última venta (columna "Vendedor tomado de").
   OG botones crema (f542438). Opción "Dirección y teléfono", sin RFC genéricos y con Cancelar (5fe6398).
-- **Facturas SIA al público** (2cc3785): XAXX sin vendedor ni días de crédito; no pregunta al importar. Falta instalar exe y probar.
+- **Facturas SIA al público** (2cc3785): XAXX sin vendedor ni días de crédito; no pregunta al importar. Instalado en MOEL.
+- **Remisiones sin código muerto** (24bb55f). **Documentos relacionados** (cfdd3e6): no se relaciona consigo mismo ni dos veces
+  el mismo CFDI; en OG timbrada solo consulta (caso restaurante 30-dic: 263 relacionada consigo misma 7 veces; la 262 se cancela con motivo 02).
 
 ## 0q. 2026-12-23/25 — Saldo a favor, NC sobre factura timbrada, botones visibles (exe instalado en MOEL 25-dic)
 - **NC B00048125 grabada sobre la B00047913 timbrada (24-dic 14:36).** El renglón de facturas_historico de la B00047913
